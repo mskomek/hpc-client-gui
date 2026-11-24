@@ -9,6 +9,7 @@ class _FakeSsh:
     def __init__(self):
         self.inputs = []
         self.sizes = []
+        self.output_activations = 0
 
     def send_shell_input(self, text):
         self.inputs.append(text)
@@ -16,6 +17,9 @@ class _FakeSsh:
 
     def resize_shell_pty(self, columns, rows):
         self.sizes.append((columns, rows))
+
+    def activate_shell_output(self):
+        self.output_activations += 1
 
 
 @pytest.mark.unit
@@ -41,6 +45,25 @@ class TerminalBridgeTests(unittest.TestCase):
         self.assertEqual(states, ["open", "closed"])
         self.assertEqual(ssh.inputs, ["two"])
         self.assertEqual(ssh.sizes, [(80, 24)])
+
+    def test_startup_output_activates_after_terminal_ready(self):
+        bridge = TerminalBridge()
+        ssh = _FakeSsh()
+
+        bridge.attach(ssh)
+        self.assertEqual(ssh.output_activations, 0)
+
+        bridge.terminal_ready()
+        self.assertEqual(ssh.output_activations, 1)
+
+    def test_attach_after_terminal_ready_activates_startup_output(self):
+        bridge = TerminalBridge()
+        ssh = _FakeSsh()
+
+        bridge.terminal_ready()
+        bridge.attach(ssh)
+
+        self.assertEqual(ssh.output_activations, 1)
 
 
 if __name__ == "__main__":

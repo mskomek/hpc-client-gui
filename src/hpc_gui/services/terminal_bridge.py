@@ -16,11 +16,14 @@ class TerminalBridge(QObject):
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._ssh: Any | None = None
+        self._terminal_ready = False
 
     def attach(self, ssh: Any) -> None:
         self.detach()
         self._ssh = ssh
         self.state_changed.emit("open")
+        if self._terminal_ready:
+            self._activate_shell_output(ssh)
 
     def receive_output(self, text: str) -> None:
         if text:
@@ -29,7 +32,18 @@ class TerminalBridge(QObject):
     @Slot()
     def terminal_ready(self) -> None:
         """Called only after the page has created xterm and its channel."""
+        self._terminal_ready = True
         self.ready.emit()
+        if self._ssh is not None:
+            self._activate_shell_output(self._ssh)
+
+    def _activate_shell_output(self, ssh: Any) -> None:
+        activate = getattr(ssh, "activate_shell_output", None)
+        if callable(activate):
+            try:
+                activate()
+            except Exception as exc:
+                self.error.emit(str(exc))
 
     def detach(self) -> None:
         if self._ssh is None:

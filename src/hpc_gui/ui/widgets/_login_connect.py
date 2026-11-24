@@ -120,6 +120,10 @@ def connect_finished(widget: LoginWidget, payload: object) -> None:
         widget._connection_controller.finish(widget._session)
         if widget.terminal_widget is not None and ssh is not None:
             widget.terminal_widget.attach(ssh)
+        elif ssh is not None:
+            activate_shell_output = getattr(ssh, "activate_shell_output", None)
+            if callable(activate_shell_output):
+                activate_shell_output()
         if isinstance(cfg, SSHConfig):
             identity = f"{cfg.username}@{cfg.host}" if cfg.username else cfg.host
             widget.terminal_identity_label.setText(identity)
