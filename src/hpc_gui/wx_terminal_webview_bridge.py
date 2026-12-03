@@ -190,6 +190,9 @@ class TerminalBridgeMixin:
         if self._closed:
             return
         try:
+            source = event.GetEventObject() if hasattr(event, "GetEventObject") else None
+            if source is not None and source is not self._webview:
+                return
             raw = ""
             # wx API varies: GetString / GetMessage / GetValue
             if hasattr(event, "GetString"):
@@ -221,13 +224,20 @@ class TerminalBridgeMixin:
             if not isinstance(msg, dict):
                 return
             mtype = msg.get("type")
+            if mtype == "terminal-diagnostics":
+                self._accept_terminal_diagnostics(msg)
+                return
+            if mtype == "native-screen-response":
+                self._accept_native_snapshot(msg)
+                return
             if mtype == "bridge-ack":
                 self._fragment_acknowledged(msg.get("seq"))
                 return
             if mtype == "bridge-response":
                 current = self._gtk_queue.inflight
                 if (current is not None and current.method == "hpcGetScreenState"
-                        and msg.get("seq") == current.seq):
+                        and msg.get("seq") == current.seq
+                        and msg.get("generation") == self._generation):
                     value = msg.get("value")
                     self._gtk_screen_snapshot = value if isinstance(value, dict) else None
                     self._gtk_query_pending = False
@@ -235,10 +245,19 @@ class TerminalBridgeMixin:
             if mtype == "ready":
                 self._on_bridge_ready()
             elif mtype == "input":
+                generation = msg.get("sessionGeneration")
+                if type(generation) is not int or generation != self._generation:
+                    return
+                generation = msg.get("pasteGeneration")
+                if generation is not None and (type(generation) is not int or generation != self._generation):
+                    return
                 data = msg.get("data") or ""
                 # Single bridge must not log terminal input — do not log data
                 self._handle_input(data)
             elif mtype == "resize":
+                generation = msg.get("sessionGeneration")
+                if type(generation) is not int or generation != self._generation:
+                    return
                 cols = int(msg.get("cols") or 0)
                 rows = int(msg.get("rows") or 0)
                 pw = int(msg.get("pixelWidth") or 0)
@@ -252,6 +271,9 @@ class TerminalBridgeMixin:
             return
         self._webview_failure_stage = "ready"
         self._ready = True
+        self._run_js(
+            f"window.hpcSetSessionGeneration && window.hpcSetSessionGeneration({self._generation});"
+        )
         # A replacement made it: retired controllers have been silent since
         # their own readiness timeout, so they are quiescent and safe to
         # destroy now (never destroy a possibly in-flight controller).

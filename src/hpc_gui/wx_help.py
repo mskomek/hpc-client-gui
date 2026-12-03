@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from hpc_gui.core.i18n import subscribe_language_change, t, unsubscribe_language_change
 from hpc_gui.core.platform import current_os
+from hpc_gui.wx_view_support import bind_owner_destroy
 from hpc_gui.services.command_palette import CommandPalette
 from hpc_gui.services.help_catalog import HELP_CATALOG, is_allowed_external_url
 from hpc_gui.services.help_search import HelpSearchIndex
@@ -134,19 +135,28 @@ def show_help(parent=None, topic_id: str | None = None) -> int:
     search.Bind(wx.EVT_TEXT, search_changed)
     search_results.Bind(wx.EVT_LISTBOX, choose_result)
     close.Bind(wx.EVT_BUTTON, lambda _event: frame.Close())
+    def refresh_language(lang):
+        nonlocal results
+        if state["closed"]:
+            return
+        results = list(model.search_help(search.GetValue()))
+        refresh(lang)
+
     def on_language(lang):
         if not state["closed"]:
-            wx.CallAfter(refresh, lang)
+            wx.CallAfter(refresh_language, lang)
+
+    def dispose_owner():
+        state["closed"] = True
+        unsubscribe_language_change(on_language)
 
     def dispose(event):
-        if event.GetEventObject() is frame:
-            state["closed"] = True
-            unsubscribe_language_change(on_language)
+        dispose_owner()
         event.Skip()
 
     subscribe_language_change(on_language)
     frame.Bind(wx.EVT_CLOSE, dispose)
-    frame.Bind(wx.EVT_WINDOW_DESTROY, dispose)
+    bind_owner_destroy(wx, frame, dispose_owner)
     frame._wx_help_controls = {
         "search": search, "results": search_results, "sidebar": sidebar,
         "content": content, "close": close,

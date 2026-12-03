@@ -51,8 +51,7 @@ PYTEST_BASE = (
 )
 
 # Wire-heavy suites spawn real socket/paramiko worker threads that outlive
-# their test module inside one interpreter. The Qt editor flow also shares a
-# process with wx tests, which can trigger a native toolkit teardown failure.
+# their test module inside one interpreter. Keep those boundaries isolated.
 # Running these files in dedicated pytest processes keeps those boundaries
 # isolated. Every gate below still applies to every file: nothing is skipped
 # or weakened.
@@ -65,13 +64,10 @@ def _discover_ftp_widget_splits(test_root: Path) -> tuple[str, ...]:
 
 
 ISOLATED_WIRE_FILES = (
-    "tests/test_ftp_widget.py",
     # Keep split FTP widget suites in the same process boundary as the source
     # module, including splits added in future refactoring waves.
     *_discover_ftp_widget_splits(REPO_ROOT / "tests"),
     "tests/test_download_cancel_wire.py",
-    "tests/test_editor_flow.py",
-    "tests/test_remote_directory_listing.py",
 )
 # Bundle replacement is a Windows filesystem resource boundary. When it runs
 # in the broad process after unrelated temp-directory stress, Windows can
@@ -87,7 +83,7 @@ ISOLATED_FILESYSTEM_FILES = ("tests/test_updater_helper.py",)
 # layout owner nodes fail with PyNoAppError only in broad order. Keep every
 # proven native boundary process-scoped; every node below still runs in a
 # dedicated pytest process instead of being skipped.
-# Transfer cancellation pumps Qt events while its worker and process-queue
+# Transfer cancellation pumps native events while its worker and process-queue
 # state is shutting down; mixed GUI runs triggered a Windows native crash,
 # while the module passes in its own process.
 _KNOWN_NATIVE_GUI_FILES = (
@@ -101,26 +97,18 @@ _KNOWN_NATIVE_GUI_FILES = (
     "tests/test_wx_file_list_zebra.py",
     # Column-click tests dispatch native list-control events; mixed wx test
     # teardown corrupted this control's state on Windows.
-    "tests/test_remote_dir_panel_sorting.py",
-    # Qt offscreen rendering collides with wx native teardown in the combined
-    # Windows process; run the synthetic benchmark in its own process.
-    "tests/test_remote_directory_gui_benchmark.py",
     # Startup window resize tests instantiate wx frames; combining them with
     # prior SSH/WebView fixtures triggers Windows native teardown failures.
     "tests/test_startup_changelog.py",
-    # Transfer dialog callbacks touch Qt widgets from executor threads; mixed
+    # Transfer dialog callbacks touch native widgets from executor threads; mixed
     # toolkit teardown crashed the combined process in this invariant test.
     "tests/test_transfer_key_release.py",
     # Concurrent transfer UI callbacks cross native GUI/worker boundaries;
     # the module is stable alone but crashes after mixed toolkit tests.
-    "tests/test_transfer_performance_scenarios.py",
     # Transfer-activity selection dispatches GUI events and must not share the
-    # interpreter's native event loop with earlier wx/Qt tests on Windows.
+    # interpreter's native event loop with earlier GUI tests on Windows.
     "tests/test_transfer_tab_selection.py",
     "tests/test_corrective_jobs_details.py",
-    "tests/test_jobs_outputs_scroll.py",
-    "tests/test_local_dir_panel.py",
-    "tests/test_lssrv_auto_refresh.py",
     "tests/test_wx_file_actions_stress.py",
     "tests/test_transfer_cancel_recovery.py",
     "tests/test_wx_terminal_webview_bridge.py",
@@ -133,14 +121,11 @@ _KNOWN_NATIVE_GUI_FILES = (
     "tests/test_wx_jobs_files_outputs.py",
     "tests/test_wx_jobs_final_fix.py",
     "tests/test_wx_jobs_stress.py",
-    # The accordion fixture creates a wx App while mixed GUI tests may leave
-    # deferred native windows pending teardown on Windows.
-    "tests/test_remote_accordion.py",
     # Plugin manager refresh tests own native wx timers; mixed GUI execution
     # terminated Windows while one of those timers was being asserted.
     "tests/test_plugin_manager_ui.py",
-    # The performance probe exercises the Qt event loop and can tear down
-    # native GUI state owned by neighboring mixed-toolkit tests on Windows.
+    # The performance probe exercises the GUI event loop and can tear down
+    # native GUI state owned by neighboring wx tests on Windows.
     "tests/test_performance_probe.py",
 )
 ISOLATED_NATIVE_GUI_FILES = tuple(dict.fromkeys((
@@ -200,9 +185,8 @@ COVERAGE_APPEND_ARGS = (
 
 
 def _test_environment() -> dict[str, str]:
-    """Redirect per-user test state into a temporary home and keep Qt headless."""
+    """Redirect per-user test state into a temporary home."""
     environment = os.environ.copy()
-    environment.setdefault("QT_QPA_PLATFORM", "offscreen")
     if sys.platform.startswith("linux"):
         # A headless release run must never unlock or create credentials in
         # the operator's desktop Secret Service. Credential tests inject fakes.

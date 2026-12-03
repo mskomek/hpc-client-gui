@@ -224,12 +224,15 @@ def test_wx_separator_lifecycle_offscreen():
         env = {k: os.environ[k] for k in keep if k in os.environ}
         # Ensure src is found via cwd, not PYTHONPATH, but keep PYTHONPATH if set
         env["PYTHONPATH"] = env.get("PYTHONPATH", "")
+        # wx/GTK startup and menu teardown are slower under the Linux Xvfb
+        # guest than on the native Windows acceptance runner.
+        timeout_seconds = 60 if sys.platform.startswith("linux") else 15
         try:
             result = subprocess.run(
                 [sys.executable, "-u", str(p)],
                 capture_output=True,
                 text=True,
-                timeout=15,
+                timeout=timeout_seconds,
                 cwd=str(pathlib.Path.cwd()),
                 env=env,
             )

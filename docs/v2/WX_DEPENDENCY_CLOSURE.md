@@ -28,3 +28,12 @@ wxPython in the main dependencies and PySide6 only in the `legacy-qt` extra;
 must not be read as the current installation contract. Remaining Qt source,
 legacy tests, plugin dependencies and packaged artifacts still require a complete
 scan and native platform evidence. This correction is not a Qt removal GO.
+
+## 2026-12-03 source boundary update
+
+The production package no longer declares a Qt extra. The former UI modules are
+preserved in `legacy_qt/hpc_gui/ui`, mapped compatibility tests are in
+`tests_legacy_qt/`, and their pinned test dependencies are isolated in
+`legacy_qt/requirements-test.lock`. Default development and release workflows
+do not install this lock or set Qt-only environment variables. The strict gate
+and guest CI still need to be rerun against the current source candidate.

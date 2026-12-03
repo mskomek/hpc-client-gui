@@ -194,6 +194,7 @@ def test_w26_supplement_wx_find_replace(wx_app):
 @pytest.mark.wx
 def test_w26_supplement_plugin_compat_visible(wx_app):
     """PLUGIN-COMPAT-001: version/compat/enabled state visible in listing."""
+    from hpc_gui.core.i18n import t
     from hpc_gui.wx_plugins import WxPluginManagerModel
     from hpc_gui.wx_plugins_view import build_plugins_panel
 
@@ -211,7 +212,9 @@ def test_w26_supplement_plugin_compat_visible(wx_app):
         assert listing.GetItemCount() == 2
         details0 = listing.GetItemText(0, 1)
         details1 = listing.GetItemText(1, 1)
-        assert "1.0" in details0 and "enabled" in details0
-        assert "2.0" in details1 and "disabled" in details1 and "incompatible" in details1
+        assert "1.0" in details0 and t("plugins.active_badge") in details0
+        assert "2.0" in details1
+        assert t("plugins.disabled_label") in details1
+        assert t("plugins.incompatible") in details1
     finally:
         _close(frame, wx_app)

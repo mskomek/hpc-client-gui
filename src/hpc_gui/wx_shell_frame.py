@@ -12,6 +12,7 @@ from hpc_gui.wx_shell_jobs import _jobs_callbacks
 from hpc_gui.wx_shell_events import _logs_callbacks
 from hpc_gui.wx_shell_terminal import _run_shell_in_terminal
 from hpc_gui.wx_shell_teardown import build_shell_close_handler
+from hpc_gui.wx_shell_notebook import bind_notebook_page_resize
 from hpc_gui.core.i18n import current_language, set_language, t
 from hpc_gui.wx_shell_window_support import (
     _make_tray, _restore_main_window_state, _save_main_window_state,
@@ -80,9 +81,7 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     act_help = help_menu.Append(wx.ID_HELP, t("menu.help_center"))
     frame.Bind(wx.EVT_MENU, lambda _e: _dispatch("APP-HELP", frame, lifecycle, session_state), act_help)
     help_items["help"] = act_help
-    act_tour = help_menu.Append(wx.ID_ANY, t("menu.quick_tour"))
-    frame.Bind(wx.EVT_MENU, lambda _e: _dispatch("APP-QUICK-TOUR", frame, lifecycle, session_state), act_tour)
-    help_items["tour"] = act_tour
+    help_items["tour"] = None
     help_menu.AppendSeparator()
     act_logs = help_menu.Append(wx.ID_ANY, t("menu.send_logs"))
     frame.Bind(wx.EVT_MENU, lambda _e: _dispatch("APP-SEND-LOGS", frame, lifecycle, session_state), act_logs)
@@ -141,6 +140,10 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
             value = str(getattr(state, "value", state))
 
             def apply_status():
+                if lifecycle.shutdown_started or controller.state != state:
+                    return
+                if session_state.get("session") is not None and controller.session is not session_state["session"]:
+                    return
                 session_state["connection_status"] = value
                 _update_shell_status_text(frame, session_state)
 
@@ -156,7 +159,6 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     try:
         _conn_model = getattr(connection_panel, "_wx_connection_model", None)
         if _conn_model is not None:
-            _conn_model._session_invalidated_hook = _conn["on_disconnected"]
             install_connection_switch_guard(
                 wx, connection_panel, session_state, _conn["on_disconnected"]
             )
@@ -180,13 +182,13 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
 
         def mount_terminal():
             nonlocal terminal_mounted
-            if (terminal_mounted or terminal_page.IsBeingDeleted()
+            if (terminal_mounted or lifecycle.shutdown_started or terminal_page.IsBeingDeleted()
                     or not terminal_page.IsShownOnScreen()):
                 return
             live_session = session_state.get("session") or {}
             live_ssh = live_session.get("ssh") if isinstance(live_session, dict) else None
             real_panel = _build_terminal_panel(
-                terminal_page, ssh=live_ssh or _term_ssh, lifecycle=lifecycle
+                terminal_page, ssh=live_ssh, lifecycle=lifecycle
             )
             terminal_mounted = True
             terminal_sizer.Add(real_panel, 1, wx.EXPAND)
@@ -357,6 +359,9 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     session_state["run_shell_in_terminal"] = lambda paths: _run_shell_in_terminal(
         session_state, frame, lifecycle, paths
     )
+    session_state["run_shell_in_terminal_owned"] = lambda paths, owner, generation: _run_shell_in_terminal(
+        session_state, frame, lifecycle, paths, expected_owner=owner, expected_generation=generation
+    )
 
     def destroy_tray():
         if tray is not None:
@@ -463,4 +468,5 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     frame._wx_shell_close = close
     _restore_main_window_state(wx, frame, notebook)
     refresh_labels()
+    bind_notebook_page_resize(wx, frame, notebook)
     return frame, lifecycle, session_state

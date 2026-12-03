@@ -30,27 +30,17 @@ class ConnectionDialogEventsMixin:
     def _set_cluster_visible(self, visible: bool) -> None:
         label_base = t("connection.system_settings")
         self.cluster_toggle.SetLabel(f"{label_base}  {'▼' if visible else '▶'}")
+        self.cluster_toggle.SetValue(visible)
         self.cluster_panel.Show(visible)
         self._relayout()
     def _set_advanced_visible(self, visible: bool) -> None:
         label_base = t("connection.advanced_settings")
         self.advanced_toggle.SetLabel(f"{label_base}  {'▼' if visible else '▶'}")
+        self.advanced_toggle.SetValue(visible)
         self.advanced_panel.Show(visible)
         self._relayout()
     def _relayout(self) -> None:
-        self.scrolled.Layout()
-        self.scrolled.FitInside()
-        self.dlg.Layout()
-        # Keep dialog within screen after expanding
-        try:
-            import wx as _wx
-            display = _wx.Display(0)
-            area = display.GetClientArea()
-            sz = self.dlg.GetSize()
-            if sz.GetHeight() > area.GetHeight() - 20:
-                self.dlg.SetSize(_wx.Size(sz.GetWidth(), area.GetHeight() - 20))
-        except Exception:
-            pass
+        self._fit_dialog_to_display()
     def _set_jump_children_enabled(self, enabled: bool) -> None:
         for ctrl in (
             self.jump_host_ctrl,

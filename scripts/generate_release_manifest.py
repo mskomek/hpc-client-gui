@@ -29,14 +29,13 @@ ROOT = Path(__file__).resolve().parents[1]
 UNKNOWN = "unknown"
 
 MANIFEST_NAME = "MANIFEST.json"
+RETIRED_LINUX_SUFFIXES = frozenset({".deb", ".flatpak"})
 
 _PLATFORM_HINTS = {
     "windows": "windows",
     ".exe": "windows",
     "onedir.zip": "windows",
     "appimage": "linux",
-    ".deb": "linux",
-    "flatpak": "linux",
     "macos": "macos",
     ".dmg": "macos",
 }
@@ -45,8 +44,6 @@ _FORMAT_HINTS = {
     ".zip": "zip",
     ".sha256": "checksum",
     ".appimage": "appimage",
-    ".deb": "deb",
-    ".flatpak": "flatpak",
     ".dmg": "dmg",
     ".md": "text",
 }
@@ -152,6 +149,8 @@ def build_manifest(
     for path in sorted(release_dir.iterdir(), key=lambda item: item.name):
         if not path.is_file() or path.name == MANIFEST_NAME:
             continue
+        if path.suffix.lower() in RETIRED_LINUX_SUFFIXES:
+            raise ValueError(f"retired Linux release format is not publishable: {path.name}")
         artifacts.append(
             {
                 "file": path.name,
@@ -175,7 +174,10 @@ def build_manifest(
         "python_runtime": platform.python_version(),
         "packager_version": _packager_version(),
         "target_os_arch": f"{platform.system().lower()}/{platform.machine().lower()}",
-        "build_command": build_command or " ".join(sys.argv),
+        # ``sys.argv`` can contain absolute paths to a local virtualenv (or a
+        # temporary test runner). Keep the default reproducible and let release
+        # automation pass its exact, reviewed command explicitly.
+        "build_command": build_command or "python scripts/generate_release_manifest.py",
         "dependency_lock_sha256": provenance.get("dependency_lock_sha256") or _dependency_lock_ref(),
     }
     return manifest

@@ -27,6 +27,9 @@ class TerminalCommand:
     @property
     def size_bytes(self) -> int:
         payload = self.arg if isinstance(self.arg, str) else ""
+        if self.method == "hpcPasteOwned" and isinstance(self.arg, dict):
+            text = self.arg.get("text")
+            payload = text if isinstance(text, str) else ""
         return len(payload.encode("utf-8", errors="replace")) + _COMMAND_OVERHEAD_BYTES
 
 

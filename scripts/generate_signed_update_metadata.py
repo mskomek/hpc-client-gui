@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 
 KEY_ID = "release-2026-01"
-ASSET_SUFFIXES = (".zip", ".dmg", ".AppImage", ".deb", ".flatpak")
+ASSET_SUFFIXES = (".zip", ".dmg", ".AppImage")
 
 
 def _identity(path: Path) -> tuple[str, str, str]:
@@ -22,9 +22,7 @@ def _identity(path: Path) -> tuple[str, str, str]:
         return "macos", "arm64" if "arm64" in name else "x86_64", "macos-bundle"
     if name.endswith(".AppImage"):
         return "linux", "x86_64", "linux-appimage"
-    if name.endswith(".deb"):
-        return "linux", "x86_64", "linux-deb"
-    return "linux", "x86_64", "linux-flatpak"
+    raise ValueError(f"unsupported update artifact format: {name}")
 
 
 def build_metadata(release_dir: Path, version: str) -> dict:

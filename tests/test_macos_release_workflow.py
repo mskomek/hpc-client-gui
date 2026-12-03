@@ -225,7 +225,7 @@ def test_manual_release_jobs_share_the_release_preflight():
     # Wire-heavy suites must stay isolated in their own processes while
     # remaining part of the same gates (nothing skipped).
     assert "ISOLATED_WIRE_FILES" in shared
-    assert "tests/test_ftp_widget.py" in shared
+    assert "tests/test_ftp_widget.py" not in shared
     assert "tests/test_download_cancel_wire.py" in shared
     assert "--cov-append" in shared
     linux = _job_block("build-linux")

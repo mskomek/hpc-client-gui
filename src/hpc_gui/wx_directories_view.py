@@ -13,6 +13,7 @@ from hpc_gui.wx_directories_session import (
 )
 from hpc_gui.wx_host import make_host
 from hpc_gui.wx_remote_files import WxRemoteDirectoryModel
+from hpc_gui.wx_view_support import bind_owner_destroy, call_after_if_alive
 
 
 def _pinned_remote_identity(session_state) -> dict:
@@ -72,6 +73,8 @@ def _build_directories(parent, *, session_state=None, workspace: WxDirectoriesWo
         import wx
     except ImportError as exc:
         raise RuntimeError("wxPython is not installed") from exc
+
+    state = {"closed": False}
 
     from hpc_gui.wx_remote_files_view import build_remote_files_panel
     from hpc_gui.wx_smart_file_open import open_remote_with_system
@@ -134,9 +137,15 @@ def _build_directories(parent, *, session_state=None, workspace: WxDirectoriesWo
         def inspect_metadata():
             try:
                 current_size, _mtime = files.stat(remote_path)
-                wx.CallAfter(checked, None, int(current_size))
+                call_after_if_alive(
+                    wx, host, checked, None, int(current_size),
+                    alive=lambda: not state["closed"],
+                )
             except Exception as error:
-                wx.CallAfter(checked, error, 0)
+                call_after_if_alive(
+                    wx, host, checked, error, 0,
+                    alive=lambda: not state["closed"],
+                )
 
         Thread(target=inspect_metadata, daemon=True).start()
 
@@ -372,26 +381,40 @@ def _build_directories(parent, *, session_state=None, workspace: WxDirectoriesWo
                         wx.MessageBox(t("dirs.create_path").format(target_path=target_path), t("common.info"), wx.OK)
                 except Exception as exc:
                     wx.MessageBox(str(exc), t("common.error"), wx.OK | wx.ICON_ERROR)
-            wx.CallAfter(done)
+            call_after_if_alive(
+                wx, host, done, alive=lambda: not state["closed"]
+            )
         Thread(target=worker, daemon=True).start()
 
     btn_new_slurm.Bind(wx.EVT_BUTTON, _new_slurm)
 
     def refresh_labels(_language=None):
+        if state["closed"]:
+            return
         host.set_host_title(t("tabs.directories"))
         btn_new_slurm.SetLabel(t("dirs.new_slurm_edit"))
+        scratch_label.SetLabel(
+            f"{t('ftp.scratch')} — {scratch_model.current_path}"
+        )
+        home_label.SetLabel(f"{t('ftp.home')} — {home_model.current_path}")
 
-    subscribe_language_change(refresh_labels)
-
-    def close(event):
+    def dispose_owner():
+        if state["closed"]:
+            return
+        state["closed"] = True
         unsubscribe_language_change(refresh_labels)
         for remote_panel in (scratch_panel, home_panel):
             close_remote = getattr(remote_panel, "_wx_host_close", None)
             if callable(close_remote):
                 close_remote()
+
+    def close(event):
+        dispose_owner()
         event.Skip()
 
+    subscribe_language_change(refresh_labels)
     host.bind_host_close(close)
+    bind_owner_destroy(wx, host, dispose_owner)
 
     host._wx_dirs_controls = {
         "splitter": splitter,
@@ -405,6 +428,8 @@ def _build_directories(parent, *, session_state=None, workspace: WxDirectoriesWo
     }
     host._wx_dirs_workspace = workspace
     host._wx_dirs_models = {"scratch": scratch_model, "home": home_model}
+    host._wx_dirs_state = state
+    host._wx_dirs_refresh_labels = refresh_labels
     host._wx_dirs_rebind = lambda state=None: rebind_directories_storage(host, session_state if state is None else state)
     host._wx_dirs_disconnected = lambda: mark_directories_disconnected(host)
 

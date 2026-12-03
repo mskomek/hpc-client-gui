@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+from threading import Lock
+
 from hpc_gui.core.i18n import t
 from hpc_gui.services.transfer_progress import ProgressSamples
 
@@ -31,17 +34,74 @@ def gauge_range_value(done: int, total: int) -> tuple[int, int]:
     return maximum, done * maximum // total
 
 
-def post_to(state, callback, *args) -> None:
+def post_to(state, callback, *args) -> bool:
     if state.get("closed"):
-        return
+        return False
     try:
         import wx
 
         if wx.GetApp() is None:
-            return
+            return False
         wx.CallAfter(callback, *args)
+        return True
     except BaseException:
+        return False
+
+
+def queue_progress(state, post, deliver, item, done, total, *, owner=None, now=None) -> None:
+    """Coalesce progress to the latest sample while one wx callback is pending."""
+    if state.get("closed"):
         return
+    lock = state.setdefault("progress_lock", Lock())
+    key = (id(owner) if owner is not None else None, id(item))
+    with lock:
+        if state.get("closed"):
+            return
+        pending = state.setdefault("pending_progress", {})
+        pending[key] = (owner, item, done, total, now)
+        if state.get("progress_dispatch_scheduled"):
+            return
+        state["progress_dispatch_scheduled"] = True
+
+    def drain():
+        with lock:
+            batch = tuple(state.get("pending_progress", {}).values())
+            state.setdefault("pending_progress", {}).clear()
+            state["progress_dispatch_scheduled"] = False
+        for progress_owner, progress_item, progress_done, progress_total, observed_at in batch:
+            if state.get("closed"):
+                return
+            if progress_owner is None or state.get("controller") is progress_owner:
+                deliver(progress_item, progress_done, progress_total, progress_owner, observed_at)
+
+    if post(drain) is False:
+        with lock:
+            state.setdefault("pending_progress", {}).clear()
+            state["progress_dispatch_scheduled"] = False
+
+
+def flush_pending_progress(state, deliver, item, owner=None) -> None:
+    """Deliver an item's queued sample before its terminal queue event."""
+    lock = state.get("progress_lock")
+    if lock is None:
+        return
+    key = (id(owner) if owner is not None else None, id(item))
+    with lock:
+        pending = state.setdefault("pending_progress", {}).pop(key, None)
+    if pending is None:
+        return
+    progress_owner, progress_item, done, total, observed_at = pending
+    if progress_owner is None or state.get("controller") is progress_owner:
+        deliver(progress_item, done, total, progress_owner, observed_at)
+
+
+def clear_pending_progress(state) -> None:
+    """Drop queued samples when the owning transfer window changes lifecycle."""
+    lock = state.get("progress_lock")
+    if lock is None:
+        return
+    with lock:
+        state.setdefault("pending_progress", {}).clear()
 
 
 def _has_cancel(ctrl) -> bool:
@@ -176,6 +236,14 @@ def add_row(state, lst, item, status_text: str, progress_text: str) -> int:
     size = getattr(item, "cached_size", None)
     if size is None:
         size = getattr(item, "size", None)
+    if size is None and op in {"upload", "download"}:
+        local_path = getattr(item, "src", "") if op == "upload" else getattr(item, "dst", "")
+        try:
+            path = Path(local_path)
+            if path.is_file():
+                size = path.stat().st_size
+        except OSError:
+            pass
     lst.SetItem(idx, 3, "" if size is None else str(size))
     lst.SetItem(idx, 4, progress_text)
     lst.SetItem(idx, 5, priority_label(item))

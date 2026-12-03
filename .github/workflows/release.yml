@@ -44,11 +44,8 @@ jobs:
         with:
           path: |
             ~/.cache/pip
-            ~/.cache/flatpak-builder
-            ~/.local/share/flatpak
-            .flatpak-builder
             /tmp/appimagetool.AppImage
-          key: linux-release-${{ runner.os }}-${{ hashFiles('pyproject.toml', 'build/linux/flatpak/*.json') }}
+          key: linux-release-${{ runner.os }}-${{ hashFiles('pyproject.toml', 'requirements-release.lock') }}
           restore-keys: linux-release-${{ runner.os }}-
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
@@ -56,28 +53,21 @@ jobs:
       - name: Install wx/WebKit and packaging runtime
         run: |
           sudo apt-get update
-          sudo apt-get install --yes build-essential libgtk-3-dev libwebkit2gtk-4.1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libwebkit2gtk-4.1-0 libegl1 libgl1 libxkbcommon0 libxcb-xinerama0 flatpak flatpak-builder xvfb xauth dbus-x11
+          sudo apt-get install --yes build-essential libgtk-3-dev libwebkit2gtk-4.1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libwebkit2gtk-4.1-0 libegl1 libgl1 libxkbcommon0 libxcb-xinerama0 xvfb xauth dbus-x11
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-release.lock
-          pip install -r requirements-legacy-qt-test.lock
           pip install -e . --no-deps
       - name: Release preflight suite
         # Shared with CI (scripts/release_test_suite.py): a release must not
         # be publishable while the revision's required test suite is red.
         env:
           PYTHONPATH: src
-          QT_QPA_PLATFORM: offscreen
-          HPC_GUI_DISABLE_WEBENGINE: "1"
         run: python scripts/ci.py release
       - name: Validate Linux packaging plan
         run: |
           python scripts/release_linux.py --version "${{ github.event.inputs.version }}" --json
-      - name: Install Flatpak runtime
-        run: |
-          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user --noninteractive --assumeyes flathub org.gnome.Platform//51 org.gnome.Sdk//51
       - name: Install AppImage tool
         run: |
           if [ ! -f /tmp/appimagetool.AppImage ]; then curl --fail --location --retry 3 --output /tmp/appimagetool.AppImage https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage; fi
@@ -94,23 +84,36 @@ jobs:
       - name: Packaged wx GUI/runtime smoke (Xvfb + D-Bus)
         run: |
           dbus-run-session -- xvfb-run -a -s '-screen 0 1280x900x24' python scripts/wx_packaged_smoke.py --artifact dist/hpc-client-gui/hpc-client-gui --platform linux --output dist/releases/v${{ github.event.inputs.version }}/linux-wx-packaged-smoke.json --timeout 45
-      - name: Install and smoke Flatpak bundle
-        run: |
-          flatpak install --user --noninteractive --assumeyes "dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui-${{ github.event.inputs.version }}.flatpak"
-          cat > "$RUNNER_TEMP/hpc-client-gui-flatpak" <<'EOF'
-          #!/usr/bin/env sh
-          exec flatpak run --user --command=hpc-client-gui io.github.mskomek.HpcClientGui "$@"
-          EOF
-          chmod +x "$RUNNER_TEMP/hpc-client-gui-flatpak"
-          xvfb-run -a dbus-run-session -- python scripts/linux_release_smoke.py --binary "$RUNNER_TEMP/hpc-client-gui-flatpak" --gui
-      - name: Remove legacy Qt test-only packages
-        run: python -m pip uninstall --yes PySide6 PySide6_Addons PySide6_Essentials shiboken6
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: hpc-client-gui-linux-${{ github.event.inputs.version }}
           path: |
             dist/releases/v${{ github.event.inputs.version }}/**
+
+  appimage-distribution-compatibility:
+    name: AppImage compatibility (${{ matrix.distribution }})
+    needs: build-linux
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        distribution: [ubuntu, fedora, opensuse]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.14"
+      - name: Download the Linux AppImage
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hpc-client-gui-linux-${{ github.event.inputs.version }}
+          path: dist/releases/v${{ github.event.inputs.version }}
+      - name: Run AppImage CLI smoke in a clean distribution image
+        run: >-
+          python scripts/linux_appimage_distribution_smoke.py
+          --distro "${{ matrix.distribution }}"
+          --artifact "dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage"
 
   build-windows:
     name: Windows artifacts
@@ -127,21 +130,15 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-release.lock
-          pip install -r requirements-legacy-qt-test.lock
           pip install -e . --no-deps
       - name: Release preflight suite
         shell: pwsh
         env:
           PYTHONPATH: src
-          QT_QPA_PLATFORM: offscreen
-          HPC_GUI_DISABLE_WEBENGINE: "1"
         run: python scripts/ci.py release
       - name: Build release artifacts
         shell: pwsh
         run: ./scripts/release.ps1 -Version "${{ github.event.inputs.version }}"
-      - name: Remove legacy Qt test-only packages
-        shell: pwsh
-        run: python -m pip uninstall --yes PySide6 PySide6_Addons PySide6_Essentials shiboken6
       - name: Upload artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -171,7 +168,7 @@ jobs:
           pip install -e .
           python -m compileall src/hpc_gui
           python scripts/check_i18n.py
-          PYTHONPATH=src HPC_GUI_DISABLE_WEBENGINE=1 python -m pytest tests/test_macos_x11.py tests/test_app_updater.py tests/test_macos_release.py tests/test_macos_packaging_spec.py tests/test_macos_release_workflow.py tests/test_workflow_action_pins.py tests/test_version_consistency.py -q --tb=short
+          PYTHONPATH=src python -m pytest tests/test_macos_x11.py tests/test_app_updater.py tests/test_macos_release.py tests/test_macos_packaging_spec.py tests/test_macos_release_workflow.py tests/test_workflow_action_pins.py tests/test_version_consistency.py -q --tb=short
       - name: Build, smoke, and stage arm64 DMG
         env:
           PYTHONPATH: src
@@ -216,7 +213,7 @@ jobs:
           pip install -e .
           python -m compileall src/hpc_gui
           python scripts/check_i18n.py
-          PYTHONPATH=src HPC_GUI_DISABLE_WEBENGINE=1 python -m pytest tests/test_macos_x11.py tests/test_app_updater.py tests/test_macos_release.py tests/test_macos_packaging_spec.py tests/test_macos_release_workflow.py tests/test_workflow_action_pins.py tests/test_version_consistency.py -q --tb=short
+          PYTHONPATH=src python -m pytest tests/test_macos_x11.py tests/test_app_updater.py tests/test_macos_release.py tests/test_macos_packaging_spec.py tests/test_macos_release_workflow.py tests/test_workflow_action_pins.py tests/test_version_consistency.py -q --tb=short
       - name: Build, smoke, and stage x86_64 DMG
         env:
           PYTHONPATH: src
@@ -420,10 +417,6 @@ jobs:
               "hpc-client-gui_windows_onedir.zip.sha256",
               "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage",
               "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage.sha256",
-              "hpc-client-gui_${{ github.event.inputs.version }}_amd64.deb",
-              "hpc-client-gui_${{ github.event.inputs.version }}_amd64.deb.sha256",
-              "hpc-client-gui-${{ github.event.inputs.version }}.flatpak",
-              "hpc-client-gui-${{ github.event.inputs.version }}.flatpak.sha256",
               "hpc-client-gui_macos_arm64.dmg",
               "hpc-client-gui_macos_arm64.dmg.sha256",
               "hpc-client-gui_macos_x86_64.dmg",
@@ -552,10 +545,6 @@ jobs:
               "hpc-client-gui_windows_onedir.zip.sha256",
               "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage",
               "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage.sha256",
-              "hpc-client-gui_${{ github.event.inputs.version }}_amd64.deb",
-              "hpc-client-gui_${{ github.event.inputs.version }}_amd64.deb.sha256",
-              "hpc-client-gui-${{ github.event.inputs.version }}.flatpak",
-              "hpc-client-gui-${{ github.event.inputs.version }}.flatpak.sha256",
               "hpc-client-gui_macos_arm64.dmg",
               "hpc-client-gui_macos_arm64.dmg.sha256",
               "hpc-client-gui_macos_x86_64.dmg",
@@ -586,6 +575,7 @@ jobs:
     if: ${{ always() }}
     needs:
       - build-linux
+      - appimage-distribution-compatibility
       - build-windows
       - build-macos-arm64
       - build-macos-x86_64
@@ -618,6 +608,7 @@ jobs:
           GATE_MACOS_MODE: ${{ github.event.inputs.macos_mode || inputs.macos_mode }}
           GATE_ACCEPTANCE_RESULT: final-acceptance/FINAL_ACCEPTANCE.json
           GATE_RESULT_BUILD_LINUX: ${{ needs.build-linux.result }}
+          GATE_RESULT_APPIMAGE_DISTRIBUTION_COMPATIBILITY: ${{ needs.appimage-distribution-compatibility.result }}
           GATE_RESULT_BUILD_WINDOWS: ${{ needs.build-windows.result }}
           GATE_RESULT_BUILD_MACOS_ARM64: ${{ needs.build-macos-arm64.result }}
           GATE_RESULT_BUILD_MACOS_X86_64: ${{ needs.build-macos-x86_64.result }}
@@ -715,10 +706,6 @@ jobs:
               "hpc-client-gui_windows_onedir.zip.sha256",
               "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage",
               "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage.sha256",
-              "hpc-client-gui_${{ github.event.inputs.version }}_amd64.deb",
-              "hpc-client-gui_${{ github.event.inputs.version }}_amd64.deb.sha256",
-              "hpc-client-gui-${{ github.event.inputs.version }}.flatpak",
-              "hpc-client-gui-${{ github.event.inputs.version }}.flatpak.sha256",
               "hpc-client-gui_macos_arm64.dmg",
               "hpc-client-gui_macos_arm64.dmg.sha256",
               "hpc-client-gui_macos_x86_64.dmg",
@@ -754,8 +741,6 @@ jobs:
           subject-path: |
             dist/releases/v${{ github.event.inputs.version }}/*.zip
             dist/releases/v${{ github.event.inputs.version }}/*.AppImage
-            dist/releases/v${{ github.event.inputs.version }}/*.deb
-            dist/releases/v${{ github.event.inputs.version }}/*.flatpak
             dist/releases/v${{ github.event.inputs.version }}/*.dmg
             dist/releases/v${{ github.event.inputs.version }}/MANIFEST.json
             dist/releases/v${{ github.event.inputs.version }}/RELEASE_SECURITY.json

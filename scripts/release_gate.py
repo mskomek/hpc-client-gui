@@ -6,7 +6,7 @@ unit-tested without running GitHub Actions, and the workflow simply fails
 the ``release-gate`` job when any violation is reported.
 
 Policy (job layer):
-    * The four build jobs (Linux, Windows, macOS arm64, macOS x86_64) must
+    * The platform build jobs and Linux distribution compatibility job must
       succeed in every mode.
     * ``macos_mode=signed`` requires both signing/notarization jobs and the
       signed-candidate verification job to succeed.
@@ -55,6 +55,7 @@ MACOS_MODES = ("signed", "unsigned")
 
 BUILD_JOBS = (
     "build-linux",
+    "appimage-distribution-compatibility",
     "build-windows",
     "build-macos-arm64",
     "build-macos-x86_64",

@@ -3,6 +3,7 @@
 from pathlib import PurePosixPath
 from threading import Thread
 from hpc_gui.core.i18n import t
+from hpc_gui.core.wx_errors import report_wx_action_error
 from hpc_gui.services.file_clipboard import get_file_clipboard
 from hpc_gui.wx_clipboard import write_text
 
@@ -149,7 +150,18 @@ def install_actions(view):
                 kind = "file" if entry is not None and not entry.is_dir else "directory"
                 _current_navigation_store().toggle_favorite(target, kind)
             except Exception:
-                pass
+                if not state["closed"]:
+                    try:
+                        if host.IsBeingDeleted():
+                            return
+                    except Exception:
+                        return
+                    report_wx_action_error(
+                        host,
+                        area="FILES",
+                        message_key="dirs.favorite_failed",
+                        failure_type="navigation_store",
+                    )
             return
         if action in {"open", "edit"} and open_editor and selected:
             entry = next((item for item in tstate["entries"] if item.path == selected[0]), None)

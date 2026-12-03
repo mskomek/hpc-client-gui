@@ -22,6 +22,9 @@ class ConnectionDialogProfileMixin:
             if isinstance(self._initial_profile.get("system"), dict)
             else {}
         )
+        if self._template_action_taken:
+            # Selected template owns even commands without visible controls.
+            values.update(deepcopy(self._selected_system_settings))
         values.update({
             "name": self.system_name_ctrl.GetValue().strip(),
             "scratch_dir": self.scratch_dir_ctrl.GetValue().strip(),
@@ -36,7 +39,10 @@ class ConnectionDialogProfileMixin:
             "job_state_command": self.job_state_ctrl.GetValue().strip(),
         })
         if self._provider_template is not None:
-            values["provider_template"] = {k: v for k, v in self._provider_template.items()}
+            values["provider_template"] = deepcopy(self._provider_template)
+        elif self._template_action_taken:
+            # Explicit clear: the save service must not merge the old provider back.
+            values["provider_template"] = None
         return values
     def _sync_legacy_storage_paths(self) -> None:
         for key, kind in (("home_dir", "home"), ("scratch_dir", "scratch")):
@@ -64,8 +70,7 @@ class ConnectionDialogProfileMixin:
         )
         feature_used = feature_used or quota_used
         # Check backend selection non-empty
-        sel = self.quota_backend_choice.GetStringSelection() if self.quota_backend_choice.GetSelection() != self._wx.NOT_FOUND else ""
-        if self._quota_source_declared and sel and sel != t("connection.quota_status_unconfigured"):
+        if self._quota_source_declared and self._selected_quota_backend_id().strip():
             feature_used = True
         if self._provider_template is None and not feature_used:
             return
@@ -87,12 +92,7 @@ class ConnectionDialogProfileMixin:
         if not self._quota_source_declared:
             return
         source = dict(preserved[0])
-        backend_sel = self.quota_backend_choice.GetStringSelection() if self.quota_backend_choice.GetSelection() != self._wx.NOT_FOUND else ""
-        if backend_sel == t("connection.quota_status_unconfigured"):
-            backend_sel = ""
-        # Strip unsupported suffix
-        if " (unsupported)" in backend_sel:
-            backend_sel = backend_sel.split(" ")[0]
+        backend_sel = self._selected_quota_backend_id()
         source.update({
             "enabled": self.quota_enabled_cb.GetValue(),
             "consent": self.quota_consent_cb.GetValue(),
@@ -211,14 +211,12 @@ class ConnectionDialogProfileMixin:
         # Provider template preservation logic mirrors Qt's _collect_profile
         if self._provider_template is not None:
             profile["provider_template"] = deepcopy(self._provider_template)
-            if self._system_template_source:
-                profile["system_template_source"] = dict(self._system_template_source)
         elif self._template_action_taken:
-            if self._system_template_source:
-                profile["system_template_source"] = dict(self._system_template_source)
-            else:
-                profile.pop("system_template_source", None)
-            profile.pop("provider_template", None)
+            profile["provider_template"] = None
+        if self._system_template_source:
+            profile["system_template_source"] = dict(self._system_template_source)
+        elif self._template_action_taken:
+            profile["system_template_source"] = None
         elif not is_edit:
             profile.pop("system_template_source", None)
 

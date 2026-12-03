@@ -1,7 +1,7 @@
 """Composition entry points for embedded and detached wx WebView terminals."""
 
-from hpc_gui.core.i18n import subscribe_language_change, t, unsubscribe_language_change
 from hpc_gui.wx_terminal_text import build_text_terminal_panel
+from hpc_gui.wx_terminal_detached import show_detached_terminal
 
 
 def build_terminal_panel(
@@ -96,68 +96,30 @@ def show_terminal(
     lifecycle=None,
     panel_type=None,
     is_available=None,
+    session_owner=None,
+    session_generation=None,
 ) -> int:
     """Detached terminal — uses same WebView renderer, not TextCtrl divergence."""
-    try:
-        import wx
-    except ImportError as exc:
-        raise RuntimeError("wxPython is not installed") from exc
-    if ssh is None and send_input is None:
-        wx.MessageBox(t("login.status_disconnected"), t("login.err_title"), wx.OK | wx.ICON_WARNING)
-        return wx.ID_CANCEL
-    if ssh is not None:
-        send_input = getattr(ssh, "send_shell_input", send_input)
-        resize_pty = getattr(ssh, "resize_shell_pty", resize_pty)
-    # Use lifecycle-aware frame
-    frame = wx.Frame(parent, title=t("help.section_terminal"), size=(900, 600))
-    panel = build_terminal_panel(
-        frame,
+    def build_panel(frame, *, ssh, send_input, resize_pty):
+        return build_terminal_panel(
+            frame,
+            ssh=ssh,
+            send_input=send_input,
+            resize_pty=resize_pty,
+            lifecycle=None,
+            panel_type=panel_type,
+            is_available=is_available,
+        )
+
+    return show_detached_terminal(
+        parent,
         ssh=ssh,
         send_input=send_input,
         resize_pty=resize_pty,
         lifecycle=lifecycle,
-        panel_type=panel_type,
-        is_available=is_available,
+        build_panel=build_panel,
+        session_owner=session_owner,
+        session_generation=session_generation,
     )
-    sizer = wx.BoxSizer(wx.VERTICAL)
-    sizer.Add(panel, 1, wx.EXPAND)
-    frame.SetSizer(sizer)
-
-    def refresh_labels(_language=None):
-        try:
-            frame.SetTitle(t("help.section_terminal"))
-        except Exception:
-            pass
-
-    subscribe_language_change(refresh_labels)
-
-    def close(_event=None):
-        try:
-            # Panel close handles unsubscribe and timers
-            c = getattr(panel, "_wx_terminal_close", None) or getattr(panel, "close", None)
-            if callable(c):
-                c()
-        except Exception:
-            pass
-        try:
-            unsubscribe_language_change(refresh_labels)
-        except Exception:
-            pass
-        try:
-            frame.Destroy()
-        except Exception:
-            pass
-
-    frame.Bind(wx.EVT_CLOSE, close)
-    frame._wx_terminal_panel = panel
-    # Expose controls for tests
-    try:
-        frame._wx_terminal_controls = getattr(panel, "_wx_terminal_controls", {})
-    except Exception:
-        frame._wx_terminal_controls = {}
-    if lifecycle is not None:
-        lifecycle.register_cleanup(close)
-    frame.Show()
-    return wx.ID_OK
 
 

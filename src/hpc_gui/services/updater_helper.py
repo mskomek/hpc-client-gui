@@ -13,7 +13,6 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from hpc_gui.services.deb_installer import build_packagekit_command, probe_packagekit
 from typing import Callable
 
 APP_ID = "io.github.mskomek.HpcClientGui"
@@ -29,7 +28,6 @@ class HelperConfig:
     current_pid: int
     version: str
     architecture: str = ""
-    flatpak_scope: str = "user"
     source_bundle: Path | None = None
     mount_point: Path | None = None
 
@@ -43,7 +41,6 @@ class HelperConfig:
             current_pid=int(data["current_pid"]),
             version=str(data["version"]),
             architecture=str(data.get("architecture") or ""),
-            flatpak_scope=str(data.get("flatpak_scope") or "user"),
             source_bundle=Path(data["source_bundle"]).resolve() if data.get("source_bundle") else None,
             mount_point=Path(data["mount_point"]).resolve() if data.get("mount_point") else None,
         )
@@ -142,62 +139,6 @@ def _run_checked(command: list[str], runner: Runner) -> subprocess.CompletedProc
         detail = (result.stderr or result.stdout or "command failed").strip()[-1000:]
         raise RuntimeError(detail)
     return result
-
-
-def install_deb(config: HelperConfig, progress: Progress, runner=subprocess.run, popen=subprocess.Popen) -> None:
-    if config.package.suffix.lower() != ".deb" or not config.package.is_file():
-        raise RuntimeError("Verified DEB package is missing.")
-    try:
-        capability = probe_packagekit(runner)
-        if not capability.local_install:
-            raise RuntimeError(capability.reason)
-        progress(None, "Requesting administrator permission...")
-        _run_checked(build_packagekit_command(config.package), runner)
-        progress(None, "Verifying installed version...")
-        result = _run_checked(
-            ["dpkg-query", "-W", "-f=${Version}", "hpc-client-gui"], runner
-        )
-        _run_checked(
-            ["dpkg", "--compare-versions", result.stdout.strip(), "ge", config.version], runner
-        )
-    except Exception:
-        try:
-            popen([str(config.target)], close_fds=True)
-        except OSError:
-            pass
-        raise
-    progress(100, "Starting application...")
-    popen([str(config.target)], close_fds=True)
-
-
-def flatpak_command(config: HelperConfig, host_spawn: bool) -> list[str]:
-    prefix = ["flatpak-spawn", "--host"] if host_spawn else []
-    scope = "--user" if config.flatpak_scope == "user" else "--system"
-    if config.package.is_file():
-        return prefix + [
-            "flatpak", "install", scope, "--reinstall", "-y", str(config.package)
-        ]
-    return prefix + ["flatpak", "update", scope, "-y", APP_ID]
-
-
-def install_flatpak(config: HelperConfig, progress: Progress, runner=subprocess.run, popen=subprocess.Popen) -> None:
-    host_spawn = bool(os.environ.get("FLATPAK_ID"))
-    if host_spawn and not shutil.which("flatpak-spawn"):
-        raise RuntimeError("Flatpak host update handoff is unavailable.")
-    prefix = ["flatpak-spawn", "--host"] if host_spawn else []
-    try:
-        progress(None, "Updating application with Flatpak...")
-        _run_checked(flatpak_command(config, host_spawn), runner)
-        progress(None, "Verifying installation...")
-        _run_checked(prefix + ["flatpak", "info", APP_ID], runner)
-    except Exception:
-        try:
-            popen(prefix + ["flatpak", "run", APP_ID], close_fds=True)
-        except OSError:
-            pass
-        raise
-    progress(100, "Starting application...")
-    popen(prefix + ["flatpak", "run", APP_ID], close_fds=True)
 
 
 def _copy_tree(source: Path, target: Path, progress: Progress) -> None:
@@ -300,8 +241,6 @@ def perform_update(config: HelperConfig, progress: Progress, runner=subprocess.r
     wait_for_process(config.current_pid)
     installers = {
         "linux-appimage": lambda: install_appimage(config, guarded, popen),
-        "linux-deb": lambda: install_deb(config, guarded, runner, popen),
-        "linux-flatpak": lambda: install_flatpak(config, guarded, runner, popen),
         "macos-bundle": lambda: install_macos(config, guarded, runner, popen),
     }
     try:
@@ -439,7 +378,6 @@ def _localized_progress_text(message: str, translate) -> str:
         "Restoring previous version...": "helper_restoring",
         "Requesting administrator permission...": "helper_admin_permission",
         "Verifying installed version...": "helper_verifying_version",
-        "Updating application with Flatpak...": "helper_updating_flatpak",
         "Verifying installation...": "helper_verifying_installation",
         "Mounting update image...": "helper_mounting_image",
     }

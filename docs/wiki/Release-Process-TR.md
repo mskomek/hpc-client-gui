@@ -25,9 +25,9 @@ yayımlanacak bir sürüm, yayımlanmak yerine burada durur.
 .\scripts\package_release.ps1 -Version 1.2.6
 ```
 
-Linux çıktıları, paketlemeden önce AppImage masaüstü girdisini, `AppRun`
-başlatıcısını ve `.deb` control dosyasını doğrulayan `scripts/release_linux.py`
-tarafından üretilir. Bkz. [[Kaynaktan Derleme|Building-from-Source-TR]].
+Linux AppImage, masaüstü girdisini ve `AppRun` başlatıcısını doğrulayan
+`scripts/release_linux.py` ile üretilir. DEB ve Flatpak derlemeleri
+sonlandırılmıştır. Bkz. [[Kaynaktan Derleme|Building-from-Source-TR]].
 
 Çıktılar, her biri bir `.sha256` dosyasıyla birlikte `dist/releases/v<version>`
 dizinine iner.
@@ -39,12 +39,12 @@ dizinine iner.
 seçimini (`signed` öntanımlı, ya da `unsigned`) girdi olarak alan,
 üç platformu derleyen elle tetiklenen bir iş akışıdır:
 
-**Linux çıktıları (Ubuntu 24.04)** — sürüm bağımlılık önbelleğini geri yükler,
-Qt ve paketleme çalışma zamanını kurar, paylaşılan sürüm ön kontrol paketini
-(`scripts/release_test_suite.py`) çalıştırır, Linux paketleme planını doğrular,
-Flatpak çalışma zamanını ve AppImage aracını kurar, çıktıları derleyip
-hazırlar, sonra yüklemeden önce paketli bir CLI duman testi ve offscreen
-paketli bir GUI duman testi çalıştırır.
+**Linux AppImage (Ubuntu 24.04)** — sürüm bağımlılık önbelleğini geri yükler,
+wx/WebKit ve AppImage derleme çalışma zamanını kurar, paylaşılan sürüm ön
+kontrol paketini (`scripts/release_test_suite.py`) çalıştırır, Linux paketleme
+planını doğrular, AppImage'ı derleyip hazırlar; yüklemeden önce paketli CLI ve
+GUI smoke kontrollerini çalıştırır. Linux dağıtım uyumluluk kontrolleri Linux
+test kapsamındaki yerini korur.
 
 **Windows çıktıları** — aynı paylaşılan ön kontrol paketini çalıştırır, sonra
 Windows onedir ZIP dosyasını derler ve paketler.

@@ -138,7 +138,11 @@ panel._is_parity = True
 
 class FakeEvent:
     def GetString(self):
-        return json.dumps({"type": "input", "data": "echo via bridge"})
+        return json.dumps({
+            "type": "input",
+            "data": "echo via bridge",
+            "sessionGeneration": panel._generation,
+        })
 
 panel._on_script_message(FakeEvent())
 diag = panel._status_label.GetLabel()
@@ -164,6 +168,9 @@ def test_w20_pre_ready_paste_is_queued_and_delivered():
 frame = wx.Frame(None, size=(900, 600))
 panel = WxTerminalWebViewPanel(frame, ssh=OkSSH())
 assert panel._ready is False
+# Model an available WebView with its bridge still waiting for ready.
+panel._is_parity = True
+panel._webview = object()
 calls = []
 panel._run_js = calls.append
 # Pre-ready paste queues (truthful True) without touching JS yet
@@ -200,6 +207,9 @@ def test_w20_paste_negative_and_close_lifecycle():
     code = _SETUP + """
 frame = wx.Frame(None, size=(900, 600))
 panel = WxTerminalWebViewPanel(frame, ssh=OkSSH())
+# Keep this queue contract independent from platform WebView creation timing.
+panel._is_parity = True
+panel._webview = object()
 calls = []
 panel._run_js = calls.append
 # Negative: empty paste is dropped

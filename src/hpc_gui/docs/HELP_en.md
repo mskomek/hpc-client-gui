@@ -327,15 +327,15 @@ If your site prints banners/warnings that affect command output, parsing may deg
 
 ## Linux support
 
-Linux x86_64 releases are published on GitHub Releases as AppImage, Debian
-`.deb`, and Flatpak packages. Each package has a sibling SHA-256 file.
+Linux x86_64 releases are published on GitHub Releases only as AppImage. Each
+package has a sibling SHA-256 file. DEB and Flatpak releases are retired.
 
 ### Requirements
 
 - A supported Linux distribution (currently Ubuntu LTS, Fedora, or openSUSE),
   x86_64.
 - Python 3.14.x.
-- Qt platform libraries PySide6 needs (e.g. `libegl1` on Ubuntu/Debian).
+- wxPython platform libraries required by your Linux distribution.
 
 ### Run from source
 

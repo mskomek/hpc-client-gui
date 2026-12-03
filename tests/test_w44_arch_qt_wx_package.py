@@ -86,9 +86,13 @@ def test_w44_entry_format_consumers_share_neutral_service():
     """ARCH-QT-WX-002: all remaining directory consumers use the neutral implementation."""
     from hpc_gui.services import remote_entry_format as neutral
 
-    for relative in ("ui/widgets/_remote_tree.py", "ui/widgets/_remote_tree_view.py",
-                     "wx_remote_files_listing.py"):
-        consumer = SRC / "hpc_gui" / relative
+    consumers = (
+        ROOT / "legacy_qt" / "hpc_gui" / "ui" / "widgets" / "_remote_tree.py",
+        ROOT / "legacy_qt" / "hpc_gui" / "ui" / "widgets" / "_remote_tree_view.py",
+        SRC / "hpc_gui" / "wx_remote_files_listing.py",
+    )
+    for consumer in consumers:
+        assert consumer.is_file(), f"directory consumer missing: {consumer}"
         assert "hpc_gui.services.remote_entry_format" in consumer.read_text(encoding="utf-8")
     assert neutral.fmt_size(1536) == "1.5 KB"
     assert neutral.natural_sort_key("file10") > neutral.natural_sort_key("file2")

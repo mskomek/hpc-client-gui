@@ -60,6 +60,7 @@ def _run_subprocess_test(code_str, timeout=30):
 
 _SETUP = """
 import sys
+import time
 sys.path.insert(0, "src")
 import wx
 
@@ -93,8 +94,26 @@ def test_w21_close_skips_native_destroy_while_being_deleted():
 from hpc_gui.wx_terminal_webview import WxTerminalWebViewPanel
 frame = wx.Frame(None, size=(900, 600))
 
-# Panel under native teardown: close must Stop (best-effort) but never Destroy.
+def wait_for(predicate, timeout):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            wx.YieldIfNeeded()
+        except Exception:
+            pass
+        if predicate():
+            return True
+        time.sleep(0.025)
+    return bool(predicate())
+
+# Panel under native teardown: close must not call native Stop or Destroy.
 panel = WxTerminalWebViewPanel(frame, ssh=FakeSSH())
+layout = wx.BoxSizer(wx.VERTICAL)
+layout.Add(panel, 1, wx.EXPAND)
+frame.SetSizer(layout)
+frame.Show()
+frame.Layout()
+assert wait_for(lambda: panel._webview is not None, 8.0), "WebView mount did not complete"
 webview = panel._webview
 assert webview is not None
 stops, destroys = [], []
@@ -102,15 +121,22 @@ webview.Stop = lambda *a, **k: stops.append("Stop")
 webview.Destroy = lambda *a, **k: destroys.append("Destroy")
 panel.IsBeingDeleted = lambda: True
 panel.close()
-assert stops == ["Stop"], stops
+assert stops == [], stops
 assert destroys == [], f"Destroy during native teardown risks WebView2 AV: {destroys}"
 assert panel._webview is None and panel._is_parity is False
 # Idempotent: second close is a no-op (no additional native calls).
 panel.close()
-assert stops == ["Stop"] and destroys == []
+assert stops == [] and destroys == []
 
 # Normal close follows the same parent-owned native teardown contract.
 panel2 = WxTerminalWebViewPanel(frame, ssh=FakeSSH())
+layout.Add(panel2, 1, wx.EXPAND)
+frame.Layout()
+assert wait_for(
+    lambda: panel2._webview is not None
+    and (wx.Platform != "__WXMSW__" or panel2._native_created),
+    10.0,
+), "native WebView creation did not complete"
 webview2 = panel2._webview
 stops2, destroys2 = [], []
 webview2.Stop = lambda *a, **k: stops2.append("Stop")

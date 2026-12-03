@@ -1,6 +1,5 @@
 (() => {
   "use strict";
-
   const terminal = new Terminal({
     convertEol: false,
     scrollback: 2000,
@@ -13,7 +12,6 @@
   terminal.loadAddon(fit);
   const el = document.getElementById("terminal");
   terminal.open(el);
-
   function postToPython(msg) {
     const data = JSON.stringify(msg);
     try {
@@ -42,27 +40,34 @@
       }
     } catch (e) {}
   }
-
   window.hpcWrite = (data) => {
     try {
       terminal.write(data);
     } catch (e) {}
   };
-
   const clipboardCopyPrefix = "\u0000HPCGUI_CLIPBOARD_COPY\u0000";
   const clipboardPasteRequest = "\u0000HPCGUI_CLIPBOARD_PASTE\u0000";
   const clipboardEscapePrefix = "\u0000HPCGUI_CLIPBOARD_ESC\u0000";
-
   window.hpcClear = () => {
     try {
       terminal.clear();
     } catch (e) {}
   };
-
   window.hpcPaste = (text) => {
     try {
       terminal.paste(text);
     } catch (e) {}
+  };
+
+  let pasteGeneration = null;
+  const postTerminalInput = (data, extra = {}) =>
+    window.hpcSession.postInput(postToPython, data, extra);
+  window.hpcPasteOwned = (payload) => {
+    if (!payload || typeof payload.text !== "string" ||
+        !Number.isSafeInteger(payload.generation) || payload.generation < 0) return;
+    pasteGeneration = payload.generation;
+    try { terminal.paste(payload.text); }
+    finally { pasteGeneration = null; }
   };
 
   // ── Search state (Find / Find Next / Find Previous) ──
@@ -180,8 +185,7 @@
     try {
       terminal.options.fontSize = size;
       fit.fit();
-      postToPython({
-        type: "resize",
+      window.hpcSession.postResize(postToPython, {
         cols: terminal.cols,
         rows: terminal.rows,
         pixelWidth: terminal.element ? terminal.element.clientWidth : 0,
@@ -193,8 +197,7 @@
   window.hpcFit = () => {
     try {
       fit.fit();
-      postToPython({
-        type: "resize",
+      window.hpcSession.postResize(postToPython, {
         cols: terminal.cols,
         rows: terminal.rows,
         pixelWidth: terminal.element ? terminal.element.clientWidth : 0,
@@ -216,10 +219,10 @@
     if (key === "c") {
       const selection = terminal.getSelection();
       if (selection) {
-        postToPython({ type: "input", data: clipboardCopyPrefix + selection });
+        postTerminalInput(clipboardCopyPrefix + selection);
       }
     } else {
-      postToPython({ type: "input", data: clipboardPasteRequest });
+      postTerminalInput(clipboardPasteRequest);
     }
     return false;
   });
@@ -233,7 +236,7 @@
         || data.startsWith(clipboardEscapePrefix)) {
       data = clipboardEscapePrefix + data;
     }
-    postToPython({ type: "input", data: data });
+    postTerminalInput(data, { pasteGeneration });
   });
 
   // Resize observer: when WebView resizes, fit and notify
@@ -275,66 +278,14 @@
     }
   };
 
-  window.hpcGetBufferText = () => {
-    try {
-      const buffer = terminal.buffer.active;
-      const totalRows = buffer.baseY + terminal.rows;
-      const lines = [];
-      for (let i = 0; i < totalRows; i++) {
-        const line = buffer.getLine(i);
-        if (line) {
-          lines.push(line.translateToString(true));
-        }
-      }
-      return lines.join("\n");
-    } catch (e) {
-      return "";
-    }
-  };
-
-  window.hpcGetScreenState = () => {
-    try {
-      const buffer = terminal.buffer.active;
-      const activeBufferType = buffer.type; // 0 = normal, 1 = alternate
-      const cursorX = buffer.cursorX;
-      const cursorY = buffer.cursorY;
-      const baseY = buffer.baseY;
-      const viewportY = buffer.viewportY;
-      const totalRows = buffer.baseY + terminal.rows;
-      const lines = [];
-      const maxLines = Math.min(totalRows, 500);
-      for (let i = 0; i < maxLines; i++) {
-        const line = buffer.getLine(i);
-        if (line) {
-          const text = line.translateToString(true);
-          const attrs = [];
-          for (let c = 0; c < text.length; c++) {
-            const cell = line.getCell(c);
-            if (cell) {
-              const fg = cell.getFgColor();
-              const bg = cell.getBgColor();
-              const fgMode = cell.isFgDefault() ? "default" : (cell.isFgRgb() ? "rgb" : "color");
-              attrs.push({ ch: text[c], fg, bg, fgMode });
-            }
-          }
-          lines.push({ text, attrs });
-        }
-      }
-      return {
-        cols: terminal.cols,
-        rows: terminal.rows,
-        bufferType: activeBufferType,
-        cursorX,
-        cursorY,
-        baseY,
-        viewportY,
-        totalRows,
-        lines,
-      };
-    } catch (e) {
-      return { error: String(e) };
-    }
-  };
+  const diagnostics = window.hpcDiagnostics.create({
+    terminal,
+    postToPython,
+  });
+  window.hpcGetBufferText = diagnostics.getBufferText;
+  window.hpcGetScreenState = diagnostics.getScreenState;
+  window.hpcRequestDiagnostics = diagnostics.requestDiagnostics;
+  window.hpcRequestScreenState = diagnostics.requestScreenState;
 
   window.hpcGetAlternateScreenActive = () => {
     try {
@@ -350,9 +301,9 @@
   // Commands carry terminal contents briefly in the fragment. Remove it
   // from browser history immediately, and never echo command arguments.
   const nativeCommands = new Set([
-    "hpcWrite", "hpcClear", "hpcPaste", "hpcFocus", "hpcSetFontSize",
+    "hpcWrite", "hpcClear", "hpcPaste", "hpcPasteOwned", "hpcFocus", "hpcSetFontSize",
     "hpcFit", "hpcFind", "hpcFindNext", "hpcFindPrev", "hpcGetScreenState",
-    "hpcSetAccessibilityLabel",
+    "hpcSetAccessibilityLabel", "hpcRequestDiagnostics", "hpcSetSessionGeneration",
   ]);
 
   function handleNativeFragment() {
@@ -384,12 +335,27 @@
     }
     window.name = `hpc-terminal:${msg.channel}:${msg.seq}`;
     const seq = msg.seq;
+    if (msg.op === "hpcSetSessionGeneration") {
+      if (Number.isSafeInteger(msg.arg) && msg.arg >= 0
+          && msg.generation === msg.arg) {
+        window.hpcSetSessionGeneration(msg.arg);
+      }
+      ack();
+      return;
+    }
+    if (!window.hpcSession.matches(msg.generation)) {
+      ack();
+      return;
+    }
     try {
       switch (msg.op) {
         case "hpcWrite":
           if (typeof msg.arg !== "string") break;
           terminal.write(msg.arg, ack); // ACK only after buffer update
           return;
+        case "hpcPasteOwned":
+          window.hpcPasteOwned(msg.arg);
+          break;
         case "hpcPaste":
         case "hpcFind":
           if (typeof msg.arg !== "string") break;
@@ -403,10 +369,13 @@
           if (typeof msg.arg !== "string" || msg.arg.length > 256) break;
           window.hpcSetAccessibilityLabel(msg.arg);
           break;
+        case "hpcRequestDiagnostics":
+          window.hpcRequestDiagnostics(msg.arg);
+          break;
         case "hpcGetScreenState":
           postToPython({
             type: "bridge-response",
-            seq, op: "hpcGetScreenState",
+            seq, op: "hpcGetScreenState", generation: msg.generation,
             value: window.hpcGetScreenState(),
           });
           break;
@@ -433,8 +402,7 @@
     postToPython({ type: "ready" });
     // Also trigger initial resize so Python knows cols/rows
     try {
-      postToPython({
-        type: "resize",
+      window.hpcSession.postResize(postToPython, {
         cols: terminal.cols,
         rows: terminal.rows,
         pixelWidth: terminal.element ? terminal.element.clientWidth : 0,

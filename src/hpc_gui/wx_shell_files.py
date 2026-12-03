@@ -4,162 +4,13 @@ from __future__ import annotations
 from pathlib import Path
 from pathlib import PurePosixPath
 from threading import Thread
-import shlex
 from hpc_gui.core.i18n import t
-from hpc_gui.wx_shell_terminal import _run_shell_in_terminal
+from hpc_gui.wx_shell_editor_actions import _editor_action_factory, _editor_session_key
+from hpc_gui.wx_shell_terminal import run_shell_action
 from hpc_gui.wx_shell_file_transfer import _start_file_transfers
 from hpc_gui.wx_shell_upload import prepare_upload
 from hpc_gui.wx_shell_download import prepare_download
 from hpc_gui.wx_shell_local_download import build_remote_download_callback
-
-
-def _editor_session_key(session_state):
-    """Pinned connection identity for remote editor documents.
-
-    W26 (HPC-W06-EDIT-012/016): a remote document records this key at open;
-    saves compare it against the live session so a connection/profile switch
-    can never redirect Save to the wrong host/path.
-    """
-    try:
-        session = (session_state or {}).get("session") or {}
-        profile = session.get("profile") or {}
-        parts = (
-            str(session.get("profile_name") or profile.get("name") or ""),
-            str(profile.get("host") or ""),
-            str(profile.get("port") or ""),
-            str(profile.get("username") or ""),
-        )
-        key = "|".join(parts)
-        return key if any(parts) else ""
-    except Exception:
-        return ""
-
-
-def _editor_action_factory(session_state):
-    # HPC-W06-XFER-018 explicit remote-save conflict policy: remote saves are
-    # last-writer-wins.  The backend offers no versioned compare-and-swap, so
-    # a remote document changed externally since it was opened is overwritten
-    # without detection.  Users must re-open before editing when another
-    # writer may be active.  Failed saves keep the document dirty/recoverable;
-    # Save As to an existing remote target prompts via `target_exists`.
-    def callbacks(document):
-        session = session_state.get("session") or {}
-        files = session.get("files")
-        slurm = session.get("slurm")
-        ssh = session.get("ssh")
-
-        def _require_pinned_session(document):
-            # HPC-W06-EDIT-016: a remote document pinned to a previous
-            # connection must not save through the new session.  Refuse
-            # visibly so the user re-opens from the current connection.
-            try:
-                pinned = str(getattr(document, "session_key", "") or "")
-            except Exception:
-                pinned = ""
-            if pinned and not getattr(document, "is_local", True):
-                current = _editor_session_key(session_state)
-                if current and current != pinned:
-                    message = t("editor.session_changed_reopen")
-                    if not message or message.startswith("[editor.session_changed_reopen]"):
-                        message = (
-                            "Connection changed since this file was opened. "
-                            "Re-open it from the current connection before saving "
-                            "to avoid writing to the wrong host."
-                        )
-                    raise RuntimeError(message)
-            return True
-
-        def save_remote(path, content):
-            _require_pinned_session(document)
-            if not files:
-                raise RuntimeError(t("editor.remote_file_service_unavailable"))
-            writer = getattr(files, "write_text_document", None)
-            if callable(writer):
-                writer(path, content, getattr(document, "encoding", "utf-8"))
-            else:
-                files.write_text(path, content)
-
-        def submit(current):
-            _require_pinned_session(current)
-            if not current.path:
-                raise RuntimeError(t("editor.document_path_required"))
-            if not slurm or not callable(getattr(slurm, "sbatch", None)):
-                raise RuntimeError(t("editor.slurm_unavailable"))
-            # W30 CTRL-001/002: validate required fields before sending and
-            # require confirmed scheduler acceptance/job ID. Template
-            # partition/account rules come from provider config, never
-            # hardcoded values.
-            from hpc_gui.services.job_submit_cancel import (
-                submit_result_status,
-                validate_submit_request,
-            )
-
-            try:
-                _profile = (session_state.get("session") or {}).get("profile") or {}
-                _prov = _profile.get("provider_template") if isinstance(_profile, dict) else None
-                _prov_cfg = _prov if isinstance(_prov, dict) else (_profile if isinstance(_profile, dict) else None)
-            except Exception:
-                _prov_cfg = None
-            _content = getattr(current, "content", None)
-            _errors = validate_submit_request(
-                str(current.path),
-                _content if isinstance(_content, str) else None,
-                provider_config=_prov_cfg if isinstance(_content, str) else None,
-            )
-            if _errors:
-                raise RuntimeError("Submission validation failed: " + "; ".join(_errors))
-            if current.is_local:
-                if not files:
-                    raise RuntimeError(t("editor.upload_or_slurm_unavailable"))
-                remote_path = str(PurePosixPath("~") / Path(current.path).name)
-                files.upload(current.path, remote_path)
-                _output = slurm.sbatch(remote_path)
-            else:
-                _output = slurm.sbatch(current.path)
-            _status, _detail = submit_result_status(str(_output or ""))
-            if _status != "SUCCESS":
-                raise RuntimeError(f"Submission failed: {_detail}")
-            return _output
-
-        def run(current):
-            _require_pinned_session(current)
-            if not current.path:
-                raise RuntimeError(t("editor.document_path_required"))
-            if current.is_local:
-                if not files or not ssh:
-                    raise RuntimeError(t("editor.upload_or_ssh_unavailable"))
-                remote_path = str(PurePosixPath("~") / Path(current.path).name)
-                files.upload(current.path, remote_path)
-                runner = session_state.get("run_shell_in_terminal")
-                if runner:
-                    runner([remote_path])
-                else:
-                    ssh.send_shell_text(f"bash -- {shlex.quote(remote_path)}\n")
-            elif not ssh:
-                raise RuntimeError(t("editor.ssh_unavailable"))
-            else:
-                runner = session_state.get("run_shell_in_terminal")
-                if runner:
-                    runner([current.path])
-                else:
-                    ssh.send_shell_text(f"bash -- {shlex.quote(current.path)}\n")
-
-        profile_data = session.get("profile") or {}
-        provider_data = profile_data.get("provider_template")
-        provider_data = dict(provider_data) if isinstance(provider_data, dict) else {}
-        provider_data["account"] = profile_data.get("account") or provider_data.get("account", "")
-        return {
-            "template_context": {"provider_template": provider_data,
-                                 "provider": str(provider_data.get("id") or provider_data.get("name") or ""),
-                                 "profile": str(session.get("profile_name") or profile_data.get("name") or ""),
-                                 "session_key": _editor_session_key(session_state)},
-            "save_remote": save_remote if files else None,
-            "target_exists": (lambda path: files.exists(path)) if files and callable(getattr(files, "exists", None)) else None,
-            "on_submit": submit,
-            "on_run": run,
-        }
-
-    return callbacks
 
 
 def _get_editor_manager(session_state, parent, lifecycle, *, save_remote=None, on_submit=None, on_run=None):
@@ -289,7 +140,7 @@ def _local_files_callbacks(session_state, parent, lifecycle):
         "upload": upload_local,
         "download_remote": download_remote,
         "lint_selection": _file_lint_callback(session_state, lifecycle, remote=False),
-        "run_shell": lambda path: _run_shell_in_terminal(session_state, parent, lifecycle, [path]),
+        "run_shell": lambda path: run_shell_action(session_state, parent, lifecycle, [path]),
     }
 
 
@@ -479,7 +330,7 @@ def _remote_files_callbacks(session_state, parent, lifecycle):
         "operation": remote_operation,
         "open_editor": _editor,
         "open_editor_new_window": _editor_new_window,
-        "run_shell": lambda path: _run_shell_in_terminal(session_state, parent, lifecycle, [path]),
+        "run_shell": lambda path: run_shell_action(session_state, parent, lifecycle, [path]),
         "chmod": chmod,
         "submit_slurm": submit_slurm,
         "operation_supported": lambda: _resolve_files() is not None and callable(getattr(_resolve_files(), "write_text", None)),

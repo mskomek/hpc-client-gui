@@ -6,6 +6,7 @@ from threading import Thread
 
 from hpc_gui.core.i18n import subscribe_language_change, t, unsubscribe_language_change
 from hpc_gui.wx_host import make_host
+from hpc_gui.wx_view_support import bind_owner_destroy, call_after_if_alive
 from hpc_gui.wx_settings import WxSettingsModel
 from hpc_gui.services.transfer_speed_test import run_transfer_speed_test
 from hpc_gui.wx_settings_speed import resolve_transfer_speed_target, transfer_speed_target_is_current
@@ -26,7 +27,7 @@ def _build_settings(parent, model: WxSettingsModel | None = None, *, settings=No
     # Spec §96: Settings 840×620 resizable, §4 dialog body 16px, §98 label width 180-240px
     host, finish = make_host(parent, title=t("settings.dialog_title"), size=(840, 620), embedded=embedded)
     panel = wx.ScrolledWindow(host)
-    panel.SetScrollRate(0, 12)
+    panel.SetScrollRate(panel.FromDIP(8), panel.FromDIP(12))
     root = wx.BoxSizer(wx.VERTICAL)
     from hpc_gui.config.storage import load_settings, load_profiles, update_settings
     from hpc_gui.wx_settings_preferences import build_settings_preferences, collect_settings_preferences
@@ -255,7 +256,7 @@ def _build_settings(parent, model: WxSettingsModel | None = None, *, settings=No
                     update_settings(additional_preferences)
                 refresh_shortcuts = getattr(parent, "_wx_shell_refresh_shortcuts", None)
                 if callable(refresh_shortcuts):
-                    wx.CallAfter(refresh_shortcuts)
+                    call_after_if_alive(wx, parent, refresh_shortcuts)
                 current_remote_paths = (
                     preferences.get("profile_scratch_dir", ""),
                     preferences.get("profile_home_dir", ""),
@@ -274,12 +275,25 @@ def _build_settings(parent, model: WxSettingsModel | None = None, *, settings=No
                     system_settings["scratch_dir"], system_settings["home_dir"] = current_remote_paths
                     updated_profile[settings_key] = system_settings
                     upsert_profile(updated_profile)
-                wx.CallAfter(lambda: wx.MessageBox(t("common.ok"), t("settings.dialog_title"), wx.OK | wx.ICON_INFORMATION, host) if not state["closed"] else None)
+                call_after_if_alive(
+                    wx, host,
+                    lambda: wx.MessageBox(
+                        t("common.ok"), t("settings.dialog_title"),
+                        wx.OK | wx.ICON_INFORMATION, host,
+                    ),
+                    alive=lambda: not state["closed"],
+                )
             except Exception as exc:
                 # Visible, diagnosable error with a stable code; "OK" is only
                 # shown on the success path above, never after a failure.
                 from hpc_gui.core.wx_errors import report_wx_action_error
-                wx.CallAfter(lambda exc=exc: report_wx_action_error(host, area="SETTINGS", message_key="settings.apply_failed", exc=exc) if not state["closed"] else None)
+                call_after_if_alive(
+                    wx, host,
+                    lambda exc=exc: report_wx_action_error(
+                        host, area="SETTINGS", message_key="settings.apply_failed", exc=exc
+                    ),
+                    alive=lambda: not state["closed"],
+                )
 
         Thread(target=worker, daemon=True).start()
 
@@ -308,10 +322,12 @@ def _build_settings(parent, model: WxSettingsModel | None = None, *, settings=No
                 result = run_transfer_speed_test(target.files, remote_dir=target.remote_dir, size_mib=size_mib)
             except Exception as exc:
                 error = exc
+            # Clear operation state even when teardown intentionally prevents
+            # delivery of the UI callback.
+            speed_state["running"] = False
+            state["speed_test_running"] = False
 
             def finish_speed_test():
-                speed_state["running"] = False
-                state["speed_test_running"] = False
                 if state["closed"] or not transfer_speed_target_is_current(session_state, target):
                     return
                 speed_button.Enable(True)
@@ -326,7 +342,10 @@ def _build_settings(parent, model: WxSettingsModel | None = None, *, settings=No
                     t("settings.dialog_title"), wx.OK | wx.ICON_INFORMATION, host,
                 )
 
-            wx.CallAfter(finish_speed_test)
+            call_after_if_alive(
+                wx, host, finish_speed_test,
+                alive=lambda: not state["closed"],
+            )
 
         Thread(target=worker, daemon=True).start()
 
@@ -385,16 +404,18 @@ def _build_settings(parent, model: WxSettingsModel | None = None, *, settings=No
         unsubscribe_language_change(refresh_labels)
         evt.Skip()
 
-    def on_destroy(evt):
-        if evt.GetEventObject() is host:
-            state["closed"] = True
-            unsubscribe_language_change(refresh_labels)
-        evt.Skip()
+    def dispose_owner():
+        state["closed"] = True
+        unsubscribe_language_change(refresh_labels)
 
     def refresh_labels(_language=None):
         if state["closed"]:
             return
         try:
+            # Keep simple captions current if rebuilding preferences fails.
+            lbl_parallel.SetLabel(t("connection.transfer_parallelism"))
+            lbl_timeout.SetLabel(t("connection.ssh_timeout"))
+            lbl_attempts.SetLabel(t("settings.ssh_connection_attempts"))
             host.set_host_title(t("settings.dialog_title"))
             title.SetLabel(t("settings.dialog_title"))
             cb_remote_cache.SetLabel(t("settings.remote_directory_cache_label"))
@@ -409,10 +430,10 @@ def _build_settings(parent, model: WxSettingsModel | None = None, *, settings=No
             refresh_shortcut_labels()
             speed_label.SetLabel(t("settings.transfer_speed_test_size_label"))
             speed_button.SetLabel(t("settings.transfer_speed_test"))
-            lbl_parallel.SetLabel(t("connection.transfer_parallelism"))
-            lbl_timeout.SetLabel(t("connection.ssh_timeout"))
             btn_apply.SetLabel(t("settings.apply"))
             btn_close.SetLabel(t("common.close"))
+            panel.Layout()
+            panel.FitInside()
         except Exception:
             pass
 
@@ -428,7 +449,7 @@ def _build_settings(parent, model: WxSettingsModel | None = None, *, settings=No
     btn_close.Bind(wx.EVT_BUTTON, lambda e: host.Close())
     subscribe_language_change(refresh_labels)
     host.bind_host_close(on_close)
-    host.Bind(wx.EVT_WINDOW_DESTROY, on_destroy)
+    bind_owner_destroy(wx, host, dispose_owner)
 
     host._wx_settings_controls = {
         "title": title,

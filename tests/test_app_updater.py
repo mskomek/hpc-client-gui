@@ -178,8 +178,9 @@ def test_release_assets_are_platform_specific():
     assert release_asset_names("macos_x86_64")[0].endswith("_x86_64.dmg")
     assert release_asset_names("linux_x86_64", "source", "1.5.6") is None
     assert release_asset_names("linux_x86_64", "linux-appimage", "1.5.6")[0].endswith("x86_64.AppImage")
-    assert release_asset_names("linux_x86_64", "linux-deb", "1.5.6")[0].endswith("_amd64.deb")
-    assert release_asset_names("linux_x86_64", "linux-flatpak", "1.5.6")[0].endswith(".flatpak")
+    assert release_asset_names("linux_x86_64", "linux-deb", "1.5.6") is None
+    assert release_asset_names("linux_x86_64", "linux-flatpak", "1.5.6") is None
+    assert release_asset_names("linux_x86_64", "linux-retired-package", "1.5.6") is None
 
 
 @pytest.mark.release

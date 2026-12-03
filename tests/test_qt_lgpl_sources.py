@@ -13,6 +13,32 @@ pytestmark = [pytest.mark.release, pytest.mark.license]
 
 
 class QtLgplSourcesTests(unittest.TestCase):
+    def test_no_qt_components_remove_stale_source_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            versions = root / "versions.txt"
+            output = root / "QT_LGPL_SOURCES.json"
+            versions.write_text("wxPython: 4.3.1\nPython: 3.14.8\n", encoding="utf-8")
+            output.write_text("stale Qt source record", encoding="utf-8")
+
+            with patch("scripts.generate_qt_lgpl_sources.urlopen") as opened:
+                write_sources(versions, output)
+
+            opened.assert_not_called()
+            self.assertFalse(output.exists())
+
+    def test_partial_qt_manifest_still_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            versions = root / "versions.txt"
+            output = root / "QT_LGPL_SOURCES.json"
+            versions.write_text("PySide6: 6.11.2\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "Version manifest is missing"):
+                write_sources(versions, output)
+
+            self.assertFalse(output.exists())
+
     def test_writes_records_only_after_urls_verify(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

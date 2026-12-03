@@ -4,6 +4,7 @@ from hpc_gui.core.i18n import t
 from hpc_gui.wx_local_files_model import LocalEntry
 from hpc_gui.services.file_context_actions import context_selection
 from hpc_gui.wx_smart_file_open import open_local_file
+from hpc_gui.wx_view_support import list_item_index_at_client_point
 
 def install_interactions(view):
     active_tab_state = view.active_tab_state
@@ -53,7 +54,7 @@ def install_interactions(view):
         # Use HitTest to find entry under cursor
         pos = event.GetPosition()
         # For middle down, position is client coordinates
-        idx, _flags = listing.HitTest(pos)
+        idx = list_item_index_at_client_point(listing, pos)
         if idx >= 0 and idx < len(tstate["entries"]):
             entry = tstate["entries"][idx]
             if entry.is_dir:
@@ -83,7 +84,11 @@ def install_interactions(view):
         entries = tstate["entries"]
         position = event.GetPosition()
         keyboard_context = position == wx.DefaultPosition or (position.x < 0 and position.y < 0)
-        index = -1 if keyboard_context else listing.HitTest(listing.ScreenToClient(position))[0]
+        index = (
+            -1
+            if keyboard_context
+            else list_item_index_at_client_point(listing, listing.ScreenToClient(position))
+        )
         if index >= 0 and not listing.IsSelected(index):
             for selected_index in range(listing.GetItemCount()):
                 listing.Select(selected_index, False)
@@ -105,7 +110,11 @@ def install_interactions(view):
         actions = tuple(action for action in visible_actions(selection, remote=False) if action != "upload" or upload)
         for action in actions:
             item = menu.Append(wx.ID_ANY, t(labels.get(action, "help.help_title")))
-            listing.Bind(wx.EVT_MENU, lambda _event, action=action: run_action(action), item)
+            listing.Bind(
+                wx.EVT_MENU,
+                lambda _event, action=action: run_action(action),
+                id=item.GetId(),
+            )
         from hpc_gui.wx_file_lint import append_file_lint_actions
 
         append_file_lint_actions(menu, selection, view.lint_selection, host,

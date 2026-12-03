@@ -250,7 +250,12 @@ def save_document(ctx, mode="save", on_done=None) -> None:
             except Exception:
                 pass
         if error:
-            status.SetLabel(str(error))
+            if mode == "run":
+                from hpc_gui.wx_editor_run_errors import report_run_action_failure
+
+                status.SetLabel(report_run_action_failure(wx, host, state, error))
+            else:
+                status.SetLabel(str(error))
             return
         status.SetLabel("")
         if callback:

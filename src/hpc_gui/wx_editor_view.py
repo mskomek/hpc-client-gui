@@ -38,6 +38,7 @@ from hpc_gui.services.editor_controller import EditorCommandService
 from hpc_gui.wx_editor import WxEditorModel
 from hpc_gui.wx_editor_guards import BINARY_GUARD_SIZE_BYTES, editor_binary_guard_reason
 from hpc_gui.wx_host import make_host
+from hpc_gui.wx_view_support import bind_owner_destroy
 
 
 def _build_editor(parent, model: WxEditorModel | None, *, path: str, content: str, is_local, save_remote, on_submit, on_run, action_factory, on_destroy, embedded, on_open=None, on_new_template=None, on_lint=None, provider: str = "", profile: str = "", session_key: str = "", encoding: str = "utf-8", newline: str | None = None, version: str = ""):
@@ -346,6 +347,7 @@ def _build_editor(parent, model: WxEditorModel | None, *, path: str, content: st
             pass
         _update_header_enabled()
         _refresh_tabs()
+        panel.Layout()
 
     def _begin_open_request() -> int:
         return begin_open_request(state)
@@ -366,14 +368,12 @@ def _build_editor(parent, model: WxEditorModel | None, *, path: str, content: st
 
     subscribe_language_change(refresh_labels)
     host.bind_host_close(close)
-    def destroyed(event):
-        if event.GetEventObject() is host:
-            state["closed"] = True
-            unsubscribe_language_change(refresh_labels)
-            notify_destroy()
-        event.Skip()
+    def dispose_owner():
+        state["closed"] = True
+        unsubscribe_language_change(refresh_labels)
+        notify_destroy()
 
-    host.Bind(wx.EVT_WINDOW_DESTROY, destroyed)
+    bind_owner_destroy(wx, host, dispose_owner)
     host._wx_editor_controls = {"editor": editor, "save": save, "submit": submit, "run": run, "status": status, "doc_tabs": doc_tabs, "find_in": find_in, "replace_in": replace_in, "find_next": btn_find_next, "find_prev": btn_find_prev, "match_case": chk_match_case, "replace": btn_replace, "replace_all": btn_replace_all, "find_label": find_label, "replace_label": replace_label}
     host._wx_editor_header = {"path": remote_path, "path_label": remote_label, "open": btn_open, "new_template": btn_template, "lint": btn_lint, "array": btn_array, "header": header, "doc_tabs": doc_tabs, "remote_label": remote_label}
     host._wx_editor_state = state

@@ -29,7 +29,6 @@ function Invoke-ReleaseExeCli {
     $psi.CreateNoWindow = $true
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
-    $psi.Environment["QT_QPA_PLATFORM"] = "offscreen"
     # ProcessStartInfo.ArgumentList is unreliable under Windows PowerShell
     # 5.1's older .NET Framework (it can silently be $null rather than an
     # initialized collection, crashing on .Add()); build a single quoted
@@ -137,12 +136,6 @@ if ($LASTEXITCODE -ne 0) {
     throw "Source smoke test failed."
 }
 
-Write-Host "Release smoke: disposable FTP upload/download integrity test"
-python scripts/ftp_transfer_stress.py --mode smoke --parallel 4 --timeout 120
-if ($LASTEXITCODE -ne 0) {
-    throw "FTP transfer smoke test failed."
-}
-
 Write-Host "Release smoke: virtual HPC GUI EXE SSH/SFTP/Slurm and FTP test"
 python scripts/virtual_truba_exe_test.py --exe $resolvedExe --ssh-port 0 --ftp-port 0
 if ($LASTEXITCODE -ne 0) {
@@ -154,7 +147,6 @@ $psi = [System.Diagnostics.ProcessStartInfo]::new()
 $psi.FileName = $resolvedExe
 $psi.WorkingDirectory = Split-Path -Parent $resolvedExe
 $psi.UseShellExecute = $false
-$psi.Environment["QT_QPA_PLATFORM"] = "offscreen"
 $process = [System.Diagnostics.Process]::Start($psi)
 try {
     Start-Sleep -Seconds 8

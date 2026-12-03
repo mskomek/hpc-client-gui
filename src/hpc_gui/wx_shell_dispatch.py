@@ -134,8 +134,15 @@ def _dispatch(command_id: str, parent=None, lifecycle=None, session_state=None) 
             return
         from hpc_gui.wx_terminal import show_terminal
 
-        session = (session_state or {}).get("session") or {}
-        show_terminal(parent, ssh=session.get("ssh"), lifecycle=lifecycle)
+        current_state = session_state or {}
+        session = current_state.get("session") or {}
+        show_terminal(
+            parent,
+            ssh=session.get("ssh"),
+            lifecycle=lifecycle,
+            session_owner=session,
+            session_generation=current_state.get("generation"),
+        )
     elif command_id == "NAV-JOBS":
         if _select_embedded_page(session_state, parent, "NAV-JOBS"):
             return

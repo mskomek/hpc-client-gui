@@ -5,7 +5,6 @@ import pytest
 
 from hpc_gui.services.linux_update_handoff import (
     appimage_path,
-    detect_flatpak,
     replace_appimage,
     stage_appimage,
 )
@@ -49,19 +48,3 @@ def test_appimage_rejects_symlink_source(tmp_path: Path):
         pytest.skip("symlink creation is unavailable on this Windows test host")
     with pytest.raises(ValueError):
         stage_appimage(link, tmp_path / "destination.AppImage")
-
-
-@pytest.mark.unit
-@pytest.mark.semantic
-def test_flatpak_detection_exposes_external_handoff_only():
-    class Result:
-        returncode = 0
-
-    def runner(command, **_kwargs):
-        result = Result()
-        result.stdout = "flathub" if "--show-origin" in command else "app/io.github.mskomek.HpcClientGui/x86_64/stable"
-        return result
-
-    context = detect_flatpak("io.github.mskomek.HpcClientGui", runner)
-    assert context.origin == "flathub"
-    assert context.update_command == ("flatpak", "update", "--app", "io.github.mskomek.HpcClientGui")

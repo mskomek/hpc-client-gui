@@ -14,6 +14,7 @@ this helper never makes ``wx`` mandatory for non-GUI processes.
 
 from __future__ import annotations
 
+import logging
 from typing import Optional
 
 from hpc_gui.core.debug_support import ErrorId, log_exception_with_id, new_error_id
@@ -27,6 +28,7 @@ def report_wx_action_error(
     message_key: str,
     exc: Optional[BaseException] = None,
     technical_detail: str = "",
+    failure_type: str = "",
 ) -> ErrorId:
     """Log ``exc`` with a stable error id and show it to the user.
 
@@ -44,6 +46,11 @@ def report_wx_action_error(
         err_id = log_exception_with_id(area, exc, logger_name="hpc_gui.wx_shell")
     else:
         err_id = new_error_id(area)
+        # Keep a correlation record when exception text could contain remote
+        # output or other user data that should not enter the log.
+        logging.getLogger("hpc_gui.wx_shell").error(
+            "Error-ID=%s failure_type=%s", err_id, failure_type or "unspecified"
+        )
 
     message = t(message_key)
     label = t("common.error_code")

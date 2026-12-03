@@ -8,6 +8,7 @@ from hpc_gui._wx_transfer_common import add_row, post_to, reset_progress, update
 from hpc_gui._wx_transfer_conflict import _supports_resume, create_transfer_conflict_dialog
 from hpc_gui._wx_transfer_detached import bind_detached
 from hpc_gui._wx_transfer_embedded import bind_embedded
+from hpc_gui._wx_transfer_status import cleanup_transfer
 from hpc_gui.core.i18n import subscribe_language_change, t
 from hpc_gui.wx_transfer_workspace_model import StorageState, WxTransferWorkspace
 
@@ -157,6 +158,18 @@ def _build_transfers(parent, controller=None, embedded=False):
 
     host.bind_host_close(close)
     subscribe_language_change(refresh_labels)
+
+    host_id = host.GetId()
+
+    def on_destroy(event):
+        # Native top-level teardown can expose a different Python wrapper for
+        # the same wx window. Auto-assigned host ID survives that transition.
+        # Child destroy events propagate; their distinct IDs must not close us.
+        if event.GetId() == host_id:
+            cleanup_transfer(state, refresh_labels)
+        event.Skip()
+
+    host.Bind(wx.EVT_WINDOW_DESTROY, on_destroy)
     host._wx_transfer_controls = controls
     host._wx_transfer_state = state
     host._wx_transfer_set_controller = set_controller
