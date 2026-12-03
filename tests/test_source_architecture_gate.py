@@ -86,7 +86,15 @@ def test_baseline_report_keeps_local_loc_failure_distinct(tmp_path: Path, monkey
     _write(tmp_path / "src/hpc_gui/api.py", "def retained(): pass\n")
     def fake_run(scan: dict, root: Path, scope: str, base: str) -> dict[str, object]:
         assert scope == "project"
-        return {"status": "FAIL", "scope": scope, "source_count": 1, "errors": ["existing LOC debt"], "exit_code": 1}
+        return {
+            "status": "FAIL",
+            "scope": scope,
+            "source_count": 1,
+            "source_inventory_count": 1,
+            "over_limit_source_count": 1,
+            "errors": ["existing LOC debt"],
+            "exit_code": 1,
+        }
 
     monkeypatch.setattr(architecture, "_run_local_loc", fake_run)
     monkeypatch.chdir(tmp_path)
@@ -129,3 +137,45 @@ def test_local_loc_gate_passes_within_limit(tmp_path: Path) -> None:
 
     assert result["status"] == "PASS"
     assert result["errors"] == []
+
+
+def test_local_loc_gate_counts_first_party_languages_and_excludes_named_vendor_files(
+    tmp_path: Path,
+) -> None:
+    _git_repo(tmp_path)
+    _write(tmp_path / "src/hpc_gui/assets/terminal/wx_bridge.js", "value = 1\n" * 501)
+    _write(tmp_path / "scripts/release.ps1", "Write-Output 'ok'\n" * 501)
+    _write(tmp_path / "scripts/probe.sh", "true\n" * 500)
+    _write(tmp_path / "src/hpc_gui/assets/terminal/xterm.js", "vendor\n" * 700)
+    _write(tmp_path / "src/hpc_gui/assets/terminal/addon-fit.js", "vendor\n" * 600)
+
+    result = architecture._run_local_loc(
+        architecture._scan_project(tmp_path), tmp_path, "project", "HEAD"
+    )
+
+    assert result["status"] == "FAIL"
+    assert result["source_count"] == 3
+    assert result["errors"] == [
+        "scripts/release.ps1: 501 physical lines exceeds 500",
+        "src/hpc_gui/assets/terminal/wx_bridge.js: 501 physical lines exceeds 500",
+    ]
+
+
+def test_changed_loc_gate_includes_staged_unstaged_and_untracked_sources(tmp_path: Path) -> None:
+    _git_repo(tmp_path)
+    _write(tmp_path / "src/hpc_gui/bridge.js", "value = 1\n")
+    _write(tmp_path / "scripts/check.py", "value = 1\n")
+    subprocess.run(["git", "add", "src/hpc_gui/bridge.js", "scripts/check.py"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-qm", "source baseline"], cwd=tmp_path, check=True)
+
+    _write(tmp_path / "src/hpc_gui/bridge.js", "value = 2\n")
+    subprocess.run(["git", "add", "src/hpc_gui/bridge.js"], cwd=tmp_path, check=True)
+    _write(tmp_path / "scripts/check.py", "value = 2\n")
+    _write(tmp_path / "scripts/local.ps1", "Write-Output 'local'\n")
+
+    result = architecture._run_local_loc(
+        architecture._scan_project(tmp_path), tmp_path, "changed", "HEAD"
+    )
+
+    assert result["status"] == "PASS"
+    assert result["source_count"] == 3

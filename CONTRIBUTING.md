@@ -25,8 +25,9 @@ pre-commit install --hook-type pre-push
 python -m hpc_gui
 ```
 
-On Linux you also need the Qt platform libraries
-PySide6 loads at startup (`libegl1` on Ubuntu/Debian).
+On Linux, install the wxPython runtime libraries documented for your
+distribution. The preserved Qt compatibility suite is documented in
+`legacy_qt/README.md` and is not required for development or release checks.
 
 ## Push öncesi kontrol
 
@@ -60,8 +61,8 @@ python scripts/ci.py packaging   # wheel packaging test
 python scripts/ci.py pre-push    # geliştirici platformunda full
 ```
 
-GUI testleri `QT_QPA_PLATFORM=offscreen` ve `HPC_GUI_DISABLE_WEBENGINE=1` ile
-çalışır. Coverage raporları `coverage.json` ve `coverage.xml` olarak oluşur;
+GUI testleri wxPython ve proje test yapılandırmasıyla çalışır. Coverage
+raporları `coverage.json` ve `coverage.xml` olarak oluşur;
 genel eşik `%65`tir ve modül eşikleri `scripts/check_module_coverage.py` içinde
 tek yerde tanımlıdır. macOS mimari kontrolleri CI matrix’inde kalır; Windows’ta
 macOS testi çalıştırılmaz ve bunun yerine CI matrix sonucu beklenir.
@@ -102,7 +103,7 @@ English. `scripts/check_i18n.py` fails on key drift, on hardcoded UI text, and
 on references to translation keys that do not exist. An English-only string
 fails CI.
 
-**Keep the Qt layer thin.** If logic can be tested outside a widget, it belongs
+**Keep the wx layer thin.** If logic can be tested outside a widget, it belongs
 in a service under `src/hpc_gui/services/`. This is what makes the offline
 suite possible.
 

@@ -26,9 +26,8 @@ To reuse only what is already cached and download nothing:
 ```
 
 `-Offline` makes missing inputs an error rather than a download. If the Linux
-build image, the AppImage tool, the build virtual environment, or the Flatpak
-runtime and SDK are not already cached, the script fails instead of fetching
-them.
+build image, the AppImage tool, or the build virtual environment are not
+already cached, the script fails instead of fetching them.
 
 ## Where build inputs and outputs live
 
@@ -50,16 +49,14 @@ matching `.sha256` file next to it.
 ## Linux packaging
 
 `scripts/release_linux.py` validates the Linux release inputs and produces the
-Linux artifacts:
+Linux AppImage:
 
 - `hpc-client-gui-<version>-x86_64.AppImage`
-- `hpc-client-gui_<version>_amd64.deb`
 
 It validates before it packages: the AppImage `.desktop` entry must have a
 `[Desktop Entry]` section with `Exec=` and `Name=` lines, the `AppRun` launcher
-must exist and start with a shebang, and the `.deb` control file must carry its
-required fields and the version placeholder. A malformed input fails the build
-rather than shipping bad metadata.
+must exist and start with a shebang. A malformed input fails the build rather
+than shipping bad metadata.
 
 ## Checksums
 

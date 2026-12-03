@@ -14,6 +14,7 @@ from threading import Event
 from unittest.mock import patch
 import time
 from pathlib import Path
+from demo_jobs_diagnostics import job_refresh_failure_message
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -331,13 +332,43 @@ def _run_demo(workspace, emit, *, connection_only=False):
         select("NAV-JOBS")
         jobs = pages["NAV-JOBS"]["page"]
         job_controls = jobs._wx_jobs_controls
+        refresh_owner = jobs._wx_jobs_refresh_jobs.__self__
+        refresh_bindings = refresh_owner.bindings
+        original_list_jobs = refresh_bindings.list_jobs
+        refresh_job_ids = []
+
+        def record_refresh_rows():
+            result = original_list_jobs()
+            rows = result.get("jobs", ()) if isinstance(result, dict) else result or ()
+            refresh_job_ids.append([
+                str(item.get("job_id", item.get("id", "")))
+                if isinstance(item, dict) else str(getattr(item, "job_id", ""))
+                for item in rows
+            ])
+            return result
+
+        refresh_bindings.list_jobs = record_refresh_rows
+        refresh_seq_before = jobs._wx_jobs_state.get("jobs_refresh_seq", 0)
+        refresh_in_flight_before = jobs._wx_jobs_state.get("in_flight")
+        refresh_closed_before = jobs._wx_jobs_state.get("closed")
         jobs._wx_jobs_refresh_jobs()
         table = job_controls["jobs"]
 
         def job_index():
             return next((i for i in range(table.GetItemCount()) if table.GetItemText(i) == "12347"), -1)
 
-        _pump(wx, app, lambda: job_index() >= 0, "submitted job row")
+        try:
+            _pump(wx, app, lambda: job_index() >= 0, "submitted job row")
+        except RuntimeError as error:
+            raise RuntimeError(
+                job_refresh_failure_message(
+                    error, jobs=jobs, session_state=state, slurm=slurm, table=table,
+                    refresh_seq_before=refresh_seq_before,
+                    refresh_in_flight_before=refresh_in_flight_before,
+                    refresh_closed_before=refresh_closed_before,
+                    refresh_job_ids=refresh_job_ids,
+                )
+            ) from error
         table.Select(job_index())
         event = wx.ListEvent(wx.EVT_LIST_ITEM_SELECTED.typeId, table.GetId())
         event.SetIndex(job_index())

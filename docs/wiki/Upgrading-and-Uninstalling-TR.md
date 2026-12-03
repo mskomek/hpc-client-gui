@@ -34,11 +34,10 @@ dışında yaşadığı için etkilenmez.
 **Linux AppImage** — yeni AppImage dosyasını indirin, `.sha256` doğrulamasını
 yapın, çalıştırılabilir yapın ve eski dosyanın yerine koyun.
 
-**Linux `.deb`** — yeni paketi eskisinin üzerine kurun:
-
-```bash
-sudo apt install ./hpc-client-gui_1.2.6_amd64.deb
-```
+**Önceki Linux `.deb` veya Flatpak kurulumları** — otomatik paket güncellemeleri
+sonlandırıldı. AppImage'ı indirip elle geçiş yapın. Eski paketi dağıtımınızın
+paket yöneticisiyle kaldırın; uygulama verileriniz `~/.truba_slurm_gui`
+dizininde kalır.
 
 **Kaynaktan** — yeni sürümü çekip aynı sanal ortama yeniden kurun:
 
@@ -59,7 +58,6 @@ taşıyın ve uygulamanın yeniden oluşturmasına izin verin.
 1. Uygulamayı kaldırın:
    - Windows taşınabilir ZIP: ayıkladığınız klasörü silin.
    - Linux AppImage: AppImage dosyasını silin.
-   - Linux `.deb`: `sudo apt remove hpc-client-gui`.
    - Kaynaktan: sanal ortamı ve çalışma kopyasını silin.
 2. İsterseniz `~/.truba_slurm_gui` dizinini silerek verilerinizi kaldırın.
 

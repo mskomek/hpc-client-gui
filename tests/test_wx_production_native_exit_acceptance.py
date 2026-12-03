@@ -68,7 +68,6 @@ def test_production_native_destroy_event_exits_real_webview_mainloop():
         app = AppWithExitEvidence(False)
         frame = wx.Frame(None, title="production-exit-policy-webview", size=(840, 540))
         panel = WxTerminalWebViewPanel(frame)
-        assert panel._webview is not None, "WebView backend unavailable"
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(panel, 1, wx.EXPAND)
         frame.SetSizer(sizer)
@@ -140,6 +139,12 @@ def test_production_native_destroy_event_exits_real_webview_mainloop():
 
         frame.Bind(wx.EVT_CLOSE, close)
         frame.Show()
+        for _ in range(500):
+            if panel._webview is not None:
+                break
+            wx.Yield()
+            wx.MilliSleep(10)
+        assert panel._webview is not None, "WebView backend unavailable after parent layout"
 
         def inspect_after_destroy():
             try:

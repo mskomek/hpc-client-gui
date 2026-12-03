@@ -1,0 +1,108 @@
+"""Real native WebView and loopback SSH PTY; no OS-level input injection."""
+from pathlib import Path
+import subprocess
+import faulthandler
+import sys
+import time
+
+import pytest
+
+from hpc_gui.config import storage
+from hpc_gui.ssh.client import SSHClientWrapper, SSHConnInfo
+from support.mock_ssh_server import MOCK_PASSWORD, MOCK_USERNAME, MockSSHServer
+from support.subprocess_environment import project_python_environment
+from support.wx_webview_probe import wait_until_ready
+
+
+@pytest.mark.gui
+@pytest.mark.integration
+@pytest.mark.subprocess
+def test_native_webview_real_ssh_paste_and_resize(tmp_path):
+    env = project_python_environment(Path(__file__).resolve().parents[1])
+    env["WEBVIEW2_USER_DATA_FOLDER"] = str(tmp_path / "webview-profile")
+    env["HPC_GUI_CONFIG_ROOT"] = str(tmp_path / "config")
+    env["PYTHON_KEYRING_BACKEND"] = "keyring.backends.null.Keyring"
+    env["PYTHONUTF8"] = "1"
+    stdout = tmp_path / "native-stdout.log"
+    stderr = tmp_path / "native-stderr.log"
+    with stdout.open("wb") as out, stderr.open("wb") as err:
+        try:
+            result = subprocess.run([sys.executable, "-X", "faulthandler", str(Path(__file__).resolve()), str(tmp_path)],
+                                    env=env, stdout=out, stderr=err, timeout=60)
+        except subprocess.TimeoutExpired:
+            pytest.fail("native probe timeout:\n" + stdout.read_text(encoding="utf-8", errors="replace")
+                        + stderr.read_text(encoding="utf-8", errors="replace"))
+    logs = stdout.read_text(encoding="utf-8", errors="replace") + stderr.read_text(encoding="utf-8", errors="replace")
+    assert result.returncode == 0, logs
+    assert "NATIVE_DIAGNOSTICS_PASS" in logs
+    assert "NATIVE_WIRE_PASS" in logs
+    assert "NATIVE_TEARDOWN_RETURNED" in logs
+
+
+
+def probe(root):
+    faulthandler.enable()
+    faulthandler.dump_traceback_later(25, repeat=True)
+    print("STAGE: before wx", flush=True)
+    import wx
+    from hpc_gui.wx_terminal_webview import WxTerminalWebViewPanel
+
+    storage.save_config({"profiles": [], "settings": {"ssh_connection_attempts": 1}})
+    app = wx.App(False)
+    app.SetExitOnFrameDelete(False)
+    print("STAGE: app ready", flush=True)
+    frame = wx.Frame(None, size=(900, 600), title="R16 native PTY fixture")
+    remote = root / "remote"
+    remote.mkdir()
+    subscribers = []
+    with MockSSHServer(remote) as server:
+        ssh = SSHClientWrapper(SSHConnInfo(
+            host="127.0.0.1", port=server.port, username=MOCK_USERNAME,
+            password=MOCK_PASSWORD, known_hosts_path=str(root / "known_hosts"),
+            allow_agent=False, look_for_keys=False, host_key_decision=lambda request: "once",
+        ), shell_output_cb=lambda data: [cb(data) for cb in tuple(subscribers)])
+        ssh._wx_output_subscribers = subscribers
+        panel = WxTerminalWebViewPanel(frame, ssh=ssh)
+        print("STAGE: panel constructed", flush=True)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(panel, 1, wx.EXPAND)
+        frame.SetSizer(sizer)
+        try:
+            ssh.connect(shell_size=(96, 31))
+            print("STAGE: SSH connected", flush=True)
+            ssh.activate_shell_output()
+            frame.Show()
+            print("STAGE: frame shown", flush=True)
+            assert wait_until_ready(wx, lambda: panel._ready and panel._is_parity, 25), (
+                panel._webview_failure_stage, panel._webview_failure_detail)
+            print("STAGE: WebView ready", flush=True)
+            diagnostic_request = panel.request_terminal_diagnostics()
+            assert diagnostic_request is not None
+            assert wait_until_ready(wx, lambda: panel.poll_terminal_diagnostics(diagnostic_request) is not None, 5)
+            diagnostics = panel.poll_terminal_diagnostics(diagnostic_request)
+            assert type(diagnostics["focus"]["insideTerminal"]) is bool
+            assert set(diagnostics["inputEvents"]) == {"keydown", "beforeinput", "input"}
+            print("NATIVE_DIAGNOSTICS_PASS", flush=True)
+            marker = "R16-WIRE-\u00e7\u011f\u0131"
+            assert panel.hpc_paste("echo " + marker + "\r")
+            assert wait_until_ready(wx, lambda: marker in (panel.hpc_get_buffer_text() or ""), 10), "real SSH output missing from xterm readback"
+            print("STAGE: readback", flush=True)
+            panel._handle_resize(113, 37)
+            assert wait_until_ready(wx, lambda: (113, 37, 0, 0) in server.resize_sizes, 4)
+            assert ssh.client.get_transport().is_active()
+            print("NATIVE_WIRE_PASS", flush=True)
+        finally:
+            print("STAGE: closing panel", flush=True)
+            panel.close()
+            ssh.close()
+            print("STAGE: destroying frame", flush=True)
+            frame.Destroy()
+            wx.YieldIfNeeded()
+            print("NATIVE_TEARDOWN_RETURNED", flush=True)
+    # No forced exit: the native process must return normally.
+    time.sleep(0.05)
+    faulthandler.cancel_dump_traceback_later()
+
+
+if __name__ == "__main__":
+    probe(Path(sys.argv[1]))

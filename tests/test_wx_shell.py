@@ -40,7 +40,9 @@ def test_wx_shell_dispatches_core_views():
     assert 'command_id == "NAV-JOBS"' in source
     assert "show_jobs(" in source and "lifecycle=lifecycle" in source and '"list_jobs": list_jobs' in source
     assert "show_connection(parent, **_conn)" in source
-    assert "lifecycle.register_cleanup(ssh.close, worker_safe=True)" in source
+    assert "cleanup = ssh.close" in source
+    assert "lifecycle.register_cleanup(cleanup, worker_safe=True)" in source
+    assert 'session_state["_ssh_cleanup_registration"] = (session, cleanup)' in source
     assert "def save_remote(path, content)" in source and "files.write_text(path, content)" in source
     assert "send_shell_text" in source
     assert "slurm.squeue" in source and "slurm.scontrol_show_job" in source
@@ -53,7 +55,8 @@ def test_wx_shell_dispatches_core_views():
     assert "prepare_download(session_state, lifecycle" in source and "_start_file_transfers" in source
     assert "prepare_upload(session_state, lifecycle" in source and "_start_file_transfers" in source
     assert "files.mkdir(destination)" in source
-    assert 'command_id == "NAV-TERMINAL"' in source and "show_terminal(parent, ssh=session.get(\"ssh\"), lifecycle=lifecycle)" in source
+    assert 'command_id == "NAV-TERMINAL"' in source
+    assert 'session_owner=session' in source and 'session_generation=current_state.get("generation")' in source
     # New shell uses menu_items + t("menu.settings") not old command_items/settings_btn
     assert ("menu_items" in source and 't("menu.settings")' in source) or ("command_items" in source and "settings_btn.SetLabel" in source)
     assert "lifecycle.register_cleanup(destroy_tray)" in source and "def destroy_tray" in source

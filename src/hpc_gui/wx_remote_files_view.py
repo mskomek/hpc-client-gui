@@ -7,6 +7,7 @@ from pathlib import PurePosixPath
 from types import SimpleNamespace
 
 
+from hpc_gui.wx_view_support import bind_owner_destroy
 from hpc_gui.core.i18n import subscribe_language_change, t, unsubscribe_language_change
 from hpc_gui.services.file_context_actions import visible_actions
 from hpc_gui.services.remote_move_history import RemoteMoveHistory
@@ -223,13 +224,11 @@ def _build_remote_files(parent, model: WxRemoteDirectoryModel | None = None, *, 
             for te in tabs:
                 te["closed"] = True
 
-    def on_host_destroy(event):
-        if event.GetEventObject() is host:
-            unsubscribe_language_change(refresh_labels)
-            _mark_closed()
-        event.Skip()
+    def dispose_owner():
+        _mark_closed()
+        unsubscribe_language_change(refresh_labels)
 
-    host.Bind(wx.EVT_WINDOW_DESTROY, on_host_destroy)
+    bind_owner_destroy(wx, host, dispose_owner)
 
     def _set_navigation_store(store):
         nonlocal navigation_store

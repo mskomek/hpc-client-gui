@@ -53,8 +53,6 @@ Current packages are available from the:
 | macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg`          | Open DMG and drag to Applications |
 | macOS 13+ Intel          | `hpc-client-gui_macos_x86_64.dmg`         | Open DMG and drag to Applications |
 | Linux x86_64           | `hpc-client-gui-<version>-x86_64.AppImage` | Make executable and run              |
-| Debian / Ubuntu x86_64 | `hpc-client-gui_<version>_amd64.deb`       | Install the `.deb` package           |
-| Linux / Flatpak        | `hpc-client-gui-<version>-x86_64.flatpak`  | Install and run the Flatpak bundle   |
 
 Where provided, release assets also include **SHA-256 checksum files**. Each
 release also publishes a `MANIFEST.json` inventory (size + SHA-256 per asset),
@@ -99,20 +97,13 @@ Python, PuTTY/plink, and VcXsrv are **not required for normal SSH, file-transfer
 
 ## Linux quick start
 
-Download the AppImage, `.deb`, or Flatpak package from the [latest release](https://github.com/mskomek/hpc-client-gui/releases/latest).
+Download the Linux AppImage from the [latest release](https://github.com/mskomek/hpc-client-gui/releases/latest).
 
 ### AppImage
 
 ```bash
 chmod +x hpc-client-gui-*-x86_64.AppImage
 ./hpc-client-gui-*-x86_64.AppImage
-```
-
-### Flatpak
-
-```bash
-flatpak install --user ./hpc-client-gui-*-x86_64.flatpak
-flatpak run io.github.mskomek.HpcClientGui
 ```
 
 ### Terminal graphics troubleshooting

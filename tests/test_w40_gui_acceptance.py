@@ -141,7 +141,17 @@ def test_w40_gui_window_geometry_roundtrip_opens_connection_page(isolated_config
         frame2.Show()
         _pump(wx, app)
         size = frame2.GetSize()
-        assert (size.width, size.height) == (1280, 760)
+        from hpc_gui.services.geometry_policy import Rect, resolve_main_window_state
+        from hpc_gui.wx_shell_window_support import _window_work_areas
+
+        expected = resolve_main_window_state(
+            raw,
+            tuple(Rect(*area) for area in _window_work_areas(wx)),
+            tab_count=frame2._wx_shell_controls["notebook"].GetPageCount(),
+        )["rect"]
+        assert (size.width, size.height) == (expected.width, expected.height)
+        position = frame2.GetPosition()
+        assert (position.x, position.y) == (expected.x, expected.y)
         assert frame2._wx_shell_controls["notebook"].GetSelection() == 0
     finally:
         try:

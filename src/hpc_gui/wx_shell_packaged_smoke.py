@@ -6,7 +6,10 @@ import os
 from pathlib import Path
 
 from hpc_gui.wx_shell_fresh_smoke import _run_fresh_user_acceptance
-from hpc_gui.wx_shell_smoke_terminal_finish import finish_terminal_acceptance_phase
+from hpc_gui.wx_shell_smoke_terminal_finish import (
+    finish_terminal_acceptance_phase, send_reconnect_probe, verify_reconnect_readback,
+    RECONNECT_FRESH_MARKER, RECONNECT_STALE_MARKER,
+)
 from hpc_gui.wx_shell_smoke_session import _connect_packaged_smoke_session
 from hpc_gui.wx_shell_smoke_contract import (
     _PACKAGED_SMOKE_CONTROL_SURFACES, _PACKAGED_SMOKE_SURFACES,
@@ -75,7 +78,12 @@ def _run_packaged_smoke(app, frame, session_state, output_path, lifecycle=None):
         if not state["done"]:
             wx.CallLater(250, probe)
 
+    def send_command(command, timeout):
+        return send_reconnect_probe(state, command, timeout, finish)
+
     def probe():
+        if state["done"]:
+            return
         panel = observe_terminal_readiness(state, session_state, time.monotonic())
         if time.monotonic() >= state["deadline"]:
             phase = state["phase"]
@@ -113,7 +121,7 @@ def _run_packaged_smoke(app, frame, session_state, output_path, lifecycle=None):
 
             def record_bridge_input(data):
                 state["bridge_input_chars"] += len(data)
-                original_handle_input(data)
+                return original_handle_input(data)
 
             panel._handle_input = record_bridge_input
             original_send_input = panel._send_input
@@ -123,15 +131,6 @@ def _run_packaged_smoke(app, frame, session_state, output_path, lifecycle=None):
                     return original_send_input(data)
 
                 panel._send_input = record_ssh_input
-            panel._run_js(
-                "window.__hpcSmokeInputEvents={keydown:0,beforeinput:0,input:0};"
-                "document.addEventListener('keydown',function(){"
-                "window.__hpcSmokeInputEvents.keydown++;},true);"
-                "document.addEventListener('beforeinput',function(){"
-                "window.__hpcSmokeInputEvents.beforeinput++;},true);"
-                "document.addEventListener('input',function(){"
-                "window.__hpcSmokeInputEvents.input++;},true);"
-            )
             import importlib
             surface_errors = []
             for check, modules in _PACKAGED_SMOKE_SURFACES.items():
@@ -280,128 +279,47 @@ def _run_packaged_smoke(app, frame, session_state, output_path, lifecycle=None):
                     "capture_error": f"{type(exc).__name__}: {exc}",
                 }
             try:
+                diagnostic = state.setdefault("input_diagnostic", {})
                 if os.name == "nt":
-                    import ctypes
-                    from ctypes import wintypes
+                    from hpc_gui.wx_shell_smoke_input_windows import send_windows_smoke_text
 
-                    user32 = ctypes.windll.user32
-                    user32.GetForegroundWindow.restype = wintypes.HWND
-                    # Windows rejects SetForegroundWindow when the packaged
-                    # smoke child is not the current foreground process.  A
-                    # visible terminal acceptance run must not turn that
-                    # scheduler/window-manager race into a false terminal
-                    # failure, so temporarily attach to the foreground
-                    # thread while claiming this already-visible frame.
-                    current_thread = ctypes.windll.kernel32.GetCurrentThreadId()
-                    foreground_thread = user32.GetWindowThreadProcessId(
-                        user32.GetForegroundWindow(), None
+                    input_sent, input_error = send_windows_smoke_text(
+                        frame, panel, wx, diagnostic, "echo PACKAGED-PTY"
                     )
-                    attached = bool(
-                        foreground_thread
-                        and foreground_thread != current_thread
-                        and user32.AttachThreadInput(current_thread, foreground_thread, True)
-                    )
-                    try:
-                        user32.ShowWindow(frame_handle, 9)  # SW_RESTORE
-                        user32.BringWindowToTop(frame_handle)
-                        state["foreground_request_accepted"] = bool(
-                            user32.SetForegroundWindow(frame_handle)
-                        )
-                        user32.SetFocus(frame_handle)
-                    finally:
-                        if attached:
-                            user32.AttachThreadInput(current_thread, foreground_thread, False)
-                    if int(user32.GetForegroundWindow()) != frame_handle:
-                        finish("keyboard_input:foreground_lost")
+                    if input_error:
+                        finish(input_error)
                         return
-
-                    class _KeyboardInput(ctypes.Structure):
-                        _fields_ = [
-                            ("wVk", wintypes.WORD),
-                            ("wScan", wintypes.WORD),
-                            ("dwFlags", wintypes.DWORD),
-                            ("time", wintypes.DWORD),
-                            ("dwExtraInfo", ctypes.c_size_t),
-                        ]
-
-                    class _MouseInput(ctypes.Structure):
-                        _fields_ = [
-                            ("dx", wintypes.LONG),
-                            ("dy", wintypes.LONG),
-                            ("mouseData", wintypes.DWORD),
-                            ("dwFlags", wintypes.DWORD),
-                            ("time", wintypes.DWORD),
-                            ("dwExtraInfo", ctypes.c_size_t),
-                        ]
-
-                    class _InputUnion(ctypes.Union):
-                        _fields_ = [("mi", _MouseInput), ("ki", _KeyboardInput)]
-
-                    class _Input(ctypes.Structure):
-                        _anonymous_ = ("data",)
-                        _fields_ = [("type", wintypes.DWORD), ("data", _InputUnion)]
-
-                    keyup = 0x0002
-                    unicode_key = 0x0004
-                    events = []
-                    for char in "echo PACKAGED-PTY":
-                        event = _Input(
-                            1,
-                            _InputUnion(ki=_KeyboardInput(0, ord(char), unicode_key, 0, 0)),
-                        )
-                        events.extend((event, _Input(1, _InputUnion(ki=_KeyboardInput(0, ord(char), unicode_key | keyup, 0, 0)))))
-                    events.extend(
-                        (
-                            # WebView2 can consume a virtual-key RETURN sent
-                            # from a non-foreground helper without producing
-                            # a DOM key event.  Use the physical Enter scan
-                            # code after the real text input so xterm sees a
-                            # genuine submit rather than a silent partial
-                            # command.
-                            # KEYEVENTF_SCANCODE is required for SendInput to
-                            # interpret wScan as the physical Enter key;
-                            # merely populating wScan while leaving flags at
-                            # zero still sends a virtual-key event, which
-                            # WebView2 may expose as text input but not as the
-                            # xterm submit key.
-                            _Input(1, _InputUnion(ki=_KeyboardInput(0, 0x1C, 0x0008, 0, 0))),
-                            _Input(1, _InputUnion(ki=_KeyboardInput(0, 0x1C, keyup | 0x0008, 0, 0))),
-                        )
+                elif os.environ.get("GDK_BACKEND", "").lower() == "x11":
+                    from hpc_gui.wx_shell_smoke_input_x11 import (
+                        activate_own_x11_frame,
+                        send_x11_smoke_text,
                     )
-                    send_input = user32.SendInput
-                    send_input.argtypes = (wintypes.UINT, ctypes.POINTER(_Input), ctypes.c_int)
-                    send_input.restype = wintypes.UINT
-                    size = panel._webview.GetClientSize()
-                    click_point = panel._webview.ClientToScreen(
-                        wx.Point(size.width // 2, size.height // 2)
-                    )
-                    user32.SetCursorPos.argtypes = (wintypes.INT, wintypes.INT)
-                    if not user32.SetCursorPos(click_point.x, click_point.y):
-                        finish("keyboard_input:could_not_position_terminal_click")
-                        return
-                    mouse_events = (_Input * 2)(
-                        _Input(0, _InputUnion(mi=_MouseInput(0, 0, 0, 0x0002, 0, 0))),
-                        _Input(0, _InputUnion(mi=_MouseInput(0, 0, 0, 0x0004, 0, 0))),
-                    )
-                    mouse_sent = send_input(2, mouse_events, ctypes.sizeof(_Input))
-                    if mouse_sent != 2:
-                        finish("keyboard_input:terminal_click_send_failed")
+
+                    if not activate_own_x11_frame(diagnostic):
+                        finish("keyboard_input:foreground_not_confirmed")
                         return
                     wx.Yield()
-                    if int(user32.GetForegroundWindow()) != frame_handle:
-                        finish("keyboard_input:foreground_lost_after_terminal_click")
+                    input_sent, input_error = send_x11_smoke_text(
+                        diagnostic, "echo PACKAGED-PTY", panel, wx
+                    )
+                    if input_error:
+                        finish(input_error)
                         return
-                    input_array = (_Input * len(events))(*events)
-                    sent = send_input(len(events), input_array, ctypes.sizeof(_Input))
-                    input_sent = sent == len(events)
-                    state["input_diagnostic"]["input_method"] = "Win32 SendInput"
-                    state["input_diagnostic"]["terminal_click"] = [
-                        click_point.x,
-                        click_point.y,
-                    ]
-                    state["input_diagnostic"]["click_events"] = int(mouse_sent)
-                    state["input_diagnostic"]["sendinput_events"] = int(sent)
                 else:
+                    is_active = getattr(frame, "IsActive", None)
+                    try:
+                        foreground_matches = bool(is_active()) if callable(is_active) else False
+                    except Exception as exc:
+                        state["input_diagnostic"]["foreground_check_error"] = type(exc).__name__
+                        foreground_matches = False
+                    state["input_diagnostic"].update(
+                        foreground_request_accepted=None,
+                        foreground_matches_frame=foreground_matches,
+                        foreground_method="wx.TopLevelWindow.IsActive",
+                    )
+                    if not foreground_matches:
+                        finish("keyboard_input:foreground_not_confirmed")
+                        return
                     keyboard = wx.UIActionSimulator()
                     input_sent = _send_linux_smoke_text(
                         keyboard, wx, "echo PACKAGED-PTY"
@@ -487,8 +405,20 @@ def _run_packaged_smoke(app, frame, session_state, output_path, lifecycle=None):
             elif state["phase"] == 4:
                 if screen and screen.get("bufferType") == "normal" and "PACKAGED-NORMAL" in buffer and "PACKAGED-ALT" not in buffer:
                     finish_terminal_acceptance_phase(
-                        state, checks, session_state, frame, lifecycle, panel, retry, finish
+                        state, checks, session_state, frame, lifecycle, panel, retry, finish, send_command
                     )
+                    return
+            elif state["phase"] == 6:
+                verified = verify_reconnect_readback(buffer, RECONNECT_FRESH_MARKER, RECONNECT_STALE_MARKER)
+                if verified is False:
+                    finish("reconnect_fresh_identity:stale_output_rendered")
+                    return
+                if verified is True:
+                    state["reconnect_evidence"]["stale_output_rejected"] = True
+                    state["reconnect_evidence"]["fresh_output_rendered"] = True
+                    checks["reconnect_fresh_identity"] = "PASS"
+                    state["result"] = "PASS"
+                    finish()
                     return
         except Exception as exc:
             finish(type(exc).__name__)

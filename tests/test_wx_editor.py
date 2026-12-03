@@ -149,6 +149,46 @@ def test_wx_remote_save_run_runs_in_order_off_gui_thread(wx_app):
     _close(frame, wx_app)
 
 
+@pytest.mark.gui
+@pytest.mark.wx
+@pytest.mark.concurrency
+def test_wx_editor_run_failure_uses_safe_diagnostic_not_exception_text(wx_app, monkeypatch):
+    from hpc_gui.wx_shell_terminal import ShellActionFailure
+
+    reported = []
+    monkeypatch.setattr(
+        "hpc_gui.core.wx_errors.report_wx_action_error",
+        lambda owner, **kwargs: reported.append((owner, kwargs)),
+    )
+
+    def fail_run(_document):
+        raise ShellActionFailure(
+            "ssh",
+            "secret remote response",
+            message_key="login.action_ssh_failed",
+        )
+
+    model = WxEditorModel()
+    frame = _open_view(model, save_remote=lambda _path, _content: None, on_run=fail_run)
+    _click(frame._wx_editor_controls["run"])
+    _pump(wx_app, lambda: not frame._wx_editor_state["in_flight"])
+
+    status = frame._wx_editor_controls["status"].GetLabel()
+    assert "secret remote response" not in status
+    assert status
+    assert reported == [
+        (
+            frame,
+            {
+                "area": "TERMINAL",
+                "message_key": "login.action_ssh_failed",
+                "failure_type": "ssh",
+            },
+        )
+    ]
+    _close(frame, wx_app)
+
+
 @pytest.mark.parametrize("mode", ["submit", "run"])
 @pytest.mark.gui
 @pytest.mark.wx
@@ -163,7 +203,14 @@ def test_wx_remote_save_failure_prevents_followup(wx_app, mode):
     _click(frame._wx_editor_controls[mode])
     _pump(wx_app, lambda: not frame._wx_editor_state["in_flight"])
     assert called == []
-    assert "save failed" in frame._wx_editor_controls["status"].GetLabel()
+    status = frame._wx_editor_controls["status"].GetLabel()
+    if mode == "run":
+        from hpc_gui.core.i18n import t
+
+        assert status == t("login.action_operation_failed")
+        assert "save failed" not in status
+    else:
+        assert "save failed" in status
     assert model.controller.active.dirty
     model.controller.mark_saved()
     _close(frame, wx_app)

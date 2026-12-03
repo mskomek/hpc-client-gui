@@ -210,9 +210,7 @@ class ReleaseTestSuiteTests(unittest.TestCase):
             "tests/test_wx_terminal_parity_evidence.py",
             "tests/test_wx_terminal_parity_evidence_input_resize.py",
             "tests/test_wx_terminal_webview_lifecycle.py",
-            "tests/test_remote_accordion.py",
             "tests/test_startup_changelog.py",
-            "tests/test_transfer_performance_scenarios.py",
         }
         self.assertTrue(required_boundaries.issubset(ISOLATED_NATIVE_GUI_FILES))
         self.assertIn("tests/test_updater_helper.py", ISOLATED_FILESYSTEM_FILES)

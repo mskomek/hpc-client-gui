@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from threading import Thread
+from hpc_gui.wx_view_support import set_column_label
 from hpc_gui.core.i18n import t
 from hpc_gui.services.local_files import list_windows_drives
 from hpc_gui.wx_file_list_style import alternate_row_colour
@@ -364,6 +365,8 @@ def install_listing(view):
             wx.MessageBox(str(error), t("login.err_title"), wx.OK | wx.ICON_ERROR)
 
     def refresh_labels(_language=None):
+        if state.get("closed"):
+            return
         host.set_host_title(t("tabs.ftp"))
         try:
             btn_drives.SetLabel(t("ftp.drives"))
@@ -376,10 +379,10 @@ def install_listing(view):
             pass
         for tab_entry in tabs:
             try:
-                tab_entry["listing"].SetColumn(0, t("dirs.col_name"))
-                tab_entry["listing"].SetColumn(1, t("dirs.col_size"))
-                tab_entry["listing"].SetColumn(2, t("dirs.col_type"))
-                tab_entry["listing"].SetColumn(3, t("dirs.col_mtime"))
+                set_column_label(tab_entry["listing"], 0, t("dirs.col_name"))
+                set_column_label(tab_entry["listing"], 1, t("dirs.col_size"))
+                set_column_label(tab_entry["listing"], 2, t("dirs.col_type"))
+                set_column_label(tab_entry["listing"], 3, t("dirs.col_mtime"))
                 _apply_column_widths(tab_entry["listing"])
             except RuntimeError:
                 continue

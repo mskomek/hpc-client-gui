@@ -194,7 +194,7 @@
       "validate_registry_dict",
       "validate_requires_app"
     ],
-    "src/hpc_gui/ui/dialogs/connection_dialog.py": [
+    "legacy_qt/hpc_gui/ui/dialogs/connection_dialog.py": [
       "Any",
       "Callable",
       "ConnectionDialog",
@@ -240,7 +240,7 @@
       "validate_storage_area",
       "validate_storage_policy"
     ],
-    "src/hpc_gui/ui/dialogs/transfer_dialog.py": [
+    "legacy_qt/hpc_gui/ui/dialogs/transfer_dialog.py": [
       "Callable",
       "List",
       "QCheckBox",
@@ -271,7 +271,7 @@
       "t",
       "time"
     ],
-    "src/hpc_gui/ui/widgets/jobs_outputs_widget.py": [
+    "legacy_qt/hpc_gui/ui/widgets/jobs_outputs_widget.py": [
       "AsyncCall",
       "JobTrackingController",
       "JobsOutputsWidget",

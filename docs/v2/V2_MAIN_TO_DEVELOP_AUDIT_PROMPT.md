@@ -53,12 +53,17 @@ You are not authorized to edit product files, alter evidence, change branch refs
 - Independently confirm host and guest EXE hashes match. Process exit alone is not GUI acceptance. A runner failure before app launch is a harness/environment limitation, not product PASS or FAIL.
 - State which Windows interactive/manual tests are explicitly outside the noninteractive scope.
 
-### E. Linux package and migration
+### E. Linux AppImage and distribution compatibility
 
-- Locate the exact `.deb`, recompute SHA-256 and compare to `1eaeb425b8a52df14b33abc60960f686946142e001a9272d51ee9383d5c46892`; verify source identity, version, architecture, package control metadata, file listing and executable payload hash `309dd25c9fb3c61c28afdc2b367ee84fa463921c2e8e9e048d504b807dcb9e95`.
-- Verify rootless extraction, CLI/version and GUI smoke evidence; for actual package migration inspect apt/dpkg history proving install → upgrade → rollback → installed-binary smoke → purge/cleanup. Distinguish the temporary version-only migration package from the release Candidate and verify payload bytes are identical where claimed.
-- Confirm no cleanup evidence is represented as an install result, no privileged operation is claimed without raw authorized evidence, and final cleanup checks actually ran. Check dependency closure and metadata against the package spec.
-- Check the V2 acceptance spec before evaluating AppImage/Flatpak. Do not add optional formats as acceptance gates. If mandatory, locate reproducible tooling/evidence or state a proven blocker.
+- Locate the exact AppImage and checksum; verify source identity, version,
+  architecture, manifest metadata, and executable payload provenance.
+- Verify AppImage launch, CLI/version, GUI smoke, updater cancellation/rollback,
+  and clean shutdown on the supported Linux environments. Keep Ubuntu LTS,
+  Fedora, and openSUSE compatibility checks in scope when those environments
+  are available; a package-format change does not remove distribution tests.
+- DEB and Flatpak releases and updater integrations are retired. Do not treat
+  those formats or their former install/upgrade/rollback tests as V2 release
+  gates. Preserve historical evidence as history only.
 
 ### F. W04 supplied evidence and manifest consistency
 
@@ -71,7 +76,7 @@ You are not authorized to edit product files, alter evidence, change branch refs
 
 Return exactly one terminal state and justify it:
 
-- **`V2_ACCEPTED`** — every mandatory noninteractive gate passes on the bound source/artifacts; Windows broad has zero failures; Windows Candidate, guest GUI/UIA, reconnect, WER and clean shutdown pass; mandatory Linux package/migration gates pass; W04 is resolved; manifests agree; two genuinely independent audits pass. Explicitly list interactive/manual and real-HPC credential tests outside scope.
+- **`V2_ACCEPTED`** — every mandatory noninteractive gate passes on the bound source/artifacts; Windows broad has zero failures; Windows Candidate, guest GUI/UIA, reconnect, WER and clean shutdown pass; Linux AppImage and distribution compatibility gates pass; W04 is resolved; manifests agree; two genuinely independent audits pass. Explicitly list interactive/manual and real-HPC credential tests outside scope.
 - **`V2_BLOCKED_EXTERNAL`** — only if every remaining unmet gate is proven to require an external credential, authorized privilege, supplied evidence or unavailable authorized infrastructure that this repository/harness cannot produce. Include the exact prerequisite and discovery performed. Do not use this for a repository, source, test or harness defect.
 - **`V2_FAILED`** — a current source/test/harness/repository-owned defect remains, any mandatory gate fails, or integrity/provenance is unsound.
 - **`V2_PENDING`** — only if the audit/execution was forcibly interrupted before a terminal determination; never use for convenience.
@@ -87,7 +92,7 @@ Provide:
 3. A table: gate, requirement, exact evidence/command, source or artifact SHA, independent result, remaining issue.
 4. Windows broad PASS/FAIL/SKIP/DESELECTED counts and focused W37 result as separate rows.
 5. Windows guest GUI/UIA, reconnect, WER, shutdown, and host/guest hash-match results separately.
-6. Linux package identity, metadata, installed smoke, install/upgrade/rollback/purge result separately.
+6. Linux AppImage identity, metadata, smoke, and distribution compatibility results separately.
 7. W04 provenance and hash result.
 8. Audit A and Audit B findings; disclose any non-independent overlap.
 9. All unresolved findings with classification: product defect, test defect, harness defect, environment blocker, external dependency, or out-of-scope interactive test.

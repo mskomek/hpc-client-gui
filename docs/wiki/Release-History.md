@@ -19,9 +19,9 @@ wrong. Follow the links above.
 - **v1.2.0** changed the license from MIT to PolyForm Noncommercial 1.0.0. The
   MIT grant is not revoked for copies of earlier releases that were already
   distributed. See [[Licensing and Commercial Use|Licensing-and-Commercial-Use]].
-- Linux artifacts — AppImage and `.deb` — are published alongside the Windows
-  ZIP as of the current release line. See
-  [[Installation on Linux|Installation-Linux]].
+- Earlier Linux release lines included AppImage and `.deb` artifacts. V2
+  publishes only AppImage; Linux distribution compatibility checks remain in
+  scope. See [[Installation on Linux|Installation-Linux]].
 
 ## In-application changelog
 

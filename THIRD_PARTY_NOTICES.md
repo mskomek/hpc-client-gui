@@ -8,9 +8,9 @@ relicensed under the HPC Client GUI license.
 
 ## Bundled runtime dependencies
 
-The V2 production runtime is wx (wxPython). Qt/PySide6 entries below are
-legacy-only (unadvertised `legacy-qt` extra, not shipped in the V2
-production package) per `docs/decisions/V2_RUNTIME_DECISION.md`.
+The V2 production runtime is wx (wxPython). Qt/PySide6 entries below apply
+only to the preserved `legacy_qt/` compatibility sources and are not shipped
+in V2 production packages.
 
 | Component | License | Notes |
 | --- | --- | --- |
@@ -26,14 +26,11 @@ production package) per `docs/decisions/V2_RUNTIME_DECISION.md`.
 BSD 3-Clause License) ship inside the packaged application's `_internal`
 directory as part of its wheel distribution metadata.
 
-PySide6 and shiboken6 (dual-licensed LGPLv3/GPLv3/commercial; this
-application uses the LGPLv3 terms) and paramiko (LGPL-2.1+) don't ship their
-full license text in their PyPI wheel metadata, so the canonical texts are
-bundled directly in `third_party_licenses/`:
+Paramiko (LGPL-2.1+) does not ship its full license text in its PyPI wheel
+metadata, so its canonical text is bundled directly in
+`third_party_licenses/`. The Qt license text remains in the repository for
+legacy compatibility work; it is not a shipped V2 runtime component.
 
-- `third_party_licenses/LGPL-3.0.txt` — GNU Lesser General Public License
-  v3.0, covering PySide6 and shiboken6 (unmodified, obtained from
-  https://www.gnu.org/licenses/lgpl-3.0.txt).
 - `third_party_licenses/paramiko-LGPL-2.1.txt` — GNU Lesser General Public
   License v2.1, covering paramiko (unmodified, taken from paramiko's own
   wheel distribution).
@@ -45,15 +42,13 @@ LGPL-covered components may be replaced or modified under the rights granted
 by the LGPL. The exact dependency versions shipped in each
 binary release are recorded in the generated `THIRD_PARTY_VERSIONS.txt`
 manifest, and the machine-readable dependency inventory is in
-`SBOM.cdx.json`. Corresponding-source information for the legacy-only Qt and PySide6
-components (source-checkout `legacy-qt` extra; not shipped in V2 production
-packages) is described in `QT_LGPL_SOURCE_OFFER.md`.
+`SBOM.cdx.json`. `QT_LGPL_SOURCE_OFFER.md` documents older releases that
+contained Qt and is not included in current V2 packages.
 
 ## License texts
 
 The `LICENSE`, `COMMERCIAL_LICENSE.md`, this notices file,
-`QT_LGPL_SOURCE_OFFER.md`, `THIRD_PARTY_VERSIONS.txt`, and
-`SBOM.cdx.json`, and
+`THIRD_PARTY_VERSIONS.txt`, and `SBOM.cdx.json`, and
 `third_party_licenses/` all ship alongside the packaged application. If you
 receive a copy of this software without them, obtain the missing notices from
 the corresponding source or release materials before redistributing it.

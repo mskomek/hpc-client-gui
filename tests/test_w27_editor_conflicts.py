@@ -198,14 +198,14 @@ def test_w27_replace_all_no_match_is_visible_noop(wx_app):
 
 @pytest.mark.gui
 @pytest.mark.wx
-def test_w27_editor_header_buttons_truthfully_enabled(wx_app):
-    """EDITX-035: header actions are enabled only when a real callback backs them."""
+def test_w27_editor_header_open_requires_callback_lint_has_builtin_action(wx_app):
+    """EDITX-035: Open needs a callback; built-in lint is available by default."""
     frame = wx.Frame(None)
     try:
         panel = _open(frame, path="/remote/a.sh", content="x")
         header = panel._wx_editor_header
         assert header["open"].IsEnabled() is False
-        assert header["lint"].IsEnabled() is False
+        assert header["lint"].IsEnabled() is True
     finally:
         _close(frame, wx_app)
 

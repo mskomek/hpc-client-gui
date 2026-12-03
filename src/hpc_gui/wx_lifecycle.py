@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from threading import Event
+from threading import Event, RLock, Thread
 from typing import Callable
 
 
@@ -27,6 +27,7 @@ class WxLifecycleController:
         self.tray_notify = tray_notify
         self._notified_jobs: set[str] = set()
         self._cleanup: list[tuple[Callable[[], None], bool]] = []
+        self._cleanup_lock = RLock()
         self.splash_message = ""
         self.shutdown_started = False
         self.cleanup_complete = False
@@ -60,7 +61,56 @@ class WxLifecycleController:
         thread). Only callbacks explicitly marked worker-safe use the bounded
         daemon-worker path.
         """
-        self._cleanup.append((cleanup, worker_safe))
+        with self._cleanup_lock:
+            if not self.shutdown_started:
+                if any(self._same_cleanup(callback, cleanup) for callback, _safe in self._cleanup):
+                    return
+                self._cleanup.append((cleanup, worker_safe))
+                return
+            # Keep shutdown's final completion write behind this cleanup. A
+            # concurrent shutdown can therefore not return while a late
+            # worker-safe resource is still waiting to be disposed.
+            label = str(getattr(cleanup, "__qualname__", type(cleanup).__name__))
+            if worker_safe:
+                outcome = {}
+                worker = Thread(target=self._run_cleanup, args=(cleanup, outcome), daemon=True)
+                worker.start()
+                worker.join(timeout=self.CLEANUP_TIMEOUT_S)
+                if worker.is_alive():
+                    self.cleanup_timed_out = True
+                    self.cleanup_failures.append({"callback": label, "error_type": "TimeoutError"})
+                elif outcome.get("failed"):
+                    self.cleanup_failures.append({"callback": label, "error_type": outcome["error_type"]})
+            else:
+                outcome = {}
+                self._run_cleanup(cleanup, outcome)
+                if outcome.get("failed"):
+                    self.cleanup_failures.append({"callback": label, "error_type": outcome["error_type"]})
+            if self.shutdown_started and self.cleanup_complete and self.cleanup_failures:
+                self.cleanup_complete = False
+
+    def unregister_cleanup(self, cleanup: Callable[[], None]) -> None:
+        with self._cleanup_lock:
+            if not self.shutdown_started:
+                self._cleanup[:] = [
+                    (callback, safe)
+                    for callback, safe in self._cleanup
+                    if not self._same_cleanup(callback, cleanup)
+                ]
+
+    @staticmethod
+    def _same_cleanup(left: Callable[[], None], right: Callable[[], None]) -> bool:
+        if left is right:
+            return True
+        left_owner = getattr(left, "__self__", None)
+        right_owner = getattr(right, "__self__", None)
+        left_function = getattr(left, "__func__", None)
+        return (
+            left_owner is not None
+            and left_owner is right_owner
+            and left_function is not None
+            and left_function is getattr(right, "__func__", None)
+        )
 
     def set_tray_notifier(self, notifier: Callable[[str], None] | None) -> None:
         self.tray_notify = notifier
@@ -76,13 +126,14 @@ class WxLifecycleController:
         return True
 
     def shutdown(self) -> None:
-        if self.shutdown_started:
-            return
-        self.shutdown_started = True
-        import threading
-
+        with self._cleanup_lock:
+            if self.shutdown_started:
+                return
+            self.shutdown_started = True
+            cleanups = tuple(reversed(self._cleanup))
+            self._cleanup.clear()
         complete = True
-        for cleanup, worker_safe in reversed(self._cleanup):
+        for cleanup, worker_safe in cleanups:
             label = str(getattr(cleanup, "__qualname__", type(cleanup).__name__))
             if not worker_safe:
                 try:
@@ -92,7 +143,7 @@ class WxLifecycleController:
                     self.cleanup_failures.append({"callback": label, "error_type": type(exc).__name__})
                 continue
             outcome = {}
-            worker = threading.Thread(target=self._run_cleanup, args=(cleanup, outcome), daemon=True)
+            worker = Thread(target=self._run_cleanup, args=(cleanup, outcome), daemon=True)
             worker.start()
             worker.join(timeout=self.CLEANUP_TIMEOUT_S)
             if worker.is_alive():
@@ -102,8 +153,8 @@ class WxLifecycleController:
             elif outcome.get("failed"):
                 complete = False
                 self.cleanup_failures.append({"callback": label, "error_type": outcome["error_type"]})
-        self._cleanup.clear()
-        self.cleanup_complete = complete
+        with self._cleanup_lock:
+            self.cleanup_complete = complete and not self.cleanup_failures
 
     @staticmethod
     def _run_cleanup(cleanup: Callable[[], None], outcome: dict | None = None) -> None:

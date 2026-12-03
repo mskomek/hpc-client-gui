@@ -4,12 +4,14 @@ from threading import Thread
 
 from hpc_gui.core.i18n import subscribe_language_change, t, unsubscribe_language_change
 from hpc_gui.wx_host import make_host
+from hpc_gui.wx_view_support import bind_owner_destroy
 from hpc_gui.wx_plugins import WxPluginManagerModel
 
 from ._wx_plugins_trusted import install_trusted_tool_controls
 from ._wx_plugins_management import install_management_controls
 from ._wx_plugins_view_shared import (
     _VIEW_IDS,
+    _card_detail,
     _loading_label,
     _refresh_plugin_labels,
     _status_label_for_source,
@@ -118,6 +120,8 @@ def _build_plugins(
     def _refresh_list():
         if state["closed"]:
             return
+        previous = _selected_card()
+        selected_id = previous.plugin_id if previous is not None else None
         del visible[:]
         needle = ""
         try:
@@ -134,21 +138,11 @@ def _build_plugins(
         list_ctrl.DeleteAllItems()
         for card in visible:
             idx = list_ctrl.InsertItem(list_ctrl.GetItemCount(), card.name or card.plugin_id)
-            from hpc_gui.services.plugin_manager_state import capability_label
-            state_bits = [t("plugins.installed_badge") if card.installed else t("plugins.installed_not_installed")]
-            if card.installed:
-                state_bits.append(t("plugins.active_badge") if card.enabled else t("plugins.disabled_label"))
-            if card.problem:
-                state_bits.append(t("plugins.invalid_plugin"))
-            if not card.compatible:
-                state_bits.append(t("plugins.incompatible"))
-            if card.update_available:
-                state_bits.append(t("plugins.update_available"))
-            state_bits.extend(capability_label(cap) for cap in card.capabilities)
-            detail = f"{card.version} {' / '.join(state_bits)}"
-            if card.active_version and card.active_version != card.version:
-                detail += f" ({t('plugins.active_badge')} {card.active_version})"
-            list_ctrl.SetItem(idx, 1, detail)
+            list_ctrl.SetItem(idx, 1, _card_detail(card))
+        for index, card in enumerate(visible):
+            if card.plugin_id == selected_id:
+                list_ctrl.Select(index)
+                break
         empty_keys = {"discover": "plugins.no_plugins", "installed": "plugins.no_installed", "updates": "plugins.no_updates"}
         empty_note.SetLabel(t(empty_keys[view]) if not needle else "")
         empty_note.Show(not visible and not needle)
@@ -412,14 +406,16 @@ def _build_plugins(
 
         Thread(target=worker, daemon=True).start()
 
-    def on_close(evt):
+    def dispose_owner():
         if state["closed"]:
-            evt.Skip()
             return
         state["closed"] = True
         state["gen"] += 1
         state["in_flight"] = False
         unsubscribe_language_change(refresh_labels)
+
+    def on_close(evt):
+        dispose_owner()
         evt.Skip()
 
     def refresh_labels(_language=None):
@@ -441,6 +437,7 @@ def _build_plugins(
         if not state["closed"]:
             status.SetLabel(_loading_label() if state["in_flight"] else _status_label_for_source(model.registry_source))
             _refresh_list()
+            panel.Layout()
 
     btn_refresh.Bind(wx.EVT_BUTTON, refresh_registry)
     btn_install.Bind(wx.EVT_BUTTON, do_install)
@@ -470,7 +467,7 @@ def _build_plugins(
 
     subscribe_language_change(refresh_labels)
     host.bind_host_close(on_close)
-    host.Bind(wx.EVT_WINDOW_DESTROY, lambda event: on_close(event) if event.GetEventObject() is host else event.Skip())
+    bind_owner_destroy(wx, host, dispose_owner)
 
     host._wx_plugins_controls = {
         "title": title,

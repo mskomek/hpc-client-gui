@@ -84,9 +84,10 @@ def test_settings_apply_persists_global_preferences_and_graphics_reset(app, monk
     frame.Destroy()
 
 
-def test_settings_preferences_labels_follow_runtime_language(app, monkeypatch, tmp_path):
+@pytest.mark.parametrize("languages", [("en", "tr", "en"), ("tr", "en", "tr")])
+def test_settings_preferences_labels_follow_runtime_language(app, monkeypatch, tmp_path, languages):
     import hpc_gui.config.storage as storage
-    from hpc_gui.core.i18n import set_language, t
+    from hpc_gui.core.i18n import current_language, set_language, t
     import hpc_gui.wx_settings as settings_model
     import hpc_gui.wx_settings_view as view
 
@@ -94,16 +95,22 @@ def test_settings_preferences_labels_follow_runtime_language(app, monkeypatch, t
     monkeypatch.setattr(storage, "load_profiles", lambda: [])
     monkeypatch.setattr(storage, "get_file_associations", lambda: {})
     monkeypatch.setattr("hpc_gui.core.i18n.app_data_dir", lambda: tmp_path)
-    set_language("en")
+    original_language = current_language()
+    set_language(languages[0])
     frame = wx.Frame(None)
     host = view.build_settings_panel(frame, settings_model.WxSettingsModel())
     choice, _values = host._wx_settings_preference_controls["terminal_graphics_mode"]
-    set_language("tr")
-    assert choice.GetString(0) == t("settings.terminal_graphics_mode_auto")
-    assert host._wx_settings_controls["file_association_clear"].IsEnabled() is False
+    host._wx_settings_preference_controls["jobs_outputs_refresh_interval_seconds"].SetValue(37)
+    host._wx_settings_controls["speed_test_size"].SetSelection(1)
+    for language in languages[1:]:
+        set_language(language)
+        assert choice.GetString(0) == t("settings.terminal_graphics_mode_auto")
+        assert host._wx_settings_controls["file_association_clear"].IsEnabled() is False
+        assert host._wx_settings_preference_controls["jobs_outputs_refresh_interval_seconds"].GetValue() == 37
+        assert host._wx_settings_controls["speed_test_size"].GetSelection() == 1
     host.Destroy()
     frame.Destroy()
-    set_language("en")
+    set_language(original_language)
 
 
 def test_settings_remote_directory_cache_button_invalidates_wx_model(app, monkeypatch):

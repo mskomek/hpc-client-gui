@@ -307,6 +307,6 @@ def test_quota_states_fail_closed():
     assert quota_state_for_profile({"provider_template": {}}) == "not_configured"
     # No guessed command executed – quota_gate never runs command; monitor refresh returns None if not eligible
     from hpc_gui.services.quota_monitor import QuotaMonitor, QuotaBackendRegistry
-    monitor = QuotaMonitor(QuotaBackendRegistry([]), lambda c,t,m: "output")
+    monitor = QuotaMonitor(QuotaBackendRegistry([]), lambda c,t,m,_cancel: "output")
     assert monitor.refresh({"enabled": True, "command_template": "myquota", "backend_id": "unknown"}, connection_id="c", provider_id="p", subject="subj", connected=True) is None
     monitor.close()

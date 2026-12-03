@@ -51,6 +51,7 @@ def _build_send_logs(parent, model: WxLogsModel | None = None, *, log_path: str 
     panel.SetSizer(root)
 
     state = {"closed": False}
+    host_id = host.GetId()
 
     def load_logs():
         def worker():
@@ -117,7 +118,7 @@ def _build_send_logs(parent, model: WxLogsModel | None = None, *, log_path: str 
         evt.Skip()
 
     def on_destroy(evt):
-        if evt.GetEventObject() is host:
+        if evt.GetId() == host_id:
             on_close(evt)
         else:
             evt.Skip()

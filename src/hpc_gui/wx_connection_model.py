@@ -26,6 +26,7 @@ from hpc_gui.services.slurm_ssh import SSHSlurmBackend
 from hpc_gui.ssh.client import SSHClientWrapper
 from hpc_gui.ssh.jump import jump_info_from_settings
 from hpc_gui.wx_connection_prompts import format_host_key_prompt
+from hpc_gui.wx_connection_session_loss import _controller_disconnect_cb as _controller_disconnect_cb
 
 
 @dataclass(frozen=True)
@@ -220,70 +221,6 @@ def ssh_info_from_profile(profile: dict[str, Any], model: "WxConnectionModel") -
         jump=jump,
         keyboard_interactive_handler=keyboard_handler,
     )
-
-
-def _controller_disconnect_cb(
-    model: "WxConnectionModel",
-    session_probe: Callable[[], Any] | None = None,
-) -> Callable[[str], None]:
-    """Build the transport-failure callback for sessions owned by ``model``.
-
-    The SSH wrapper invokes this when its shell reader observes an
-    unexpected transport death (idle or mid-operation). The controller must
-    leave ``CONNECTED`` so the status indicator can never masquerade a dead
-    transport as a live session. A stale callback from a superseded session
-    (RECON-006/007) is dropped: it only fails the controller when the
-    controller's current session still owns the reporting transport.
-    Delivery is marshalled to the GUI thread when wx is available;
-    otherwise the controller fails synchronously (headless/service use).
-    """
-    def _on_transport_failure(_reason: str) -> None:
-        controller = getattr(model, "controller", None)
-        if controller is None:
-            return
-        if session_probe is not None:
-            try:
-                current = controller.session
-                if current is None:
-                    return
-                owner = current.get("ssh") if isinstance(current, dict) else None
-                if owner is not session_probe():
-                    return
-            except Exception:
-                return
-
-        def _apply() -> None:
-            try:
-                controller.fail()
-            except Exception:
-                pass
-            hook = getattr(model, "_session_invalidated_hook", None)
-            if callable(hook):
-                try:
-                    hook()
-                except Exception:
-                    pass
-
-        try:
-            import wx
-
-            app_alive = wx.App.Get() is not None
-            try:
-                on_main_thread = bool(wx.IsMainThread())
-            except Exception:
-                on_main_thread = True
-        except Exception:
-            app_alive = False
-            on_main_thread = True
-        try:
-            if app_alive and not on_main_thread:
-                wx.CallAfter(_apply)
-            else:
-                _apply()
-        except Exception:
-            pass
-
-    return _on_transport_failure
 
 
 def connect_profile(profile: dict[str, Any], model: "WxConnectionModel") -> dict[str, Any]:

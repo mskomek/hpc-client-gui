@@ -35,6 +35,7 @@ def test_source_and_diagnostic_workflows_exist_without_publishing():
     assert {path.name for path in files} == {
         "ci.yml",
         "release.yml",
+        "v2-jobs-broad-preflight.yml",
         "w19-ubuntu-webkit-diagnostic.yml",
         "w55-windows-packaged-evidence.yml",
     }
@@ -84,18 +85,16 @@ def test_release_workflow_publish_step_is_pinned():
 
 @pytest.mark.audit
 @pytest.mark.semantic
-def test_windows_and_linux_release_tests_use_pinned_legacy_qt_lock():
+def test_release_workflow_stays_qt_free_and_keeps_legacy_lock_separate():
     root = WORKFLOWS_DIR.parents[1]
     workflow = (WORKFLOWS_DIR / "release.yml").read_text(encoding="utf-8")
-    qt_lock = (root / "requirements-legacy-qt-test.lock").read_text(encoding="utf-8")
+    qt_lock = (root / "legacy_qt" / "requirements-test.lock").read_text(encoding="utf-8")
     release_lock = (root / "requirements-release.lock").read_text(encoding="utf-8")
 
-    assert workflow.count("pip install -r requirements-legacy-qt-test.lock") == 2
-    assert workflow.count("pip uninstall --yes PySide6 PySide6_Addons PySide6_Essentials shiboken6") == 2
-    linux_workflow, windows_and_later = workflow.split("  build-windows:", maxsplit=1)
-    windows_workflow = windows_and_later.split("\n  build-macos-arm64:", maxsplit=1)[0]
-    assert linux_workflow.rfind("Remove legacy Qt test-only packages") > linux_workflow.index("wx_packaged_smoke.py")
-    assert windows_workflow.index("Remove legacy Qt test-only packages") > windows_workflow.index("scripts/release.ps1")
+    assert "requirements-test.lock" not in workflow
+    assert "PySide6" not in workflow
+    assert "QT_QPA_PLATFORM" not in workflow
+    assert "HPC_GUI_DISABLE_WEBENGINE" not in workflow
     assert "PySide6" not in release_lock
     assert set(qt_lock.splitlines()) == {
         "PySide6==6.11.2",

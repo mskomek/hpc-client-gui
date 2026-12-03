@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 
 import paramiko
+from support.mock_ssh_auth import MockSSHAuthMixin
 
 MOCK_USERNAME = "mockuser"
 MOCK_PASSWORD = "mockpass123"  # Test-only fixture credential, not a real secret.
@@ -195,25 +196,21 @@ class _MockShell:
         return 1, "", f"mock server: unrecognized command: {command}"
 
 
-class _ServerInterface(paramiko.ServerInterface):
-    def __init__(self, shell: _MockShell, username: str, password: str, pty_sizes, resize_sizes) -> None:
+class _ServerInterface(MockSSHAuthMixin, paramiko.ServerInterface):
+    def __init__(self, shell: _MockShell, username: str, password: str, pty_sizes,
+                 resize_sizes, shell_input_chunks, authorized_public_key=None,
+                 keyboard_interactive_response=None) -> None:
         self.event = threading.Event()
         self.shell = shell
         self.username = username
         self.password = password
         self.pty_sizes = pty_sizes
         self.resize_sizes = resize_sizes
+        self.shell_input_chunks = shell_input_chunks
+        self.configure_auth(authorized_public_key, keyboard_interactive_response)
 
     def check_channel_request(self, kind: str, chanid: int) -> int:
         return paramiko.OPEN_SUCCEEDED if kind == "session" else paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
-
-    def check_auth_password(self, username: str, password: str) -> int:
-        if username == self.username and password == self.password:
-            return paramiko.AUTH_SUCCESSFUL
-        return paramiko.AUTH_FAILED
-
-    def get_allowed_auths(self, username: str) -> str:
-        return "password"
 
     def check_channel_exec_request(self, channel: paramiko.Channel, command: bytes) -> bool:
         cmd = command.decode("utf-8", errors="replace")
@@ -271,6 +268,7 @@ class _ServerInterface(paramiko.ServerInterface):
                 return
             if not data:
                 return
+            self.shell_input_chunks.append(data)
             # A real PTY line discipline presents the terminal's Enter/CR
             # input as a line terminator to the shell.  Paramiko delivers the
             # raw byte to this disposable server, so normalize it here before
@@ -385,12 +383,16 @@ class MockSSHServer:
         password: str = MOCK_PASSWORD,
         port: int = 0,
         listen_host: str = "127.0.0.1",
+        authorized_public_key=None,
+        keyboard_interactive_response: str | None = None,
     ) -> None:
         self.root_dir = root_dir
         self.username = username
         self.password = password
         self.listen_port = int(port)
         self.listen_host = str(listen_host)
+        self.authorized_public_key = authorized_public_key
+        self.keyboard_interactive_response = keyboard_interactive_response
         self._host_key = paramiko.RSAKey.generate(2048)
         self._sock: socket.socket | None = None
         self._thread: threading.Thread | None = None
@@ -399,6 +401,7 @@ class MockSSHServer:
         self.port = 0
         self.pty_sizes: list[tuple[int, int, int, int, str]] = []
         self.resize_sizes: list[tuple[int, int, int, int]] = []
+        self.shell_input_chunks: list[bytes] = []
 
     def __enter__(self) -> "MockSSHServer":
         _StubSFTPServer.ROOT = self.root_dir
@@ -447,6 +450,9 @@ class MockSSHServer:
             self.password,
             self.pty_sizes,
             self.resize_sizes,
+            self.shell_input_chunks,
+            self.authorized_public_key,
+            self.keyboard_interactive_response,
         )
         try:
             transport.start_server(server=server)

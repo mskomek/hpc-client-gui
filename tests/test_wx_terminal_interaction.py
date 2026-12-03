@@ -70,31 +70,31 @@ def test_input_chain_through_script_message_handler():
         def GetString(self): return self._payload
         def GetMessage(self): return self._payload
 
-    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\x03"}))
+    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\x03", "sessionGeneration": panel._generation}))
     assert ssh.sent[-1] == "\\x03", f"Ctrl+C not forwarded: {ssh.sent}"
 
-    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\r"}))
+    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\r", "sessionGeneration": panel._generation}))
     assert ssh.sent[-1] == "\\r", f"Enter not forwarded: {ssh.sent}"
 
-    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\t"}))
+    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\t", "sessionGeneration": panel._generation}))
     assert ssh.sent[-1] == "\\t", f"Tab not forwarded: {ssh.sent}"
 
-    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\x7f"}))
+    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\x7f", "sessionGeneration": panel._generation}))
     assert ssh.sent[-1] == "\\x7f", f"Backspace not forwarded: {ssh.sent}"
 
-    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\x1b"}))
+    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\x1b", "sessionGeneration": panel._generation}))
     assert ssh.sent[-1] == "\\x1b", f"Escape not forwarded: {ssh.sent}"
 
-    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\x1b[A"}))
+    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\x1b[A", "sessionGeneration": panel._generation}))
     assert ssh.sent[-1] == "\\x1b[A", f"Up arrow not forwarded: {ssh.sent}"
 
-    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\x1b[B"}))
+    panel._on_script_message(MockScriptEvent({"type": "input", "data": "\\x1b[B", "sessionGeneration": panel._generation}))
     assert ssh.sent[-1] == "\\x1b[B", f"Down arrow not forwarded: {ssh.sent}"
 
-    panel._on_script_message(MockScriptEvent({"type": "input", "data": "日本語"}))
+    panel._on_script_message(MockScriptEvent({"type": "input", "data": "日本語", "sessionGeneration": panel._generation}))
     assert ssh.sent[-1] == "日本語", f"Unicode not forwarded: {ssh.sent}"
 
-    panel._on_script_message(MockScriptEvent({"type": "resize", "cols": 132, "rows": 44, "pixelWidth": 1056, "pixelHeight": 704}))
+    panel._on_script_message(MockScriptEvent({"type": "resize", "cols": 132, "rows": 44, "pixelWidth": 1056, "pixelHeight": 704, "sessionGeneration": panel._generation}))
     assert ssh.resizes[-1] == (132, 44), f"resize not forwarded: {ssh.resizes}"
 
     panel.close()
@@ -117,11 +117,15 @@ def test_paste_chain_through_bridge():
 
     paste_content = "line1\\nline2\\nline3"
     class PasteEvent:
-        def __init__(self, data):
-            self._d = _json.dumps({"type": "input", "data": data})
+        def __init__(self, data, generation):
+            self._d = _json.dumps({
+                "type": "input",
+                "data": data,
+                "sessionGeneration": generation,
+            })
         def GetString(self): return self._d
         def GetMessage(self): return self._d
-    panel._on_script_message(PasteEvent(paste_content))
+    panel._on_script_message(PasteEvent(paste_content, panel._generation))
     assert len(ssh.sent) >= 1, f"no paste data: {ssh.sent}"
     assert ssh.sent[-1] == paste_content, f"paste not complete: {repr(ssh.sent[-1])}"
 

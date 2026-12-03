@@ -7,10 +7,11 @@ Answers: `RUNTIME-CUTOVER-001`, `RUNTIME-DEPENDENCY-001` (owner Wave `W56`); fee
 
 1. **wx is the V2 production GUI runtime.** `DEFAULT_GUI_RUNTIME` becomes `"wx"`; the production launch
    path (`python -m hpc_gui`, packaged executable) starts wx.
-2. **Qt is legacy only.** The Qt/PySide6 implementation stays in the source tree as legacy code, but it is
-   not a supported V2 runtime and is not shipped: no PySide6/QtWebEngine in the V2 production package,
-   dependencies, support text or public documentation claims. It may remain reachable only as an explicit,
-   unadvertised developer opt-in (e.g. an optional `legacy-qt` extra), never as a fallback the release relies on.
+2. **Qt is legacy only.** The Qt/PySide6 implementation is preserved under
+   `legacy_qt/` and is not a supported V2 runtime or shipped: no
+   PySide6/QtWebEngine in the V2 production package, runtime dependencies, or
+   default release checks. Its compatibility tests live under
+   `tests_legacy_qt/` and use a separate pinned test lock.
 3. **wx must not depend on Qt.** wx runtime code must not import Qt UI modules; shared constants/behavior move
    to framework-neutral modules (V2 spec §7.2).
 

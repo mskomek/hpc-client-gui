@@ -28,6 +28,7 @@ from hpc_gui.wx_connection_model import (
     ssh_info_from_profile,
 )
 from hpc_gui.wx_host import make_host
+from hpc_gui.wx_view_support import bind_owner_destroy
 
 
 def _build_connection(parent, profiles, *, connect, lifecycle, on_connected, embedded, add_connection=None, on_disconnected=None, **kwargs):
@@ -36,6 +37,7 @@ def _build_connection(parent, profiles, *, connect, lifecycle, on_connected, emb
     except ImportError as exc:
         raise RuntimeError("wxPython is not installed") from exc
     model = WxConnectionModel(profiles, connect=connect)
+    model._session_invalidated_owner_hook = on_disconnected
     if connect is None:
         model._connect = lambda profile: connect_profile(profile, model)
 
@@ -246,13 +248,14 @@ def _build_connection(parent, profiles, *, connect, lifecycle, on_connected, emb
             active_label.SetLabel("")
 
     def _update_status_from_controller():
-        _update_button_states()
+        if not getattr(model, "_wx_host_closed", False):
+            _update_button_states()
 
     def _emit_to_status(_state) -> None:
         try:
             import wx as _wx
 
-            if _wx.App.Get() is None:
+            if _wx.App.Get() is None or getattr(model, "_wx_host_closed", False):
                 return
             _wx.CallAfter(_update_status_from_controller)
         except Exception:
@@ -390,17 +393,18 @@ def _build_connection(parent, profiles, *, connect, lifecycle, on_connected, emb
     subscribe_language_change(refresh_labels)
     def _on_host_close(event):
         invalidate_host_lifetime(model)
+        connection_progress.dispose()
         unsubscribe_language_change(refresh_labels)
         event.Skip()
 
     host.bind_host_close(_on_host_close)
 
-    def _on_host_destroy(event):
-        if event.GetEventObject() is host:
-            invalidate_host_lifetime(model)
-        event.Skip()
+    def dispose_owner():
+        invalidate_host_lifetime(model)
+        connection_progress.dispose()
+        unsubscribe_language_change(refresh_labels)
 
-    host.Bind(wx.EVT_WINDOW_DESTROY, _on_host_destroy)
+    bind_owner_destroy(wx, host, dispose_owner)
     _update_detail()
     _update_button_states()
     host._wx_connection_controls = {

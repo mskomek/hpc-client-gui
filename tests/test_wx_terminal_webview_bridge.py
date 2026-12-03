@@ -16,6 +16,7 @@ def test_wx_terminal_webview_assets_are_local_and_vendored():
     # Wave 73 security: vendored only, no CDN, connect-src 'none'
     page = (ASSETS / "wx_index.html").read_text(encoding="utf-8")
     bridge = (ASSETS / "wx_bridge.js").read_text(encoding="utf-8")
+    diagnostics = (ASSETS / "wx_diagnostics.js").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page, "no CDN"
     assert "qrc:///" not in page and "QWebChannel" not in page and "PySide6" not in page
     assert "connect-src 'none'" in page
@@ -25,7 +26,11 @@ def test_wx_terminal_webview_assets_are_local_and_vendored():
     # Single bridge: one handler, structured JSON
     assert bridge.count("postMessage") >= 2  # ready + input + resize
     assert '"type":"ready"' in bridge or '"type": "ready"' in bridge or "type" in bridge
-    for name in ("xterm.js", "xterm.css", "addon-fit.js", "wx_bridge.js", "wx_index.html"):
+    assert "window.hpcDiagnostics = {create}" in diagnostics
+    for name in (
+        "xterm.js", "xterm.css", "addon-fit.js", "wx_session.js",
+        "wx_diagnostics.js", "wx_bridge.js", "wx_index.html",
+    ):
         assert (ASSETS / name).is_file(), name
     # Ensure no remote fetch
     assert "fetch(" not in bridge and "XMLHttpRequest" not in bridge

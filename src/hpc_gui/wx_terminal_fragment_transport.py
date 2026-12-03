@@ -37,7 +37,7 @@ class TerminalFragmentTransportMixin:
 
     def _fragment_enqueue(self, method, arg=None):
         if self._closed or self._webview is None:
-            return
+            return False
         if method in {"hpcWrite", "hpcClear"}:
             self._gtk_screen_snapshot = None
             self._gtk_query_pending = False
@@ -53,6 +53,7 @@ class TerminalFragmentTransportMixin:
                     self._send_scheduled_fragment()
         else:
             self._send_next_fragment()
+        return accepted
 
     def _send_scheduled_fragment(self):
         self._gtk_send_scheduled = False
@@ -70,7 +71,8 @@ class TerminalFragmentTransportMixin:
     def _load_fragment(self, command):
         try:
             fragment = encode_terminal_fragment(
-                command.seq, command.method, command.arg, channel=self._gtk_channel
+                command.seq, command.method, command.arg, channel=self._gtk_channel,
+                session_generation=self._generation,
             )
             self._webview.LoadURL(self._gtk_base_url + fragment)
         except Exception:

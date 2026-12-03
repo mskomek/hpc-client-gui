@@ -31,7 +31,7 @@ class NoAuthenticationCredentialError(paramiko.SSHException):
 def load_private_key_with_certificate(key_path: str, password: str | None = None):
     """Load a private key and its conventional sibling OpenSSH certificate."""
     if password:
-        pkey = paramiko.PKey.from_path(key_path, password)
+        pkey = paramiko.PKey.from_path(key_path, password.encode("utf-8"))
     else:
         pkey = paramiko.PKey.from_path(key_path)
     certificate_path = Path(key_path).with_name(Path(key_path).name + "-cert.pub")

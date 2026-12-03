@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from threading import Thread
 
+from hpc_gui.wx_view_support import bind_owner_destroy, set_column_label
 from hpc_gui.core.i18n import subscribe_language_change, t, unsubscribe_language_change
 from hpc_gui.plugins.linter_tools import ToolLoadError, first_linter_tool
 from hpc_gui.services.ansys_tool_presentation import AnsysToolPresentation
@@ -118,7 +119,7 @@ def build_ansys_frame(parent=None, presentation: AnsysToolPresentation | None = 
 
     panel.SetSizer(root)
 
-    state = {"results": (), "rows": (), "selected_diag": None, "closed": False, "generation": 0}
+    state = {"results": (), "rows": (), "selected_diag": None, "totals": {"error": 0, "warning": 0, "info": 0}, "closed": False, "generation": 0}
 
     def refresh_labels(_lang=None):
         if state["closed"]:
@@ -132,14 +133,27 @@ def build_ansys_frame(parent=None, presentation: AnsysToolPresentation | None = 
         lint_btn.SetLabel(_tr("ansyslint.lint", "Lint"))
         clear_btn.SetLabel(_tr("ansyslint.clear", "Clear"))
         try:
-            results_ctrl.SetColumn(0, _tr("ansyslint.col_file", "File"))
-            results_ctrl.SetColumn(1, _tr("ansyslint.col_severity", "Severity"))
-            results_ctrl.SetColumn(2, _tr("ansyslint.col_location", "Location"))
-            results_ctrl.SetColumn(3, _tr("ansyslint.col_code", "Code"))
-            results_ctrl.SetColumn(4, _tr("ansyslint.col_message", "Message"))
+            set_column_label(results_ctrl, 0, _tr("ansyslint.col_file", "File"))
+            set_column_label(results_ctrl, 1, _tr("ansyslint.col_severity", "Severity"))
+            set_column_label(results_ctrl, 2, _tr("ansyslint.col_location", "Location"))
+            set_column_label(results_ctrl, 3, _tr("ansyslint.col_code", "Code"))
+            set_column_label(results_ctrl, 4, _tr("ansyslint.col_message", "Message"))
         except Exception:
             pass
+        refresh_result_text()
         frame.Layout()
+
+    def refresh_result_text():
+        totals = state["totals"]
+        summary_label.SetLabel(t("ansyslint.summary_label").format(e=totals["error"], w=totals["warning"], i=totals["info"]))
+        for index, row in enumerate(state["rows"]):
+            if row[5] is None and row[3] == "-":
+                results_ctrl.SetItem(index, 4, t("ansyslint.no_findings"))
+        selected = results_ctrl.GetFirstSelected()
+        if selected >= 0:
+            show_selected_row(selected)
+        elif not state["rows"] and detail.GetValue():
+            detail.SetValue(t("ansyslint.no_findings"))
 
     def render_results(results: tuple[FileDiagnostics, ...]):
         state["results"] = results
@@ -176,11 +190,12 @@ def build_ansys_frame(parent=None, presentation: AnsysToolPresentation | None = 
                 results_ctrl.SetColumnWidth(col, w)
             except Exception:
                 pass
-        summary_label.SetLabel(_tr("ansyslint.summary_label", "{e} error(s), {w} warning(s), {i} info").replace("{e}", str(totals["error"])).replace("{w}", str(totals["warning"])).replace("{i}", str(totals["info"])))
+        state["totals"] = totals
+        refresh_result_text()
         if not rows:
             detail.SetValue(_tr("ansyslint.no_findings", "no findings"))
         elif len(results) == 0:
-            detail.SetValue("No files matched supported suffixes.")
+            detail.SetValue(_tr("ansyslint.no_supported_files", "No supported files to lint."))
         else:
             detail.SetValue("")
 
@@ -311,7 +326,9 @@ def build_ansys_frame(parent=None, presentation: AnsysToolPresentation | None = 
         render_results(())
 
     def on_select(evt):
-        idx = evt.GetIndex()
+        show_selected_row(evt.GetIndex())
+
+    def show_selected_row(idx):
         # find diagnostic for detail
         # iterate rows as rendered
         if idx < 0 or idx >= results_ctrl.GetItemCount():
@@ -322,7 +339,7 @@ def build_ansys_frame(parent=None, presentation: AnsysToolPresentation | None = 
         diag = row[5]
         state["selected_diag"] = diag
         if diag is None:
-            detail.SetValue(f"{row[0]}: {row[4]}")
+            detail.SetValue(f"{row[0]}: {results_ctrl.GetItemText(idx, 4)}")
             return
         from hpc_gui.services.lint_result_format import format_diagnostic_explanation
 
@@ -389,13 +406,11 @@ def build_ansys_frame(parent=None, presentation: AnsysToolPresentation | None = 
 
     frame.Bind(wx.EVT_CLOSE, on_close)
 
-    def on_destroy(evt):
-        if evt.GetEventObject() is frame:
-            state["closed"] = True
-            unsubscribe_language_change(refresh_labels)
-        evt.Skip()
+    def dispose_owner():
+        state["closed"] = True
+        unsubscribe_language_change(refresh_labels)
 
-    frame.Bind(wx.EVT_WINDOW_DESTROY, on_destroy)
+    bind_owner_destroy(wx, frame, dispose_owner)
     subscribe_language_change(refresh_labels)
     if lifecycle is not None:
         lifecycle.register_cleanup(lambda: frame.Close() if not state["closed"] else None)

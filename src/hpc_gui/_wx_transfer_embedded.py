@@ -6,7 +6,6 @@ from typing import Any
 
 from hpc_gui._wx_transfer_common import (
     add_row,
-    progress_text,
     reset_progress,
     priority_label,
     find_row,
@@ -14,6 +13,7 @@ from hpc_gui._wx_transfer_common import (
     update_button_state,
     update_tab_counts,
 )
+from hpc_gui._wx_transfer_status import cleanup_transfer, refresh_rows, refresh_status, set_progress_status, set_status
 from hpc_gui.core.i18n import t
 from hpc_gui.services.transfer_controller import COMPLETED_HISTORY_LIMIT
 
@@ -35,6 +35,11 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
             return
         try:
             iid = id(item)
+            active_rows = state.setdefault("active_rows", set())
+            if event == "started":
+                active_rows.add(iid)
+            elif event in {"queued", "completed", "failed", "removed", "forgotten_failed", "forgotten_completed"}:
+                active_rows.discard(iid)
             if event in {"started", "completed", "failed", "removed"}:
                 reset_progress(state, item)
             if event in ("queued", "started"):
@@ -49,9 +54,9 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
                                 pass
                 try:
                     if event == "started":
-                        status.SetLabel(t("transfer.active_item").format(item=item.label()))
+                        set_status(state, status, "transfer.active_item", item=item.label())
                 except Exception:
-                    status.SetLabel(t("transfer.no_active_transfer"))
+                    set_status(state, status, "transfer.no_active_transfer")
                 if iid not in state["queue_map"]:
                     state["queue_map"][iid] = item
                     add_row(state, queue_list, item, t("transfer.queue_tab"), "")
@@ -90,7 +95,7 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
                 state["row_token"].pop(iid, None)
             elif event == "completed":
                 try:
-                    status.SetLabel(t("transfer.completed_tab"))
+                    set_status(state, status, "transfer.completed_tab")
                 except Exception:
                     pass
                 state["queue_map"].pop(iid, None)
@@ -114,7 +119,7 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
                         state["row_token"].pop(oldest, None)
             elif event == "failed":
                 try:
-                    status.SetLabel(t("transfer.errors_tab"))
+                    set_status(state, status, "transfer.errors_tab")
                 except Exception:
                     pass
                 state["queue_map"].pop(iid, None)
@@ -143,7 +148,7 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
             iid = id(item)
             row = find_row(state, queue_list, iid)
             try:
-                label = progress_text(state, item, done, total, now=now)
+                label = set_progress_status(state, status, item, done, total, now=now)
             except Exception:
                 label = f"{done}/{total}"
             if row != -1:
@@ -151,10 +156,6 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
                     queue_list.SetItem(row, 4, label)
                 except RuntimeError:
                     pass
-            try:
-                status.SetLabel(label)
-            except RuntimeError:
-                pass
         except RuntimeError:
             return
 
@@ -169,13 +170,13 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
                 except Exception:
                     last = ""
                 if last == "cancelled":
-                    status.SetLabel(t("transfer.cancelled"))
+                    set_status(state, status, "transfer.cancelled")
                 else:
-                    status.SetLabel(t("transfer.errors_tab"))
+                    set_status(state, status, "transfer.errors_tab")
             elif ctrl and ctrl.engine.stop_requested and ctrl.engine.pending:
-                status.SetLabel(t("transfer.stopped_after_current"))
+                set_status(state, status, "transfer.stopped_after_current")
             elif ctrl:
-                status.SetLabel(t("transfer.completed_tab"))
+                set_status(state, status, "transfer.completed_tab")
             try:
                 controls["stop"].Disable()
                 controls["cancel"].Disable()
@@ -189,7 +190,7 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
         if not is_safe(host, state, status):
             return
         try:
-            status.SetLabel(t("transfer.errors_tab"))
+            set_status(state, status, "transfer.errors_tab")
             try:
                 controls["stop"].Disable()
                 controls["cancel"].Disable()
@@ -219,7 +220,7 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
                 break
         if is_safe(host, state, status):
             try:
-                status.SetLabel(t("transfer.cancelled"))
+                set_status(state, status, "transfer.cancelled")
                 controls["stop"].Disable()
                 controls["cancel"].Disable()
             except RuntimeError:
@@ -260,67 +261,17 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
         update_button_state(host, state, controls, True)
 
     def close(event=None):
-        if state.get("closed"):
-            if event is not None:
-                try:
-                    event.Skip()
-                except Exception:
-                    pass
-            return
-        state["closed"] = True
-        reset_progress(state)
-        try:
-            from hpc_gui.core.i18n import unsubscribe_language_change as _unsub
-
-            # refresh_labels unsubscribed by facade (holds reference); best-effort here
-            _unsub(refresh_labels)
-        except Exception:
-            pass
-        ctrl = state.get("controller")
-        if ctrl is not None:
-            try:
-                eng = getattr(ctrl, "engine", None)
-                if eng is not None and not eng.wait(0):
-                    for target in (ctrl, eng):
-                        m = getattr(target, "cancel_all", None) or getattr(target, "cancel", None)
-                        if callable(m):
-                            try:
-                                m()
-                            except Exception:
-                                pass
-                            break
-            except Exception:
-                pass
+        cleanup_transfer(state, refresh_labels)
         if event is not None:
-            try:
-                event.Skip()
-            except Exception:
-                pass
+            event.Skip()
 
     def refresh_labels(_language=None):
         if state.get("closed"):
             return
         try:
             host.set_host_title(t("transfer.ftp_activity_title"))
-            current = status.GetLabel()
-            if "—" not in current:
-                try:
-                    ctrl = state.get("controller")
-                    if ctrl and getattr(ctrl, "engine", None) and ctrl.engine.failed:
-                        last = ctrl.engine.failed[-1][1] if ctrl.engine.failed else ""
-                        if last == "cancelled":
-                            status.SetLabel(t("transfer.cancelled"))
-                        else:
-                            status.SetLabel(t("transfer.errors_tab"))
-                    elif ctrl and not getattr(ctrl, "engine", None) or (ctrl and not ctrl.engine.pending and not ctrl.engine.failed):
-                        pass
-                    else:
-                        if not state.get("queue_map") and not state.get("failed_map") and not state.get("completed_map"):
-                            status.SetLabel(t("transfer.no_active_transfer"))
-                except Exception:
-                    pass
-                if not state.get("queue_map") and current in (t("transfer.no_active_transfer"), t("transfer.completed_tab"), t("transfer.errors_tab"), t("transfer.cancelled")):
-                    pass
+            refresh_status(state, status)
+            refresh_rows(state, controls)
             update_tab_counts(notebook, state)
             col_keys = ["transfer.col_local", "transfer.col_direction", "transfer.col_remote", "transfer.col_size", "transfer.col_progress", "transfer.col_priority", "transfer.col_status"]
             for lst in (queue_list, failed_list, completed_list):
@@ -347,6 +298,7 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
             controls["clear_pending"].SetLabel(t("transfer.clear_pending"))
             controls["retry_failed"].SetLabel(t("transfer.retry_failed"))
             update_button_state(host, state, controls, True)
+            host.Layout()
         except RuntimeError:
             return
 

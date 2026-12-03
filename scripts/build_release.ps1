@@ -14,14 +14,23 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 }
 
 $cacheRoot = Join-Path $Root ".cache/release"
-foreach ($path in @("pip", "flatpak", "appimagetool")) {
+foreach ($path in @("pip", "appimagetool")) {
     New-Item -ItemType Directory -Force (Join-Path $cacheRoot $path) | Out-Null
 }
 
 $image = docker images -q $LinuxImage
 if (-not $image) {
     if ($Offline) { throw "Linux build image '$LinuxImage' is not cached." }
-    docker build -t $LinuxImage -f build/linux/Dockerfile .
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        docker build -t $LinuxImage -f build/linux/Dockerfile .
+        $imageBuildExitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
+    if ($imageBuildExitCode -ne 0) { throw "Linux build image build failed with exit code $imageBuildExitCode." }
 }
 
 $offlineValue = if ($Offline) { "1" } else { "0" }
@@ -36,15 +45,7 @@ if [ ! -x /cache/appimagetool/appimagetool-x86_64.AppImage ]; then
 fi
 if [ ! -x /cache/venv/bin/python ]; then python3 -m venv /cache/venv; fi
 /cache/venv/bin/pip install -r requirements-release.lock
-/cache/venv/bin/pip install -r requirements-legacy-qt-test.lock
 /cache/venv/bin/pip install -e . --no-deps
-flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-if [ "$RELEASE_OFFLINE" = "1" ]; then
-  flatpak info org.gnome.Platform//51 >/dev/null 2>&1 || { echo "Flatpak runtime is not cached" >&2; exit 2; }
-  flatpak info org.gnome.Sdk//51 >/dev/null 2>&1 || { echo "Flatpak SDK is not cached" >&2; exit 2; }
-else
-  flatpak install -y flathub org.gnome.Platform//51 org.gnome.Sdk//51
-fi
 /cache/venv/bin/pyinstaller -y --clean build/linux/hpc-client-gui-linux.spec
 cd /tmp
 /cache/appimagetool/appimagetool-x86_64.AppImage --appimage-extract >/dev/null
@@ -52,18 +53,73 @@ cd /work
 export APPIMAGETOOL=/tmp/squashfs-root/AppRun
 /cache/venv/bin/python scripts/release_linux.py --version "$RELEASE_VERSION" --execute
 '@
+$lf = [string][char]10
+$linuxCommand = $linuxCommand -replace '\r?\n', $lf
 
-docker run --rm --privileged `
-    -e "RELEASE_VERSION=$Version" `
-    -e "RELEASE_OFFLINE=$offlineValue" `
-    -v "${Root}:/work" `
-    -v "${cacheRoot}/pip:/root/.cache/pip" `
-    -v "${cacheRoot}/flatpak:/var/lib/flatpak" `
-    -v "${cacheRoot}:/cache" `
-    -w /work $LinuxImage bash -lc $linuxCommand
+$linuxScriptDirectory = Join-Path $Root ".tmp"
+New-Item -ItemType Directory -Force $linuxScriptDirectory | Out-Null
+$linuxScriptName = "release-build-$Version-$PID.sh"
+$linuxScriptPath = Join-Path $linuxScriptDirectory $linuxScriptName
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+[System.IO.File]::WriteAllText($linuxScriptPath, $linuxCommand, $utf8NoBom)
 
-pyinstaller -y --clean build/windows/hpc-client-gui.spec
-pyinstaller -y --clean build/windows/hpc-client-cli.spec
-powershell -NoProfile -File scripts/package_release.ps1 -Version $Version
+$linuxDockerArguments = @(
+    "run",
+    "--rm",
+    "--privileged",
+    "-e", "RELEASE_VERSION=$Version",
+    "-e", "RELEASE_OFFLINE=$offlineValue",
+    "-v", ($Root + ":/work"),
+    "-v", ($cacheRoot + "/pip:/root/.cache/pip"),
+    "-v", ($cacheRoot + ":/cache"),
+    "-w", "/work",
+    $LinuxImage,
+    "bash", "/work/.tmp/$linuxScriptName"
+)
+$linuxPreviousErrorActionPreference = $ErrorActionPreference
+$linuxExitCode = 1
+try {
+    $ErrorActionPreference = "Continue"
+    & docker @linuxDockerArguments 2>&1
+    $linuxExitCode = $LASTEXITCODE
+}
+finally {
+    $ErrorActionPreference = $linuxPreviousErrorActionPreference
+    if (Test-Path -LiteralPath $linuxScriptPath) {
+        [System.IO.File]::Delete($linuxScriptPath)
+    }
+}
+if ($linuxExitCode -ne 0) { throw "Linux release build failed with exit code $linuxExitCode." }
+
+$guiPreviousErrorActionPreference = $ErrorActionPreference
+try {
+    $ErrorActionPreference = "Continue"
+    pyinstaller -y --clean build/windows/hpc-client-gui.spec 2>&1
+    $guiPyInstallerExitCode = $LASTEXITCODE
+}
+finally {
+    $ErrorActionPreference = $guiPreviousErrorActionPreference
+}
+if ($guiPyInstallerExitCode -ne 0) { throw "Windows GUI build failed with exit code $guiPyInstallerExitCode." }
+$cliPreviousErrorActionPreference = $ErrorActionPreference
+try {
+    $ErrorActionPreference = "Continue"
+    pyinstaller -y --clean build/windows/hpc-client-cli.spec 2>&1
+    $cliPyInstallerExitCode = $LASTEXITCODE
+}
+finally {
+    $ErrorActionPreference = $cliPreviousErrorActionPreference
+}
+if ($cliPyInstallerExitCode -ne 0) { throw "Windows CLI build failed with exit code $cliPyInstallerExitCode." }
+$packagePreviousErrorActionPreference = $ErrorActionPreference
+try {
+    $ErrorActionPreference = "Continue"
+    powershell -NoProfile -File scripts/package_release.ps1 -Version $Version 2>&1
+    $packageExitCode = $LASTEXITCODE
+}
+finally {
+    $ErrorActionPreference = $packagePreviousErrorActionPreference
+}
+if ($packageExitCode -ne 0) { throw "Windows release packaging failed with exit code $packageExitCode." }
 
 Write-Host "Release complete: dist/releases/v$Version"

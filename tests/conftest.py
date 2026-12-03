@@ -48,6 +48,14 @@ else:
                 previous.Destroy()
             except Exception:
                 pass
+        # App startup can itself emit wx errors (for example, a display
+        # connection failure) before wx.App has installed its normal logger.
+        # Route those through pytest's captured stderr instead of opening a
+        # modal dialog that blocks the guest test process.
+        try:
+            wx.Log.SetActiveTarget(wx.LogStderr())
+        except Exception:
+            pass
         _wx_app_init(self, *args, **kwargs)
         wx.Log.SetActiveTarget(wx.LogStderr())
 

@@ -270,8 +270,10 @@ def bind_plugin_menu(wx, frame, session_state, notebook, page_controls, plugins_
     subscribe_language_change(refresh_labels)
     from hpc_gui.core.i18n import unsubscribe_language_change
 
+    frame_id = frame.GetId()
+
     def on_destroy(event):
-        if event.GetEventObject() is frame:
+        if event.GetId() == frame_id:
             unsubscribe_language_change(refresh_labels)
         event.Skip()
 
