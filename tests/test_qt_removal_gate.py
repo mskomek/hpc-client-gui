@@ -175,6 +175,7 @@ def test_evidence_validator_matrix(tmp_path):
     missing = root / "build/audit/missing.json"
     assert read_packaged_evidence(missing, "windows", commit, root)[0] == "MISSING"
     path = root / "build/audit/evidence.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("{", encoding="utf-8")
     assert read_packaged_evidence(path, "windows", commit, root)[0] == "INVALID"
     data = _package_evidence(path, root, commit, schema="wrong/1")
