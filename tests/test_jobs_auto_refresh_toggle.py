@@ -10,19 +10,23 @@ wx = pytest.importorskip("wx")
 
 from hpc_gui.core.i18n import load_language  # noqa: E402
 from hpc_gui.wx_jobs import show_jobs  # noqa: E402
+from support.wx_window_cleanup import cleanup_wx_windows  # noqa: E402
 
 
 @pytest.fixture
 def wx_app():
     load_language("en")
-    app = wx.App.Get() or wx.App(False)
-    yield app
-    for window in list(wx.GetTopLevelWindows()):
-        try:
-            window.Destroy()
-        except Exception:
-            pass
-    app.ProcessPendingEvents()
+    app = wx.App.Get()
+    owns_app = app is None
+    if owns_app:
+        app = wx.App(False)
+    existing_ids = {window.GetId() for window in wx.GetTopLevelWindows()}
+    try:
+        yield app
+    finally:
+        cleanup_wx_windows(wx, app, existing_ids)
+        if owns_app:
+            app.Destroy()
 
 
 def _pump(app, seconds: float) -> None:
