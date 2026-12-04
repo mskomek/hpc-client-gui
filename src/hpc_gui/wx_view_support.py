@@ -23,14 +23,24 @@ def set_column_label(listing, index, label):
 
 
 def list_item_index_at_client_point(listing, point):
-    """Resolve the row reported by HitTest before consulting row geometry."""
+    """Resolve a client point against nearby native rows and fall back safely."""
     count = listing.GetItemCount()
+    hit_index = -1
     try:
-        index, _flags = listing.HitTest(point)
-        if 0 <= index < count:
-            return index
+        hit_index, _flags = listing.HitTest(point)
     except (AttributeError, RuntimeError):
         pass
+
+    if 0 <= hit_index < count:
+        for index in (hit_index, hit_index - 1, hit_index + 1):
+            if not 0 <= index < count:
+                continue
+            try:
+                if listing.GetItemRect(index).Contains(point):
+                    return index
+            except RuntimeError:
+                continue
+        return hit_index
 
     for index in range(count):
         try:
