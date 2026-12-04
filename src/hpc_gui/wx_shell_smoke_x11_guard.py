@@ -125,6 +125,17 @@ def _has_x11_tcp_listener(output, port):
     return False
 
 
+def _unix_socket_has_owner(output, socket_path, pid):
+    expected_path = str(socket_path)
+    for line in output.splitlines():
+        if expected_path not in line.split():
+            continue
+        process_ids = re.findall(r"(?:^|[,(])pid=(\d+)(?=[,\s)]|$)", line)
+        if str(pid) in process_ids:
+            return True
+    return False
+
+
 def _display_is_not_active_logind_session(loginctl, display_number):
     sessions = _command([loginctl, "list-sessions", "--no-legend"])
     if sessions is None or sessions.returncode != 0:
@@ -237,15 +248,7 @@ def verify_isolated_xvfb_display(diagnostic, stage):
     ):
         diagnostic["xvfb_isolation_error"] = "socket_probe_failed"
         return False
-    socket_line = next(
-        (
-            line
-            for line in unix_sockets.stdout.splitlines()
-            if str(socket_path) in line and f"pid={pid}" in line
-        ),
-        None,
-    )
-    if socket_line is None:
+    if not _unix_socket_has_owner(unix_sockets.stdout, socket_path, pid):
         diagnostic["xvfb_isolation_error"] = "xvfb_socket_owner_mismatch"
         return False
     if _has_x11_tcp_listener(tcp_listeners.stdout, 6000 + number):
