@@ -9,22 +9,14 @@ import subprocess
 from pathlib import Path, PurePosixPath
 
 try:
-    from qt_removal_gate_evidence import (
-        MANUAL_CHECKS as MANUAL_CHECKS,
-        PACKAGED_CHECKS as PACKAGED_CHECKS,
-        read_manual_evidence,
-        read_packaged_evidence,
-    )
+    import qt_removal_gate_evidence as _evidence
 except ImportError:  # pragma: no cover - imported as scripts.qt_removal_gate
-    from scripts.qt_removal_gate_evidence import (
-        MANUAL_CHECKS as MANUAL_CHECKS,
-        PACKAGED_CHECKS as PACKAGED_CHECKS,
-        read_manual_evidence,
-        read_packaged_evidence,
-    )
+    from scripts import qt_removal_gate_evidence as _evidence
 
 REQUIRED_WX_EVIDENCE_PLATFORMS = ("windows", "linux", "macos")
 PRODUCTION_DEPENDENCY_FILES = ("pyproject.toml", "requirements.txt", "requirements-release.lock")
+PACKAGED_CHECKS = _evidence.PACKAGED_CHECKS
+MANUAL_CHECKS = _evidence.MANUAL_CHECKS
 QT_PACKAGING_PREFIXES = ("pyside6", "shiboken6", "pyqt5", "pyqt6", "qtcore", "qtgui", "qtwidgets", "qtsvg", "qtweb")
 QT_IMPORT_ROOTS = frozenset({"PySide6", "shiboken6", "PyQt5", "PyQt6"})
 
@@ -43,6 +35,16 @@ class SourceScanError(GateScanError):
 
 class PackagingScanError(GateScanError):
     """A tracked packaging spec could not be scanned."""
+
+
+def read_packaged_evidence(path: Path, platform: str, commit: str | None, root: Path | None = None) -> tuple[str, str | None]:
+    """Public gate facade for packaged evidence validation."""
+    return _evidence.read_packaged_evidence(path, platform, commit, root)
+
+
+def read_manual_evidence(path: Path, platform: str, commit: str | None) -> tuple[str, str | None]:
+    """Public gate facade for exact-commit manual evidence validation."""
+    return _evidence.read_manual_evidence(path, platform, commit)
 
 
 def _full_sha(value: object) -> bool:
