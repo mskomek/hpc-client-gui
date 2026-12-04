@@ -109,6 +109,7 @@ Remove-Item $out,$err -Force -ErrorAction SilentlyContinue
 
 
 @pytest.mark.subprocess
+@pytest.mark.windows
 def test_bounded_command_terminates_and_preserves_normal_behaviour(tmp_path):
     shell = _powershell()
     if not shell:
