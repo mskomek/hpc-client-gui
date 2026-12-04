@@ -26,6 +26,7 @@ from wx_packaged_smoke_support import (
     start_loopback_ssh as _start_loopback_ssh,
 )
 from wx_fresh_user_smoke import run_fresh_user_smoke
+from wx_packaged_smoke_contract import EVIDENCE_CHECKS, REQUIRED_CHECKS
 
 try:
     from package_source_identity import PackageSourceIdentityError, source_fingerprint
@@ -37,33 +38,6 @@ except ImportError:  # pragma: no cover - imported as scripts.wx_packaged_smoke
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 from hpc_gui.wx_runtime_observation import finalize_runtime_observation
-
-# Expected checks per gate spec
-REQUIRED_CHECKS = (
-    "process_started",
-    "wx_runtime_started",
-    "main_frame_created",
-    "settings_opened",
-    "terminal_readback",
-    "pty_input_output",
-    "pty_resize",
-    "remote_file_roundtrip",
-    "job_roundtrip",
-    "reconnect_fresh_identity",
-    "files_surface",
-    "editor_surface",
-    "jobs_surface",
-    "plugin_ansys_surface",
-    "diagnostics_updater_surface",
-    "files_controls",
-    "editor_controls",
-    "jobs_controls",
-    "editor_roundtrip",
-    "transfer_queue_render",
-    "clean_shutdown",
-)
-EVIDENCE_CHECKS = REQUIRED_CHECKS + ("source_identity", "artifact_integrity")
-
 
 def _artifact_command(artifact: Path, platform_name: str) -> list[str]:
     """Build the packaged runtime command for the platform artifact layout."""

@@ -10,18 +10,12 @@ from pathlib import Path, PurePosixPath
 
 try:
     from package_source_identity import PackageSourceIdentityError, source_fingerprint
+    from wx_packaged_smoke_contract import EVIDENCE_CHECKS
 except ImportError:  # pragma: no cover - imported as scripts.qt_removal_gate_evidence
     from scripts.package_source_identity import PackageSourceIdentityError, source_fingerprint
+    from scripts.wx_packaged_smoke_contract import EVIDENCE_CHECKS
 
-PACKAGED_CHECKS = (
-    "process_started", "wx_runtime_started", "main_frame_created",
-    "terminal_readback", "pty_input_output", "pty_resize",
-    "remote_file_roundtrip", "job_roundtrip", "files_surface",
-    "editor_surface", "jobs_surface", "plugin_ansys_surface",
-    "diagnostics_updater_surface", "files_controls", "editor_controls",
-    "jobs_controls", "editor_roundtrip", "transfer_queue_render",
-    "clean_shutdown", "source_identity", "artifact_integrity",
-)
+PACKAGED_CHECKS = EVIDENCE_CHECKS
 MANUAL_CHECKS = ("launch", "connection", "terminal", "files", "jobs", "plugins", "shutdown")
 _FULL_SHA = re.compile(r"[0-9a-fA-F]{40}")
 _ARTIFACT_SHA = re.compile(r"[0-9a-fA-F]{64}")

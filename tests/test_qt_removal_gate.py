@@ -210,6 +210,21 @@ def test_evidence_validator_matrix(tmp_path):
     assert read_packaged_evidence(path, "windows", commit, root)[0] == "PASS"
 
 
+@pytest.mark.parametrize("missing_check", ["settings_opened", "reconnect_fresh_identity"])
+def test_packaged_evidence_requires_every_smoke_check(tmp_path, missing_check):
+    root = git_fixture(tmp_path / "repo", {"src/app.py": "print('app')\n"})
+    path = root / "build/audit/evidence.json"
+    commit = _head(root)
+    data = _package_evidence(path, root, commit)
+    data["checks"].pop(missing_check)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    status, reason = read_packaged_evidence(path, "windows", commit, root)
+
+    assert status == "INVALID"
+    assert missing_check in reason
+
+
 def test_packaged_evidence_survives_docs_only_commit_but_not_source_change(tmp_path):
     root = git_fixture(tmp_path / "repo", {
         "src/app.py": "print('app')\n",
