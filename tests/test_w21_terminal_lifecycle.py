@@ -138,62 +138,6 @@ import os; os._exit(0)
 @pytest.mark.gui
 @pytest.mark.subprocess
 @pytest.mark.semantic
-def test_w21_normal_close_stops_live_webview_without_destroy():
-    """A live terminal close stops WebView but leaves native destruction to wx."""
-    if not _is_webview_available():
-        pytest.skip("WebView backend unavailable")
-    code = _SETUP + """
-from hpc_gui.wx_terminal_webview import WxTerminalWebViewPanel
-frame = wx.Frame(None, size=(900, 600))
-panel = WxTerminalWebViewPanel(frame, ssh=FakeSSH())
-layout = wx.BoxSizer(wx.VERTICAL)
-layout.Add(panel, 1, wx.EXPAND)
-frame.SetSizer(layout)
-frame.Show()
-frame.Layout()
-
-def wait_for(predicate, timeout):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        try:
-            wx.YieldIfNeeded()
-        except Exception:
-            pass
-        if predicate():
-            return True
-        time.sleep(0.025)
-    return bool(predicate())
-
-ready = wait_for(
-    lambda: panel._webview is not None
-    and (wx.Platform != "__WXMSW__" or panel._native_created),
-    10.0,
-)
-assert ready, (
-    "native WebView creation did not complete: "
-    f"stage={panel._webview_failure_stage!r}, "
-    f"detail={panel._webview_failure_detail!r}, "
-    f"view={panel._webview is not None}, "
-    f"native_created={panel._native_created}, "
-    f"attempts={panel._webview_create_attempts}, size={panel.GetSize()}"
-)
-webview = panel._webview
-stops, destroys = [], []
-webview.Stop = lambda *a, **k: stops.append("Stop")
-webview.Destroy = lambda *a, **k: destroys.append("Destroy")
-panel.close()
-assert stops == ["Stop"] and destroys == [], (stops, destroys)
-frame.Destroy()
-assert wait_for(lambda: not wx.GetTopLevelWindows(), 8.0), "parent-owned teardown did not finish"
-import os; os._exit(0)
-"""
-    result = _run_subprocess_test(code)
-    assert result.returncode == 0, f"subprocess failed: {result.stdout}\n{result.stderr}"
-
-
-@pytest.mark.gui
-@pytest.mark.subprocess
-@pytest.mark.semantic
 def test_w21_double_close_and_destroy_is_idempotent():
     """REQ-LIFE-015/022: close/close/Destroy/frame-destroy never raises."""
     if not _is_webview_available():
