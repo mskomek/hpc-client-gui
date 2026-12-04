@@ -180,7 +180,9 @@ def test_evidence_validator_matrix(tmp_path):
     assert read_packaged_evidence(path, "windows", commit, root)[0] == "INVALID"
     data = _package_evidence(path, root, commit, schema="wrong/1")
     assert read_packaged_evidence(path, "windows", commit, root)[0] == "INVALID"
-    data = _package_evidence(path, root, commit, commit="short")
+    data = _package_evidence(path, root, commit)
+    data["commit"] = "short"
+    path.write_text(json.dumps(data), encoding="utf-8")
     assert read_packaged_evidence(path, "windows", commit, root)[0] == "STALE"
     data = _package_evidence(path, root, commit, platform="linux")
     assert read_packaged_evidence(path, "windows", commit, root)[0] == "FAIL"
