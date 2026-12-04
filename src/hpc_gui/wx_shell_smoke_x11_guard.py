@@ -238,8 +238,8 @@ def verify_isolated_xvfb_display(diagnostic, stage):
     if not ss or not loginctl:
         diagnostic["xvfb_isolation_error"] = "isolation_probe_unavailable"
         return False
-    unix_sockets = _command([ss, "-xlnp"])
-    tcp_listeners = _command([ss, "-ltnp"])
+    unix_sockets = _command([ss, "-x", "-l", "-n", "-p"])
+    tcp_listeners = _command([ss, "-l", "-t", "-n", "-p"])
     if (
         unix_sockets is None
         or unix_sockets.returncode != 0

@@ -226,7 +226,7 @@ def _install_xvfb_proof(monkeypatch, tmp_path, *, failure=None):
     monkeypatch.setattr(guard.shutil, "which", fake_which)
 
     def fake_run(arguments, **_kwargs):
-        if arguments[0] == "/usr/bin/ss" and arguments[1] == "-xlnp":
+        if arguments[0] == "/usr/bin/ss" and arguments[1:] == ["-x", "-l", "-n", "-p"]:
             pid = {
                 "socket_pid": 124,
                 "socket_pid_prefix": 1234,
@@ -239,7 +239,7 @@ def _install_xvfb_proof(monkeypatch, tmp_path, *, failure=None):
                 f'users:(("Xvfb",pid={pid},fd=3))'
             )
             return SimpleNamespace(returncode=0, stdout=output, stderr="")
-        if arguments[0] == "/usr/bin/ss" and arguments[1] == "-ltnp":
+        if arguments[0] == "/usr/bin/ss" and arguments[1:] == ["-l", "-t", "-n", "-p"]:
             output = "State Recv-Q Send-Q Local Address:Port Peer Address:Port Process" + chr(10)
             if failure == "tcp_listener":
                 output += (
@@ -294,7 +294,9 @@ def test_isolated_xvfb_requires_every_security_proof(
     assert diagnostic["desktop_lock_state"] == "unknown"
 
 
-def test_isolated_xvfb_passes_only_with_private_non_tcp_display(tmp_path, monkeypatch):
+def test_isolated_xvfb_requests_numeric_ports_and_requires_private_display(
+    tmp_path, monkeypatch
+):
     guard = _install_xvfb_proof(monkeypatch, tmp_path)
     diagnostic = {}
 
