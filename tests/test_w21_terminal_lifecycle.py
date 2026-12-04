@@ -164,11 +164,19 @@ def wait_for(predicate, timeout):
         time.sleep(0.025)
     return bool(predicate())
 
-assert wait_for(
+ready = wait_for(
     lambda: panel._webview is not None
     and (wx.Platform != "__WXMSW__" or panel._native_created),
     10.0,
-), "native WebView creation did not complete"
+)
+assert ready, (
+    "native WebView creation did not complete: "
+    f"stage={panel._webview_failure_stage!r}, "
+    f"detail={panel._webview_failure_detail!r}, "
+    f"view={panel._webview is not None}, "
+    f"native_created={panel._native_created}, "
+    f"attempts={panel._webview_create_attempts}, size={panel.GetSize()}"
+)
 webview = panel._webview
 stops, destroys = [], []
 webview.Stop = lambda *a, **k: stops.append("Stop")

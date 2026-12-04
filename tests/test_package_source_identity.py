@@ -21,7 +21,7 @@ def _committed_package(root: Path) -> None:
     _git(root, "config", "user.name", "Package Identity Test")
     _git(root, "config", "user.email", "package-identity@example.invalid")
     (root / ".gitignore").write_text(
-        "/build/lib/\n/build/bdist.*/\n/build/temp.*/\n*.egg-info/\n",
+        "/build/lib/\n/build/bdist.*/\n/build/temp.*/\n*.egg-info/\n/src/hpc_gui/ignored_source.py\n",
         encoding="utf-8",
     )
     (root / "pyproject.toml").write_text("[build-system]\n", encoding="utf-8")
@@ -58,6 +58,15 @@ def test_untracked_source_still_invalidates_source_fingerprint(tmp_path: Path) -
     _committed_package(tmp_path)
     new_source = tmp_path / "src" / "hpc_gui" / "new_service.py"
     new_source.write_text("def service(): pass\n", encoding="utf-8")
+
+    with pytest.raises(PackageSourceIdentityError, match="uncommitted package inputs"):
+        source_fingerprint(tmp_path)
+
+
+def test_ignored_package_source_still_invalidates_source_fingerprint(tmp_path: Path) -> None:
+    _committed_package(tmp_path)
+    ignored_source = tmp_path / "src" / "hpc_gui" / "ignored_source.py"
+    ignored_source.write_text("def service(): pass\n", encoding="utf-8")
 
     with pytest.raises(PackageSourceIdentityError, match="uncommitted package inputs"):
         source_fingerprint(tmp_path)

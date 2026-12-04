@@ -82,10 +82,11 @@ def source_fingerprint(root: Path, revision: str = "HEAD") -> str:
         raise PackageSourceIdentityError("no committed package inputs found")
 
     changed = _git(repo, "diff", "--name-only", "--no-renames", "-z", "HEAD", "--")
-    untracked = _git(repo, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
+    untracked = _git(repo, "ls-files", "--others", "--exclude-standard", "-z")
+    ignored = _git(repo, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
     drift = {
         raw.decode("utf-8", errors="strict").replace("\\", "/")
-        for output in (changed, untracked)
+        for output in (changed, untracked, ignored)
         for raw in output.split(b"\0")
         if raw and is_package_input(raw.decode("utf-8", errors="strict"))
     }
