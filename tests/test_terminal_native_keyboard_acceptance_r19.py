@@ -46,6 +46,7 @@ def test_windows_native_keyboard_reaches_loopback_ssh_pty(record_property):
         None,
     )
     assert evidence_line is not None, result.stdout
+    assert evidence_line.isascii(), "child evidence must be safe for locale-dependent Windows pipes"
     evidence = json.loads(evidence_line.partition("=")[2])
     record_property("native_keyboard_evidence", json.dumps(evidence, ensure_ascii=False))
     diagnostic = evidence["diagnostic"]
@@ -286,7 +287,8 @@ def _run_native_child() -> int:
                 "ctrl_z": b"\x1a" in received_bytes,
             }
 
-    print("R19_NATIVE_PTY_RESULT=" + json.dumps(result, ensure_ascii=False), flush=True)
+    # The parent captures this through a locale-dependent Windows text pipe.
+    print("R19_NATIVE_PTY_RESULT=" + json.dumps(result, ensure_ascii=True), flush=True)
     if result["status"] != "PASS" or not marker_seen.is_set():
         return 1
     print("R19_NATIVE_PTY_KEYBOARD_PASS", flush=True)
