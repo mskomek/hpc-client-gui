@@ -1,7 +1,6 @@
 """Packaged wx runtime smoke orchestration."""
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 
@@ -16,6 +15,7 @@ from hpc_gui.wx_shell_smoke_contract import (
 )
 from hpc_gui.wx_shell_smoke_finalize import finish_packaged_smoke as _finish_packaged_smoke
 from hpc_gui.wx_shell_smoke_readiness import observe_terminal_readiness
+from hpc_gui.wx_shell_smoke_input_focus import wx_focus_diagnostic
 
 
 def _send_linux_smoke_text(keyboard, wx_module, text):
@@ -241,43 +241,10 @@ def _run_packaged_smoke(app, frame, session_state, output_path, lifecycle=None):
                 return
             notebook.SetSelection(terminal_index)
             frame.Raise()
-            try:
-                import ctypes
-
-                state["foreground_request_accepted"] = bool(
-                    ctypes.windll.user32.SetForegroundWindow(frame.GetHandle())
-                )
-            except (AttributeError, OSError):
-                state["foreground_request_accepted"] = False
             panel.hpc_clear()
             panel.hpc_focus()
             wx.Yield()
-            try:
-                focus = wx.Window.FindFocus()
-                frame_handle = int(frame.GetHandle())
-                foreground_handle = int(ctypes.windll.user32.GetForegroundWindow())
-                focus_parent = focus
-                while focus_parent is not None and focus_parent is not panel:
-                    focus_parent = focus_parent.GetParent()
-                state["input_diagnostic"] = {
-                    "foreground_request_accepted": state["foreground_request_accepted"],
-                    "foreground_matches_frame": foreground_handle == frame_handle,
-                    "wx_focus_type": type(focus).__name__ if focus else None,
-                    "wx_focus_within_terminal_panel": focus_parent is panel,
-                }
-                dom_focus = panel._run_js_readback(
-                    "JSON.stringify((function(){var e=document.activeElement;return "
-                    "{tag:e&&e.tagName||null,className:e&&typeof e.className==='string'?e.className:'',"
-                    "insideTerminal:!!(e&&e.closest&&e.closest('.xterm'))};})())"
-                )
-                state["input_diagnostic"]["webview_dom_focus"] = (
-                    json.loads(dom_focus) if dom_focus else None
-                )
-            except Exception as exc:
-                state["input_diagnostic"] = {
-                    "foreground_request_accepted": state["foreground_request_accepted"],
-                    "capture_error": f"{type(exc).__name__}: {exc}",
-                }
+            state["input_diagnostic"] = wx_focus_diagnostic(panel, wx)
             try:
                 diagnostic = state.setdefault("input_diagnostic", {})
                 if os.name == "nt":

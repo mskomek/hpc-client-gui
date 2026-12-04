@@ -53,7 +53,7 @@ jobs:
       - name: Install wx/WebKit and packaging runtime
         run: |
           sudo apt-get update
-          sudo apt-get install --yes build-essential libgtk-3-dev libwebkit2gtk-4.1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libwebkit2gtk-4.1-0 libegl1 libgl1 libxkbcommon0 libxcb-xinerama0 xvfb xauth dbus-x11
+          sudo apt-get install --yes build-essential libgtk-3-dev libwebkit2gtk-4.1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libwebkit2gtk-4.1-0 libegl1 libgl1 libxkbcommon0 libxcb-xinerama0 xvfb xauth dbus-x11 iproute2 xdotool
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
@@ -81,7 +81,10 @@ jobs:
       - name: Packaged CLI smoke
         run: |
           python scripts/linux_release_smoke.py --binary dist/hpc-client-gui/hpc-client-gui
-      - name: Packaged wx GUI/runtime smoke (Xvfb + D-Bus)
+      - name: Packaged wx GUI/runtime smoke (verified Xvfb + D-Bus)
+        env:
+          GDK_BACKEND: x11
+          HPC_GUI_TEST_XVFB_ISOLATED: "1"
         run: |
           dbus-run-session -- xvfb-run -a -s '-screen 0 1280x900x24' python scripts/wx_packaged_smoke.py --artifact dist/hpc-client-gui/hpc-client-gui --platform linux --output dist/releases/v${{ github.event.inputs.version }}/linux-wx-packaged-smoke.json --timeout 45
       - name: Upload Linux artifacts

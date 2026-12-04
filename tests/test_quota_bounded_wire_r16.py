@@ -20,7 +20,8 @@ from support.mock_ssh_server import (
 @pytest.mark.integration
 @pytest.mark.parametrize("scenario", ["ok", "stdout-limit", "stderr-limit", "timeout",
                                       "failed", "malformed", "no-consent", "cancel",
-                                      "delayed-channel-open", "delayed-channel-open-timeout"])
+                                      "delayed-channel-open", "delayed-channel-open-timeout",
+                                      "default-delayed-channel-open-timeout"])
 def test_bounded_production_quota(tmp_path, monkeypatch, scenario):
     monkeypatch.setenv("HPC_GUI_CONFIG_ROOT", str(tmp_path / "config"))
     monkeypatch.setenv("PYTHON_KEYRING_BACKEND", "keyring.backends.null.Keyring")
@@ -50,14 +51,20 @@ def test_bounded_production_quota(tmp_path, monkeypatch, scenario):
     remote = tmp_path / "remote"
     remote.mkdir()
     (remote / "quota-proof.txt").write_text("alive", encoding="utf-8")
-    delayed_open = scenario in {"delayed-channel-open", "delayed-channel-open-timeout"}
+    delayed_open = scenario in {
+        "delayed-channel-open",
+        "delayed-channel-open-timeout",
+        "default-delayed-channel-open-timeout",
+    }
     delayed_channels = []
     delayed_open_finished = Event()
     if delayed_open:
-        if scenario == "delayed-channel-open-timeout":
-            from hpc_gui.ssh import bounded_command
+        from hpc_gui.ssh import bounded_command
 
+        if scenario == "delayed-channel-open-timeout":
             monkeypatch.setattr(bounded_command, "MAX_CHANNEL_OPEN_SECONDS", 0.05)
+        elif scenario == "default-delayed-channel-open-timeout":
+            assert bounded_command.MAX_CHANNEL_OPEN_SECONDS == 2.0
         original_check_channel_request = _ServerInterface.check_channel_request
         session_requests = 0
 
@@ -67,7 +74,8 @@ def test_bounded_production_quota(tmp_path, monkeypatch, scenario):
                 session_requests += 1
                 if session_requests == 3:
                     delayed_channels.append(chanid)
-                    sleep(0.3)
+                    delay = 2.3 if scenario == "default-delayed-channel-open-timeout" else 0.3
+                    sleep(delay)
             try:
                 return original_check_channel_request(server_interface, kind, chanid)
             finally:
@@ -106,7 +114,10 @@ def test_bounded_production_quota(tmp_path, monkeypatch, scenario):
                 return
             result = future.result(timeout=6)
             elapsed = monotonic() - start
-            if scenario == "delayed-channel-open-timeout":
+            if scenario in {
+                "delayed-channel-open-timeout",
+                "default-delayed-channel-open-timeout",
+            }:
                 assert calls == []
             else:
                 assert calls == ["showquota --json"]
@@ -116,6 +127,11 @@ def test_bounded_production_quota(tmp_path, monkeypatch, scenario):
                 assert result.state == "error" and result.error == "timeout"
                 assert len(delayed_channels) == 1
                 assert elapsed < 0.5
+                assert delayed_open_finished.wait(timeout=1)
+            elif scenario == "default-delayed-channel-open-timeout":
+                assert result.state == "error" and result.error == "timeout"
+                assert len(delayed_channels) == 1
+                assert 1.5 <= elapsed < 2.8
                 assert delayed_open_finished.wait(timeout=1)
             elif delayed_open:
                 assert result.state == "ok" and result.used_bytes == 987654321

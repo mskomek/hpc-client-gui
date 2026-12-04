@@ -47,3 +47,21 @@ still produced no terminal output. Together these attempts leave the native
 keyboard → xterm → PTY boundary unresolved; neither run is a clean-HEAD release
 artifact. Earlier packaged PASS evidence belongs to a different artifact and is
 historical only. `GUI-TERM-001` remains **PARTIAL**.
+
+
+## Isolated Linux CI display
+
+The Linux release workflow requests HPC_GUI_TEST_XVFB_ISOLATED=1 only for the
+packaged wx smoke. The request does not bypass the desktop-input guard. Before
+each keyboard input phase, the smoke verifies GDK_BACKEND=x11, a local numeric
+DISPLAY, a same-user Xvfb process bound to that display, Xvfb's -auth path,
+a nonempty mode-0600 Xauthority file owned by the current user, the matching
+same-user X11 socket and Xvfb PID, -nolisten tcp, no TCP listener on that
+display's X11 port, and that the display does not match any active logind
+session. If any proof is unavailable or inconsistent, input stops and the
+smoke reports an unknown lock state.
+
+A report with desktop_lock_state=isolated_test_display proves only that the
+keyboard input remained inside the verified virtual display. It does not prove
+that a real desktop is unlocked and does not replace manual X11, clipboard,
+keyboard, or user-acceptance checks.
