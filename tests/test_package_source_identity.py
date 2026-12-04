@@ -1,0 +1,63 @@
+from __future__
+
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from scripts.package_source_identity import (
+    PackageSourceIdentityError,
+    is_package_input,
+    source_fingerprint,
+)
+
+
+def _git(root: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+
+
+def _committed_package(root: Path) -> None:
+    _git(root, "init", "--quiet", "--initial-branch=main")
+    _git(root, "config", "user.name", "Package Identity Test")
+    _git(root, "config", "user.email", "package-identity@example.invalid")
+    (root / ".gitignore").write_text(
+        "/build/lib/\n/build/bdist.*/\n/build/temp.*/\n*.egg-info/\n",
+        encoding="utf-8",
+    )
+    (root / "pyproject.toml").write_text("[build-system]\n", encoding="utf-8")
+    (root / "build").mkdir()
+    (root / "build" / "wx_packaging.spec").write_text("package spec\n", encoding="utf-8")
+    source = root / "src" / "hpc_gui"
+    source.mkdir(parents=True)
+    (source / "__init__.py").write_text("VERSION = 1\n", encoding="utf-8")
+    _git(root, "add", ".")
+    _git(root, "commit", "--quiet", "-m", "candidate source")
+
+
+def test_wheel_build_outputs_do_not_change_source_fingerprint(tmp_path: Path) -> None:
+    _committed_package(tmp_path)
+    before = source_fingerprint(tmp_path)
+    generated = (
+        "build/lib/hpc_gui/generated.py",
+        "build/bdist.linux-x86_64/wheel/hpc_gui/generated.py",
+        "build/temp.linux-x86_64/hpc_gui/generated.c",
+        "src/hpc_client_gui.egg-info/SOURCES.txt",
+        "hpc_client_gui.egg-info/PKG-INFO",
+    )
+    for relative in generated:
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("generated\n", encoding="utf-8")
+
+    assert is_package_input("build/wx_packaging.spec") is True
+    assert all(is_package_input(path) is False for path in generated)
+    assert source_fingerprint(tmp_path) == before
+
+
+def test_untracked_source_still_invalidates_source_fingerprint(tmp_path: Path) -> None:
+    _committed_package(tmp_path)
+    new_source = tmp_path / "src" / "hpc_gui" / "new_service.py"
+    new_source.write_text("def service(): pass\n", encoding="utf-8")
+
+    with pytest.raises(PackageSourceIdentityError, match="uncommitted package inputs"):
+        source_fingerprint(tmp_path)

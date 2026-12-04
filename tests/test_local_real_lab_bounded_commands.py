@@ -80,17 +80,17 @@ $py  = $env:LOCAL_REAL_TEST_PYTHON
 
 # 1. A child that would run ~29s is terminated at a 3s bound.
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$r1 = Invoke-LabBoundedCommand -FilePath 'ping.exe' -ArgumentList @('-n','30','127.0.0.1') -StdoutPath $out -StderrPath $err -TimeoutSeconds 3
+$r1 = Invoke-LabBoundedCommand -FilePath $py -ArgumentList @('-c','import time; time.sleep(29)') -StdoutPath $out -StderrPath $err -TimeoutSeconds 3
 $sw.Stop()
 
 # 2. A fast child still succeeds with its real output.
-$r2 = Invoke-LabBoundedCommand -FilePath 'cmd.exe' -ArgumentList @('/c','echo LOCAL_REAL_BOUND_OK') -StdoutPath $out -StderrPath $err -TimeoutSeconds 60
+$r2 = Invoke-LabBoundedCommand -FilePath $py -ArgumentList @('-c','print("LOCAL_REAL_BOUND_OK")') -StdoutPath $out -StderrPath $err -TimeoutSeconds 60
 
 # 3. Argument vector round-trips through the Windows quoting rules.
 $r3 = Invoke-LabBoundedCommand -FilePath $py -ArgumentList @('-c','import json,sys;print(json.dumps(sys.argv[1:]))','plain','a b c d','has"quote','') -StdoutPath $out -StderrPath $err -TimeoutSeconds 60
 
 # 4. A zero/negative bound is coerced to the default, never treated as "unbounded".
-$r4 = Invoke-LabBoundedCommand -FilePath 'ping.exe' -ArgumentList @('-n','6','127.0.0.1') -StdoutPath $out -StderrPath $err -TimeoutSeconds 0
+$r4 = Invoke-LabBoundedCommand -FilePath $py -ArgumentList @('-c','print("ZERO_BOUND_OK")') -StdoutPath $out -StderrPath $err -TimeoutSeconds 0
 Remove-Item $out,$err -Force -ErrorAction SilentlyContinue
 
 [pscustomobject]@{
@@ -109,7 +109,6 @@ Remove-Item $out,$err -Force -ErrorAction SilentlyContinue
 
 
 @pytest.mark.subprocess
-@pytest.mark.windows
 def test_bounded_command_terminates_and_preserves_normal_behaviour(tmp_path):
     shell = _powershell()
     if not shell:
@@ -134,6 +133,8 @@ def test_bounded_command_terminates_and_preserves_normal_behaviour(tmp_path):
             **os.environ,
             "LOCAL_REAL_TEST_PYTHON": sys.executable,
             "LOCAL_REAL_TEST_LAB_DIR": str(ROOT / "lab"),
+            "LOCALAPPDATA": str(tmp_path / "local-appdata"),
+            "XDG_DATA_HOME": str(tmp_path / "xdg-data"),
         },
     )
     assert completed.returncode == 0, (
