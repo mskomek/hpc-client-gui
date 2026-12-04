@@ -127,23 +127,52 @@ assert panel._webview is None and panel._is_parity is False
 # Idempotent: second close is a no-op (no additional native calls).
 panel.close()
 assert stops == [] and destroys == []
+frame.Destroy()
+assert wait_for(lambda: frame not in wx.GetTopLevelWindows(), 8.0), "parent-owned teardown did not finish"
+import os; os._exit(0)
+"""
+    result = _run_subprocess_test(code)
+    assert result.returncode == 0, f"subprocess failed: {result.stdout}\n{result.stderr}"
 
-# Normal close follows the same parent-owned native teardown contract.
-panel2 = WxTerminalWebViewPanel(frame, ssh=FakeSSH())
-layout.Add(panel2, 1, wx.EXPAND)
-frame.Layout()
+
+@pytest.mark.gui
+@pytest.mark.subprocess
+@pytest.mark.semantic
+def test_w21_normal_close_stops_live_webview_without_destroy():
+    """A live terminal close stops WebView but leaves native destruction to wx."""
+    if not _is_webview_available():
+        pytest.skip("WebView backend unavailable")
+    code = _SETUP + """
+from hpc_gui.wx_terminal_webview import WxTerminalWebViewPanel
+frame = wx.Frame(None, size=(900, 600))
+panel = WxTerminalWebViewPanel(frame, ssh=FakeSSH())
+frame.Show()
+
+def wait_for(predicate, timeout):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            wx.YieldIfNeeded()
+        except Exception:
+            pass
+        if predicate():
+            return True
+        time.sleep(0.025)
+    return bool(predicate())
+
 assert wait_for(
-    lambda: panel2._webview is not None
-    and (wx.Platform != "__WXMSW__" or panel2._native_created),
+    lambda: panel._webview is not None
+    and (wx.Platform != "__WXMSW__" or panel._native_created),
     10.0,
 ), "native WebView creation did not complete"
-webview2 = panel2._webview
-stops2, destroys2 = [], []
-webview2.Stop = lambda *a, **k: stops2.append("Stop")
-webview2.Destroy = lambda *a, **k: destroys2.append("Destroy")
-panel2.close()
-assert stops2 == ["Stop"] and destroys2 == [], (stops2, destroys2)
+webview = panel._webview
+stops, destroys = [], []
+webview.Stop = lambda *a, **k: stops.append("Stop")
+webview.Destroy = lambda *a, **k: destroys.append("Destroy")
+panel.close()
+assert stops == ["Stop"] and destroys == [], (stops, destroys)
 frame.Destroy()
+assert wait_for(lambda: frame not in wx.GetTopLevelWindows(), 8.0), "parent-owned teardown did not finish"
 import os; os._exit(0)
 """
     result = _run_subprocess_test(code)

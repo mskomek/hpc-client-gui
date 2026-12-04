@@ -38,6 +38,11 @@ def is_package_input(path: str) -> bool:
     if not normalized or normalized.startswith(_EXCLUDED_TREES):
         return False
     parts = PurePosixPath(normalized).parts
+    if any(part.endswith(".egg-info") for part in parts):
+        return False
+    if len(parts) >= 2 and parts[0] == "build":
+        if parts[1] == "lib" or parts[1].startswith(("bdist.", "temp.")):
+            return False
     if any(part in _CACHE_PARTS for part in parts):
         return False
     if PurePosixPath(normalized).suffix.lower() in _DOC_SUFFIXES | {".pyc", ".pyo"}:
