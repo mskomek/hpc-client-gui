@@ -6,33 +6,25 @@ import ast
 import json
 import re
 import subprocess
-from datetime import datetime
 from pathlib import Path, PurePosixPath
+
+try:
+    from qt_removal_gate_evidence import (
+        MANUAL_CHECKS as MANUAL_CHECKS,
+        PACKAGED_CHECKS as PACKAGED_CHECKS,
+        read_manual_evidence,
+        read_packaged_evidence,
+    )
+except ImportError:  # pragma: no cover - imported as scripts.qt_removal_gate
+    from scripts.qt_removal_gate_evidence import (
+        MANUAL_CHECKS as MANUAL_CHECKS,
+        PACKAGED_CHECKS as PACKAGED_CHECKS,
+        read_manual_evidence,
+        read_packaged_evidence,
+    )
 
 REQUIRED_WX_EVIDENCE_PLATFORMS = ("windows", "linux", "macos")
 PRODUCTION_DEPENDENCY_FILES = ("pyproject.toml", "requirements.txt", "requirements-release.lock")
-PACKAGED_CHECKS = (
-    "process_started",
-    "wx_runtime_started",
-    "main_frame_created",
-    "terminal_readback",
-    "pty_input_output",
-    "pty_resize",
-    "remote_file_roundtrip",
-    "job_roundtrip",
-    "files_surface",
-    "editor_surface",
-    "jobs_surface",
-    "plugin_ansys_surface",
-    "diagnostics_updater_surface",
-    "files_controls",
-    "editor_controls",
-    "jobs_controls",
-    "editor_roundtrip",
-    "transfer_queue_render",
-    "clean_shutdown",
-)
-MANUAL_CHECKS = ("launch", "connection", "terminal", "files", "jobs", "plugins", "shutdown")
 QT_PACKAGING_PREFIXES = ("pyside6", "shiboken6", "pyqt5", "pyqt6", "qtcore", "qtgui", "qtwidgets", "qtsvg", "qtweb")
 QT_IMPORT_ROOTS = frozenset({"PySide6", "shiboken6", "PyQt5", "PyQt6"})
 
@@ -250,66 +242,16 @@ def default_gui_runtime(root: Path) -> str | None:
     return None
 
 
-def _common_evidence(data: object, path: Path, platform: str, schema: str, checks: tuple[str, ...], commit: str | None) -> tuple[str, str | None]:
-    if not path.is_file():
-        return "MISSING", "file missing"
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return "INVALID", "invalid JSON"
-    if not isinstance(data, dict) or data.get("schema") != schema:
-        return "INVALID", "unsupported or missing schema"
-    if not _full_sha(data.get("commit")) or data.get("commit") != commit:
-        return "STALE", "evidence commit does not match current HEAD"
-    if data.get("platform") != platform:
-        return "FAIL", "platform does not match evidence path"
-    if data.get("result") != "PASS":
-        return "FAIL", f"result is {data.get('result', 'missing')}"
-    if not isinstance(data.get("artifact"), str) or not data["artifact"].strip():
-        return "INVALID", "artifact missing or empty"
-    if not isinstance(data.get("artifact_sha256"), str) or not re.fullmatch(r"[0-9a-fA-F]{64}", data["artifact_sha256"]):
-        return "INVALID", "artifact SHA-256 missing or invalid"
-    values = data.get("checks") if isinstance(data.get("checks"), dict) else {}
-    missing = [name for name in checks if values.get(name) != "PASS"]
-    if missing:
-        return "INVALID", f"mandatory checks not PASS: {', '.join(missing)}"
-    return "PASS", None
-
-
-def read_packaged_evidence(path: Path, platform: str, commit: str | None) -> tuple[str, str | None]:
-    return _common_evidence(None, path, platform, "wx-packaged-smoke/1", PACKAGED_CHECKS, commit)
-
-
-def read_manual_evidence(path: Path, platform: str, commit: str | None) -> tuple[str, str | None]:
-    status, reason = _common_evidence(None, path, platform, "wx-manual-parity/1", MANUAL_CHECKS, commit)
-    if status != "PASS":
-        return status, reason
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return "INVALID", "invalid JSON"
-    if not isinstance(data.get("tester"), str) or not data["tester"].strip():
-        return "INVALID", "tester missing or empty"
-    if not isinstance(data.get("tested_at"), str) or not data["tested_at"].strip():
-        return "INVALID", "tested_at missing or empty"
-    try:
-        timestamp = data["tested_at"].replace("Z", "+00:00")
-        parsed = datetime.fromisoformat(timestamp)
-    except ValueError:
-        return "INVALID", "tested_at is not ISO-8601"
-    if parsed.tzinfo is None or parsed.utcoffset() is None:
-        return "INVALID", "tested_at must include a timezone"
-    return "PASS", None
-
-
 def _evidence_map(root: Path, commit: str | None, manual: bool) -> tuple[dict[str, str], dict[str, str]]:
     statuses: dict[str, str] = {}
     details: dict[str, str] = {}
     directory = root / "docs" / "v2" / "manual-results" if manual else root / "build" / "audit"
     for platform in REQUIRED_WX_EVIDENCE_PLATFORMS:
         path = directory / (f"{platform}.json" if manual else f"wx-packaged-smoke-{platform}.json")
-        validator = read_manual_evidence if manual else read_packaged_evidence
-        status, reason = validator(path, platform, commit)
+        if manual:
+            status, reason = read_manual_evidence(path, platform, commit)
+        else:
+            status, reason = read_packaged_evidence(path, platform, commit, root)
         statuses[platform] = status
         if reason:
             details[platform] = reason

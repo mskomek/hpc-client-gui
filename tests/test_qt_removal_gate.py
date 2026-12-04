@@ -1,4 +1,5 @@
 import json
+import hashlib
 import subprocess
 
 import pytest
@@ -19,6 +20,7 @@ from scripts.qt_removal_gate import (
     read_manual_evidence,
     read_packaged_evidence,
 )
+from scripts.package_source_identity import source_fingerprint
 
 SHA = "a" * 40
 
@@ -138,40 +140,112 @@ def test_untracked_irrelevant_and_ignored_tmp_do_not_block(tmp_path):
     assert _relevant_dirty_files(root) == []
 
 
+def _package_evidence(path, root, commit, *, schema="wx-packaged-smoke/2", **extra):
+    artifact = root / "dist" / "app.exe"
+    artifact.parent.mkdir(parents=True, exist_ok=True)
+    if not artifact.exists():
+        artifact.write_bytes(b"verified package")
+    data = {
+        "schema": schema,
+        "commit": commit,
+        "generated_at": "2026-01-01T00:00:00Z",
+        "platform": "windows",
+        "architecture": "x86_64",
+        "artifact": "app.exe",
+        "artifact_path": "dist/app.exe",
+        "artifact_sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
+        "source_fingerprint": source_fingerprint(root),
+        "result": "PASS",
+        "checks": {name: "PASS" for name in PACKAGED_CHECKS},
+    }
+    data.update(extra)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return data
+
+
+def _head(root):
+    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
 def test_evidence_validator_matrix(tmp_path):
-    missing = tmp_path / "missing.json"
-    assert read_packaged_evidence(missing, "windows", SHA)[0] == "MISSING"
-    path = tmp_path / "evidence.json"
+    root = git_fixture(tmp_path / "repo", {"src/app.py": "print('app')\n"})
+    commit = _head(root)
+    missing = root / "build/audit/missing.json"
+    assert read_packaged_evidence(missing, "windows", commit, root)[0] == "MISSING"
+    path = root / "build/audit/evidence.json"
     path.write_text("{", encoding="utf-8")
-    assert read_packaged_evidence(path, "windows", SHA)[0] == "INVALID"
-    evidence(path, "wrong/1", "windows", PACKAGED_CHECKS)
-    assert read_packaged_evidence(path, "windows", SHA)[0] == "INVALID"
-    evidence(path, "wx-packaged-smoke/1", "windows", PACKAGED_CHECKS, commit="short")
-    assert read_packaged_evidence(path, "windows", SHA)[0] == "STALE"
-    evidence(path, "wx-packaged-smoke/1", "linux", PACKAGED_CHECKS)
-    assert read_packaged_evidence(path, "windows", SHA)[0] == "FAIL"
-    data = {"schema": "wx-packaged-smoke/1", "commit": SHA, "platform": "windows", "artifact": "app", "artifact_sha256": "b" * 64, "result": "PASS", "checks": {name: "PASS" for name in PACKAGED_CHECKS}}
+    assert read_packaged_evidence(path, "windows", commit, root)[0] == "INVALID"
+    data = _package_evidence(path, root, commit, schema="wrong/1")
+    assert read_packaged_evidence(path, "windows", commit, root)[0] == "INVALID"
+    data = _package_evidence(path, root, commit, commit="short")
+    assert read_packaged_evidence(path, "windows", commit, root)[0] == "STALE"
+    data = _package_evidence(path, root, commit, platform="linux")
+    assert read_packaged_evidence(path, "windows", commit, root)[0] == "FAIL"
+    data["platform"] = "windows"
     for key, value, expected in (("result", "FAIL", "FAIL"), ("result", "UNVERIFIED", "FAIL"), ("artifact", "", "INVALID"), ("artifact_sha256", "1234", "INVALID"), ("artifact_sha256", "z" * 64, "INVALID")):
         candidate = dict(data)
         candidate[key] = value
         path.write_text(json.dumps(candidate), encoding="utf-8")
-        assert read_packaged_evidence(path, "windows", SHA)[0] == expected
+        assert read_packaged_evidence(path, "windows", commit, root)[0] == expected
     for value in ("FAIL", "UNVERIFIED"):
         candidate = dict(data)
         candidate["checks"] = {name: "PASS" for name in PACKAGED_CHECKS}
         candidate["checks"]["process_started"] = value
         path.write_text(json.dumps(candidate), encoding="utf-8")
-        assert read_packaged_evidence(path, "windows", SHA)[0] == "INVALID"
+        assert read_packaged_evidence(path, "windows", commit, root)[0] == "INVALID"
     candidate = dict(data)
     candidate.pop("commit")
     path.write_text(json.dumps(candidate), encoding="utf-8")
-    assert read_packaged_evidence(path, "windows", SHA)[0] == "STALE"
+    assert read_packaged_evidence(path, "windows", commit, root)[0] == "STALE"
     candidate = dict(data)
     candidate["commit"] = "c" * 40
     path.write_text(json.dumps(candidate), encoding="utf-8")
-    assert read_packaged_evidence(path, "windows", SHA)[0] == "STALE"
-    evidence(path, "wx-packaged-smoke/1", "windows", PACKAGED_CHECKS)
-    assert read_packaged_evidence(path, "windows", SHA)[0] == "PASS"
+    assert read_packaged_evidence(path, "windows", commit, root)[0] == "STALE"
+    _package_evidence(path, root, commit)
+    assert read_packaged_evidence(path, "windows", commit, root)[0] == "PASS"
+
+
+def test_packaged_evidence_survives_docs_only_commit_but_not_source_change(tmp_path):
+    root = git_fixture(tmp_path / "repo", {
+        "src/app.py": "print('app')\n",
+        "docs/v2/V2_PRE_MANUAL_ACCEPTANCE_HANDOFF.md": "pending\n",
+    })
+    path = root / "build/audit/evidence.json"
+    first_commit = _head(root)
+    _package_evidence(path, root, first_commit)
+
+    (root / "docs/v2/V2_PRE_MANUAL_ACCEPTANCE_HANDOFF.md").write_text("completed details\n", encoding="utf-8")
+    subprocess.run(["git", "add", "docs/v2/V2_PRE_MANUAL_ACCEPTANCE_HANDOFF.md"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-m", "update handoff"], cwd=root, check=True, capture_output=True)
+    docs_commit = _head(root)
+    assert docs_commit != first_commit
+    assert read_packaged_evidence(path, "windows", docs_commit, root) == ("PASS", None)
+
+    (root / "src/app.py").write_text("print('changed')\n", encoding="utf-8")
+    subprocess.run(["git", "add", "src/app.py"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-m", "change source"], cwd=root, check=True, capture_output=True)
+    assert read_packaged_evidence(path, "windows", _head(root), root)[0] == "STALE"
+
+
+def test_packaged_evidence_checks_artifact_bytes_and_path(tmp_path):
+    root = git_fixture(tmp_path / "repo", {"src/app.py": "print('app')\n"})
+    path = root / "build/audit/evidence.json"
+    commit = _head(root)
+    data = _package_evidence(path, root, commit)
+    artifact = root / data["artifact_path"]
+    artifact.write_bytes(b"replaced package")
+    assert read_packaged_evidence(path, "windows", commit, root)[0] == "STALE"
+
+    data["artifact_path"] = "../outside.exe"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert read_packaged_evidence(path, "windows", commit, root)[0] == "INVALID"
+
+    data["artifact_path"] = "dist/app.exe"
+    artifact.unlink()
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert read_packaged_evidence(path, "windows", commit, root)[0] == "STALE"
 
 
 def test_manual_evidence_requires_audit_fields(tmp_path):

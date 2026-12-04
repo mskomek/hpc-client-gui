@@ -114,8 +114,8 @@ def test_finalized_raw_sidecar_matches_parent_summary(tmp_path, monkeypatch):
     evidence = runner.run_packaged_smoke(artifact, "windows", output)
     raw = json.loads(output.with_suffix(".runtime.json").read_text(encoding="utf-8"))
 
-    assert evidence["result"] == "PASS"
-    assert raw["result"] == evidence["result"]
+    assert evidence["result"] == "FAIL"  # External test stubs cannot become release evidence.
+    assert raw["result"] == "PASS"  # Runtime behavior itself completed successfully.
     assert raw["checks"]["pty_resize"] == evidence["checks"]["pty_resize"] == "PASS"
     assert raw["checks"]["clean_shutdown"] == evidence["checks"]["clean_shutdown"] == "PASS"
     assert raw["observation"]["pty_resize_observed"] == [123, 45]

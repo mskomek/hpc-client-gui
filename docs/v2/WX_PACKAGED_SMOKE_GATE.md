@@ -6,10 +6,17 @@ Run from the unpacked wheel or packaged application environment:
 python scripts/wx_packaged_smoke.py
 ```
 
-The JSON report must contain `wx-packaged-smoke/1` and `PASS` for process
+The JSON report must contain `wx-packaged-smoke/2` and `PASS` for process
 start, wx runtime, main-frame creation, real terminal readback, packaged
-files/editor/jobs/plugin/ANSYS/diagnostics-updater surface imports, and clean
-shutdown. It also verifies the real packaged files/transfer, editor, and jobs
+files/editor/jobs/plugin/ANSYS/diagnostics-updater surface imports, clean
+shutdown, source identity, and artifact integrity. It records the full build
+commit as provenance, a fingerprint of committed package inputs, the relative
+artifact path, and the artifact SHA-256. The removal gate checks that current
+package inputs still match the fingerprint and that the artifact bytes still
+match the recorded hash. A documentation-only commit can reuse package
+evidence; package-input or artifact changes make it stale. Manual acceptance
+evidence remains tied to the exact commit that was tested. It also verifies
+the real packaged files/transfer, editor, and jobs
 control dictionaries created by the main wx frame, an offline Unicode editor
 round-trip, and transfer-queue rendering. It records Python/platform
 information but never dumps environment or connection data.
