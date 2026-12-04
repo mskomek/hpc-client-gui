@@ -27,6 +27,11 @@ from wx_packaged_smoke_support import (
 )
 from wx_fresh_user_smoke import run_fresh_user_smoke
 
+try:
+    from package_source_identity import PackageSourceIdentityError, source_fingerprint
+except ImportError:  # pragma: no cover - imported as scripts.wx_packaged_smoke
+    from scripts.package_source_identity import PackageSourceIdentityError, source_fingerprint
+
 # The parent validates the child's PTY request against the disposable server
 # and finalizes shutdown only after observing the child process exit.
 if str(ROOT / "src") not in sys.path:
@@ -57,6 +62,7 @@ REQUIRED_CHECKS = (
     "transfer_queue_render",
     "clean_shutdown",
 )
+EVIDENCE_CHECKS = REQUIRED_CHECKS + ("source_identity", "artifact_integrity")
 
 
 def _artifact_command(artifact: Path, platform_name: str) -> list[str]:
@@ -72,9 +78,16 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
     commit = current_commit() or "unknown"
     artifact_name = artifact.name if artifact else "missing"
     artifact_sha = _sha256(artifact) if artifact and artifact.is_file() else "0" * 64
-    checks = {name: "FAIL" for name in REQUIRED_CHECKS}
+    checks = {name: "FAIL" for name in EVIDENCE_CHECKS}
     result = "FAIL"
     details: dict[str, object] = {}
+    try:
+        package_fingerprint = source_fingerprint(ROOT)
+        checks["source_identity"] = "PASS"
+    except PackageSourceIdentityError as exc:
+        package_fingerprint = ""
+        details["source_identity"] = str(exc)
+    artifact_path = ""
     exit_code = None
     loopback_root = None
     loopback_server = None
@@ -89,6 +102,12 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
         # candidate before constructing its command so relative CLI paths do
         # not become invalid after the cwd changes (notably in guest runs).
         artifact = artifact.resolve()
+        try:
+            artifact_path = artifact.relative_to(ROOT.resolve()).as_posix()
+        except ValueError:
+            # The smoke may exercise external test stubs, but only workspace
+            # artifacts can later be validated by the repository gate.
+            artifact_path = ""
         # The artifact owns the runtime probe.  No source import or --help heuristic counts as evidence.
         env = {k: v for k, v in os.environ.items()}
         env.pop("PYTHONPATH", None)
@@ -235,6 +254,27 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
                     # a few milliseconds on Windows; preserve the evidence.
                     pass
 
+    try:
+        final_artifact_sha = _sha256(artifact) if artifact and artifact.is_file() else ""
+    except OSError as exc:
+        final_artifact_sha = ""
+        details["artifact_integrity"] = f"cannot re-read artifact: {exc}"
+    checks["artifact_integrity"] = (
+        "PASS" if artifact_path and artifact_sha != "0" * 64 and artifact_sha == final_artifact_sha else "FAIL"
+    )
+    if checks["artifact_integrity"] != "PASS":
+        details.setdefault("artifact_integrity", "artifact is outside the repository, changed, or unavailable")
+    try:
+        final_fingerprint = source_fingerprint(ROOT)
+    except PackageSourceIdentityError as exc:
+        final_fingerprint = ""
+        details["source_identity"] = str(exc)
+    checks["source_identity"] = "PASS" if package_fingerprint and package_fingerprint == final_fingerprint else "FAIL"
+    if package_fingerprint and final_fingerprint and package_fingerprint != final_fingerprint:
+        details["source_identity"] = "package inputs changed while smoke was running"
+    if not all(value == "PASS" for value in checks.values()):
+        result = "FAIL"
+
     # Build evidence JSON per spec
     try:
         from hpc_gui import __version__ as _app_version
@@ -249,12 +289,14 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
         os_arch=f"{platform.system().lower()}/{platform.machine().lower()}",
     )
     evidence = {
-        "schema": "wx-packaged-smoke/1",
+        "schema": "wx-packaged-smoke/2",
         "identity_header": identity_header,
         "commit": commit,
         "platform": platform_name,
         "artifact": artifact_name,
+        "artifact_path": artifact_path,
         "artifact_sha256": artifact_sha,
+        "source_fingerprint": package_fingerprint,
         "result": result,
         "checks": checks,
         "details": details,

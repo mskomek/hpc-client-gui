@@ -32,11 +32,12 @@ def test_missing_artifact_report_fails_critical_stages(tmp_path):
     )
     assert result.returncode == 1, result.stderr or result.stdout
     report = json.loads(result.stdout)
-    assert report["schema"] == "wx-packaged-smoke/1"
+    assert report["schema"] == "wx-packaged-smoke/2"
     assert report == json.loads(output.read_text(encoding="utf-8"))
     assert report["result"] == "FAIL"
     assert {"process_started", "wx_runtime_started", "main_frame_created", "clean_shutdown"} <= report["checks"].keys()
-    assert set(report["checks"].values()) == {"FAIL"}
+    assert all(value == "FAIL" for name, value in report["checks"].items() if name != "source_identity")
+    assert report["checks"]["source_identity"] == "PASS"
     assert "artifact not found" in report["details"]["artifact"]
     assert "MFA" in report["manual_required"]
 
@@ -215,7 +216,7 @@ def test_cli_stdout_parseable_on_stub_path(tmp_path, monkeypatch):  # REQ-W16-ST
     )
     assert result.returncode == 1, result.stderr
     report = json.loads(result.stdout)
-    assert report["schema"] == "wx-packaged-smoke/1"
+    assert report["schema"] == "wx-packaged-smoke/2"
     assert report == json.loads(output.read_text(encoding="utf-8"))
     assert report["checks"]["settings_opened"] == "FAIL"
 
