@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+import plistlib
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import pytest
@@ -52,6 +54,34 @@ def test_smoke_script_is_darwin_gated():
 
     with mock.patch.object(macos_release_smoke.os.sys, "platform", "win32"):
         assert macos_release_smoke.main(["--app", "."]) == 1
+
+
+@pytest.mark.release
+@pytest.mark.semantic
+def test_macos_bundle_smoke_requires_wx_and_rejects_qt_payload(tmp_path, monkeypatch):
+    import macos_release_smoke
+
+    app = tmp_path / "HPC Client GUI.app"
+    contents = app / "Contents"
+    wx_dir = contents / "Frameworks" / "wx"
+    wx_dir.mkdir(parents=True)
+    (wx_dir / "_core.cpython-314-darwin.so").write_bytes(b"wx core")
+    resources = contents / "Resources"
+    resources.mkdir()
+    (resources / "xterm.js").write_text("// terminal asset\n", encoding="utf-8")
+    with (contents / "Info.plist").open("wb") as stream:
+        plistlib.dump({
+            "CFBundleIdentifier": "io.github.mskomek.HpcClientGui",
+            "CFBundleDisplayName": "HPC Client GUI",
+            "CFBundleShortVersionString": "1.5.9",
+        }, stream)
+    monkeypatch.setattr(macos_release_smoke.shutil, "which", lambda _name: "/usr/bin/plutil")
+    monkeypatch.setattr(macos_release_smoke.subprocess, "run", lambda *_a, **_k: SimpleNamespace(returncode=0))
+
+    macos_release_smoke.validate_app(app, "1.5.9")
+    (contents / "Frameworks" / "libqcocoa.dylib").write_bytes(b"legacy Qt")
+    with pytest.raises(macos_release_smoke.SmokeFailure, match="legacy Qt runtime payload"):
+        macos_release_smoke.validate_app(app, "1.5.9")
 
 
 def _spec_text() -> str:

@@ -139,6 +139,8 @@ class ReleaseTestSuiteTests(unittest.TestCase):
         self.assertEqual(
             run_mock.call_args_list[0].args[0][1:4], ("-m", "build", "--wheel")
         )
+        package_cwd = Path(run_mock.call_args_list[0].kwargs["cwd"])
+        self.assertTrue(package_cwd.name.startswith("release-wheel-"))
         candidate_environment = run_mock.call_args_list[1].kwargs["env"]
         candidate_wheel = Path(candidate_environment["HPC_GUI_W31_PACKAGE_WHEEL"])
         self.assertEqual(candidate_wheel.name, "candidate.whl")

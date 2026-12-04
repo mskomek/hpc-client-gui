@@ -35,10 +35,19 @@ def validate_app(app: Path, version: str | None = None) -> None:
         raise SmokeFailure("bundle display name mismatch")
     if version and str(info.get("CFBundleShortVersionString")) != version:
         raise SmokeFailure("bundle version mismatch")
-    if not list(contents.rglob("libqcocoa*.dylib")):
-        raise SmokeFailure("Qt Cocoa platform plugin missing")
-    if not list(contents.rglob("QtWebEngineProcess")):
-        raise SmokeFailure("QtWebEngineProcess missing")
+    wx_native_core = [
+        path for path in contents.rglob("_core*.so")
+        if any(part.lower() == "wx" for part in path.relative_to(contents).parts[:-1])
+    ]
+    if not wx_native_core:
+        raise SmokeFailure("wxPython native core missing")
+    legacy_qt = next((
+        path for path in contents.rglob("*")
+        if path.name.lower().startswith(("libqcocoa", "libqt"))
+        or path.name in {"QtWebEngineProcess", "QtCore.framework", "QtGui.framework", "QtWidgets.framework"}
+    ), None)
+    if legacy_qt:
+        raise SmokeFailure(f"legacy Qt runtime payload found: {legacy_qt.name}")
     if not list(contents.rglob("xterm.js")):
         raise SmokeFailure("embedded xterm.js missing")
     for path in app.rglob("*"):
@@ -66,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
             raise SmokeFailure(result.stderr[-2000:])
         if args.gui:
             with tempfile.TemporaryDirectory(prefix="hpc-macos-smoke-") as root:
-                env = dict(os.environ, HOME=root, QT_QPA_PLATFORM="offscreen")
+                env = dict(os.environ, HOME=root)
                 proc = subprocess.Popen([str(binary)], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                 try:
                     proc.wait(timeout=10)

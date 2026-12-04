@@ -64,7 +64,7 @@ jobs:
         # be publishable while the revision's required test suite is red.
         env:
           PYTHONPATH: src
-        run: python scripts/ci.py release
+        run: dbus-run-session -- xvfb-run -a -s '-screen 0 1280x900x24' python scripts/ci.py release
       - name: Validate Linux packaging plan
         run: |
           python scripts/release_linux.py --version "${{ github.event.inputs.version }}" --json
