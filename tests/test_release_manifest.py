@@ -72,15 +72,16 @@ class ReleaseManifestTests(unittest.TestCase):
         encoded = json.dumps(manifest, indent=2)
         self.assertNotIn(str(Path(tempfile.gettempdir())), encoded)
 
-    @pytest.mark.parametrize("suffix", (".deb", ".flatpak"))
-    def test_manifest_rejects_retired_linux_packages(self, suffix: str) -> None:
+    def test_manifest_rejects_retired_linux_packages(self) -> None:
         import tempfile
 
-        with tempfile.TemporaryDirectory() as tmp:
-            release_dir = Path(tmp)
-            (release_dir / f"retired{suffix}").write_bytes(b"legacy")
-            with self.assertRaisesRegex(ValueError, "retired Linux release format"):
-                gen.build_manifest(release_dir, "v1.0.0")
+        for suffix in (".deb", ".flatpak"):
+            with self.subTest(suffix=suffix):
+                with tempfile.TemporaryDirectory() as tmp:
+                    release_dir = Path(tmp)
+                    (release_dir / f"retired{suffix}").write_bytes(b"legacy")
+                    with self.assertRaisesRegex(ValueError, "retired Linux release format"):
+                        gen.build_manifest(release_dir, "v1.0.0")
 
 
 if __name__ == "__main__":

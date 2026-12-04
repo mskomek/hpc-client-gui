@@ -221,7 +221,7 @@ def test_wx_remote_background_context_paste_targets_current_directory(wx_app):
     assert ("copy","/work/a.txt","/work/a.txt") in backend.calls
     assert ("copy","/work/a.txt","/work/dest/a.txt") not in backend.calls
 
-def test_wx_remote_context_rename_updates_backend(wx_app, monkeypatch):
+def test_wx_remote_keyboard_context_rename_updates_backend(wx_app, monkeypatch):
     backend=MockRemoteFilesBackend()
     frame=_remote(wx_app, backend, "/work")
     listing=frame._wx_remote_controls["listing"]
@@ -234,8 +234,8 @@ def test_wx_remote_context_rename_updates_backend(wx_app, monkeypatch):
                 listing.ProcessEvent(wx.CommandEvent(wx.wxEVT_MENU, item.GetId()))
                 break
     listing.PopupMenu=choose
-    point = row_context_screen_point(listing, content_row(listing, "a.txt"), wx)
-    event=wx.ContextMenuEvent(wx.wxEVT_CONTEXT_MENU, listing.GetId()); event.SetPosition(point)
+    event=wx.ContextMenuEvent(wx.wxEVT_CONTEXT_MENU, listing.GetId())
+    event.SetPosition(wx.DefaultPosition)
     listing.ProcessEvent(event)
     listing.PopupMenu=orig
     _pump(wx_app, lambda: ("rename","/work/a.txt","/work/renamed.txt") in backend.calls)

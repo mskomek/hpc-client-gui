@@ -8,6 +8,18 @@ class _Wx:
     LIST_STATE_SELECTED = 1
 
 
+class _ColumnEvent:
+    def __init__(self, column):
+        self.column = column
+        self.skipped = False
+
+    def GetColumn(self):
+        return self.column
+
+    def Skip(self):
+        self.skipped = True
+
+
 class _Table:
     def __init__(self):
         self.rows = []
@@ -61,6 +73,34 @@ class _Sizer:
         pass
 
 
+def _job_list_harness(*, selected_job="", hide_finished=False):
+    table = _Table()
+    filter_field = _Control("")
+    empty_label = _Control()
+    cancel_button = _Control()
+    state = {
+        "raw_items": [], "items": [], "filter_query": "", "sort_key": "",
+        "sort_reverse": False, "selected_job": selected_job,
+        "bulk_selected_job_ids": set(), "rendering_jobs": False,
+    }
+    controller = JobListController(JobListBindings(
+        state=state, table=table, page_sizer=_Sizer(), empty_label=empty_label,
+        cancel_button=cancel_button, hide_finished=_Control(hide_finished),
+        filter_field=filter_field,
+        column_keys=("job_id", "name", "state", "partition", "elapsed", "nodes", "cpus", "reason"),
+        wx=_Wx(),
+    ))
+    return controller, state, table, filter_field, empty_label, cancel_button
+
+
+def _selected_job_ids(table):
+    return {
+        table.GetItemText(index, 0)
+        for index in range(table.GetItemCount())
+        if table.GetItemState(index, _Wx.LIST_STATE_SELECTED)
+    }
+
+
 def test_job_list_controller_filters_and_renders_selected_active_job():
     table = _Table()
     state = {
@@ -112,3 +152,70 @@ def test_output_requests_coalesce_force_and_reject_stale_selection():
     assert coordinator.is_current(stale) is False
     assert coordinator.begin(stale, False) == (2, 2)
     assert coordinator.finish(stale) == (False, None)
+
+
+def test_job_list_controller_filters_case_insensitively_and_shows_empty_state():
+    controller, state, table, filter_field, empty_label, cancel_button = _job_list_harness(
+        selected_job="1002", hide_finished=False,
+    )
+    controller.render_items([
+        {"id": "1001", "name": "alpha", "state": "RUNNING"},
+        {"id": "1002", "name": "Beta", "state": "COMPLETED"},
+        {"id": "1003", "name": "beta-logs", "state": "PENDING"},
+    ])
+
+    filter_field.value = "BETA"
+    controller.on_filter_changed()
+
+    assert {row[0] for row in table.rows} == {"1002", "1003"}
+    assert {row[2] for row in table.rows} == {"COMPLETED", "PENDING"}
+    assert _selected_job_ids(table) == {"1002"}
+    assert state["filter_query"] == "BETA"
+
+    filter_field.value = "no-matching-job"
+    controller.on_filter_changed()
+    assert table.rows == []
+    assert empty_label.shown is True
+    assert cancel_button.enabled is False
+
+
+def test_job_list_controller_sorts_and_keeps_selection_after_column_clicks():
+    controller, state, table, _filter, _empty, _cancel = _job_list_harness()
+    controller.render_items([
+        {"id": "2", "name": "zeta", "state": "RUNNING"},
+        {"id": "10", "name": "alpha", "state": "RUNNING"},
+        {"id": "3", "name": "beta", "state": "RUNNING"},
+    ])
+    table.Select(next(index for index, row in enumerate(table.rows) if row[0] == "3"))
+
+    first_click = _ColumnEvent(1)
+    controller.on_column_click(first_click)
+    assert [row[1] for row in table.rows] == ["alpha", "beta", "zeta"]
+    assert state["sort_key"] == "name"
+    assert state["sort_reverse"] is False
+    assert _selected_job_ids(table) == {"3"}
+    assert first_click.skipped is True
+
+    controller.on_column_click(_ColumnEvent(1))
+    assert [row[1] for row in table.rows] == ["zeta", "beta", "alpha"]
+    assert state["sort_reverse"] is True
+    assert _selected_job_ids(table) == {"3"}
+
+
+def test_job_list_controller_refresh_preserves_selected_job_identity():
+    controller, state, table, _filter, _empty, _cancel = _job_list_harness()
+    controller.render_items([
+        {"id": "2", "name": "two", "state": "RUNNING"},
+        {"id": "10", "name": "ten", "state": "RUNNING"},
+    ])
+    table.Select(next(index for index, row in enumerate(table.rows) if row[0] == "10"))
+
+    controller.render_items([
+        {"id": "10", "name": "ten-updated", "state": "COMPLETED"},
+        {"id": "2", "name": "two", "state": "RUNNING"},
+    ])
+
+    assert _selected_job_ids(table) == {"10"}
+    assert "10" in state["bulk_selected_job_ids"]
+    selected_row = next(row for row in table.rows if row[0] == "10")
+    assert selected_row[1:3] == ["ten-updated", "COMPLETED"]
