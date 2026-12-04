@@ -102,3 +102,19 @@ def test_release_workflow_stays_qt_free_and_keeps_legacy_lock_separate():
         "PySide6_Essentials==6.11.2",
         "shiboken6==6.11.2",
     }
+
+
+@pytest.mark.audit
+@pytest.mark.semantic
+def test_windows_release_installs_locked_tools_with_selected_python():
+    workflow = (WORKFLOWS_DIR / "release.yml").read_text(encoding="utf-8")
+    windows_job = re.search(
+        r"  build-windows:\n(?P<job>.*?)(?=\n  build-macos-arm64:)",
+        workflow,
+        re.DOTALL,
+    )
+
+    assert windows_job is not None
+    assert "python -m pip install -r requirements-release.lock" in windows_job["job"]
+    assert "python -m pip install -e . --no-deps" in windows_job["job"]
+    assert "\n          pip install -r requirements-release.lock" not in windows_job["job"]
