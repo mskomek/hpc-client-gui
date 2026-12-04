@@ -351,7 +351,7 @@ def main(argv: list[str] | None = None) -> int:
             printable = " ".join(package_command)
             print(f"[release-test-suite] {printable}", flush=True)
             result = subprocess.run(
-                package_command, cwd=REPO_ROOT, env=_test_environment()
+                package_command, cwd=package_temp.name, env=_test_environment()
             )
             if result.returncode:
                 print(
