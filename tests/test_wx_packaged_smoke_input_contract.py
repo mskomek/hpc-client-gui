@@ -227,9 +227,15 @@ def _install_xvfb_proof(monkeypatch, tmp_path, *, failure=None):
 
     def fake_run(arguments, **_kwargs):
         if arguments[0] == "/usr/bin/ss" and arguments[1] == "-xlnp":
-            pid = 124 if failure == "socket_pid" else 123
+            pid = {
+                "socket_pid": 124,
+                "socket_pid_prefix": 1234,
+            }.get(failure, 123)
+            reported_socket = (
+                f"{socket_path}0" if failure == "socket_path_prefix" else socket_path
+            )
             output = (
-                f"u_str LISTEN 0 4096 {socket_path} * 0 "
+                f"u_str LISTEN 0 4096 {reported_socket} * 0 "
                 f'users:(("Xvfb",pid={pid},fd=3))'
             )
             return SimpleNamespace(returncode=0, stdout=output, stderr="")
@@ -268,6 +274,8 @@ def _install_xvfb_proof(monkeypatch, tmp_path, *, failure=None):
         ("access_control_disabled", "xvfb_access_control_disabled"),
         ("socket_owner", "xvfb_socket_not_private"),
         ("socket_pid", "xvfb_socket_owner_mismatch"),
+        ("socket_path_prefix", "xvfb_socket_owner_mismatch"),
+        ("socket_pid_prefix", "xvfb_socket_owner_mismatch"),
         ("tcp_listener", "xvfb_tcp_listener_present"),
         ("active_session_conflict", "display_is_active_logind_session"),
         ("ss_unavailable", "isolation_probe_unavailable"),
