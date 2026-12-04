@@ -128,7 +128,7 @@ assert panel._webview is None and panel._is_parity is False
 panel.close()
 assert stops == [] and destroys == []
 frame.Destroy()
-assert wait_for(lambda: frame not in wx.GetTopLevelWindows(), 8.0), "parent-owned teardown did not finish"
+assert wait_for(lambda: not wx.GetTopLevelWindows(), 8.0), "parent-owned teardown did not finish"
 import os; os._exit(0)
 """
     result = _run_subprocess_test(code)
@@ -146,7 +146,11 @@ def test_w21_normal_close_stops_live_webview_without_destroy():
 from hpc_gui.wx_terminal_webview import WxTerminalWebViewPanel
 frame = wx.Frame(None, size=(900, 600))
 panel = WxTerminalWebViewPanel(frame, ssh=FakeSSH())
+layout = wx.BoxSizer(wx.VERTICAL)
+layout.Add(panel, 1, wx.EXPAND)
+frame.SetSizer(layout)
 frame.Show()
+frame.Layout()
 
 def wait_for(predicate, timeout):
     deadline = time.monotonic() + timeout
@@ -172,7 +176,7 @@ webview.Destroy = lambda *a, **k: destroys.append("Destroy")
 panel.close()
 assert stops == ["Stop"] and destroys == [], (stops, destroys)
 frame.Destroy()
-assert wait_for(lambda: frame not in wx.GetTopLevelWindows(), 8.0), "parent-owned teardown did not finish"
+assert wait_for(lambda: not wx.GetTopLevelWindows(), 8.0), "parent-owned teardown did not finish"
 import os; os._exit(0)
 """
     result = _run_subprocess_test(code)
