@@ -21,7 +21,7 @@ def _committed_package(root: Path) -> None:
     _git(root, "config", "user.name", "Package Identity Test")
     _git(root, "config", "user.email", "package-identity@example.invalid")
     (root / ".gitignore").write_text(
-        "/build/lib/\n/build/bdist.*/\n/build/temp.*/\n*.egg-info/\n/src/hpc_gui/ignored_source.py\n",
+        "/build/lib/\n/build/bdist.*/\n/build/temp.*/\n*.egg-info/\n/src/hpc_gui/ignored_source.py\n/.coverage\n/.coverage.*\n/coverage.json\n/coverage.xml\n",
         encoding="utf-8",
     )
     (root / "pyproject.toml").write_text("[build-system]\n", encoding="utf-8")
@@ -43,6 +43,10 @@ def test_wheel_build_outputs_do_not_change_source_fingerprint(tmp_path: Path) ->
         "build/temp.linux-x86_64/hpc_gui/generated.c",
         "src/hpc_client_gui.egg-info/SOURCES.txt",
         "hpc_client_gui.egg-info/PKG-INFO",
+        ".coverage",
+        ".coverage.host.12345",
+        "coverage.json",
+        "coverage.xml",
     )
     for relative in generated:
         path = tmp_path / relative

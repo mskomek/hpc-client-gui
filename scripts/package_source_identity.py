@@ -35,6 +35,10 @@ def is_package_input(path: str) -> bool:
     normalized = path.replace("\\", "/")
     if normalized.startswith("./"):
         normalized = normalized[2:]
+    if normalized in {".coverage", "coverage.json", "coverage.xml"} or normalized.startswith(
+        ".coverage."
+    ):
+        return False
     if not normalized or normalized.startswith(_EXCLUDED_TREES):
         return False
     parts = PurePosixPath(normalized).parts

@@ -124,6 +124,7 @@ class ReleaseTestSuiteTests(unittest.TestCase):
                 return SimpleNamespace(returncode=0)
 
             with (
+                patch.dict("os.environ", {"HPC_GUI_JUNIT_DIR": ""}),
                 patch("scripts.release_test_suite.REPO_ROOT", Path(temp_dir)),
                 patch("scripts.release_test_suite._evidence_failures", return_value=()),
                 patch(
@@ -275,7 +276,10 @@ class ReleaseTestSuiteTests(unittest.TestCase):
         )
 
         with (
-            patch.dict("os.environ", {"HPC_GUI_CONFIG_ROOT": ""}),
+            patch.dict(
+                "os.environ",
+                {"HPC_GUI_CONFIG_ROOT": "", "HPC_GUI_JUNIT_DIR": ""},
+            ),
             patch("scripts.release_test_suite.subprocess.run", run),
             redirect_stdout(StringIO()),
             redirect_stderr(StringIO()),
