@@ -35,7 +35,11 @@ _GENERATED_RELEASE_OUTPUTS = {
     "THIRD_PARTY_VERSIONS.txt",
     "QT_LGPL_SOURCES.json",
 }
-_GENERATED_PYINSTALLER_TREE = "build/hpc-client-gui/"
+_GENERATED_PYINSTALLER_TREES = (
+    "build/hpc-client-gui/",
+    "build/hpc-client-gui-linux/",
+    "build/hpc-client-cli/",
+)
 _DOC_SUFFIXES = {".adoc", ".md", ".rst"}
 _CACHE_PARTS = {"__pycache__", ".mypy_cache", ".ruff_cache"}
 
@@ -49,8 +53,8 @@ def is_package_input(path: str) -> bool:
         ".coverage."
     ):
         return False
-    if normalized in _GENERATED_RELEASE_OUTPUTS or normalized.startswith(
-        _GENERATED_PYINSTALLER_TREE
+    if normalized in _GENERATED_RELEASE_OUTPUTS or any(
+        normalized.startswith(tree) for tree in _GENERATED_PYINSTALLER_TREES
     ):
         return False
     if not normalized or normalized.startswith(_EXCLUDED_TREES):

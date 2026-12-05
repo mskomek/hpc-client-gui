@@ -21,7 +21,7 @@ def _committed_package(root: Path) -> None:
     _git(root, "config", "user.name", "Package Identity Test")
     _git(root, "config", "user.email", "package-identity@example.invalid")
     (root / ".gitignore").write_text(
-        "/build/lib/\n/build/bdist.*/\n/build/temp.*/\n*.egg-info/\n/src/hpc_gui/ignored_source.py\n/.coverage\n/.coverage.*\n/coverage.json\n/coverage.xml\n",
+        "/build/lib/\n/build/bdist.*/\n/build/temp.*/\n/build/hpc-client-cli/\n/build/hpc-client-gui-linux/\n*.egg-info/\n/src/hpc_gui/ignored_source.py\n/.coverage\n/.coverage.*\n/coverage.json\n/coverage.xml\n",
         encoding="utf-8",
     )
     (root / "pyproject.toml").write_text("[build-system]\n", encoding="utf-8")
@@ -53,6 +53,16 @@ def test_wheel_build_outputs_do_not_change_source_fingerprint(tmp_path: Path) ->
         "build/hpc-client-gui/Analysis-00.toc",
         "build/hpc-client-gui/BUNDLE-00.toc",
         "build/hpc-client-gui/COLLECT-00.toc",
+        "build/hpc-client-cli/Analysis-00.toc",
+        "build/hpc-client-cli/COLLECT-00.toc",
+        "build/hpc-client-cli/EXE-00.toc",
+        "build/hpc-client-cli/PKG-00.pyz",
+        "build/hpc-client-cli/PYZ-00.pyz",
+        "build/hpc-client-gui-linux/Analysis-00.toc",
+        "build/hpc-client-gui-linux/COLLECT-00.toc",
+        "build/hpc-client-gui-linux/EXE-00.toc",
+        "build/hpc-client-gui-linux/PKG-00.pyz",
+        "build/hpc-client-gui-linux/PYZ-00.pyz",
     )
     for relative in generated:
         path = tmp_path / relative
@@ -61,6 +71,8 @@ def test_wheel_build_outputs_do_not_change_source_fingerprint(tmp_path: Path) ->
 
     assert is_package_input("build/wx_packaging.spec") is True
     assert is_package_input("build/other-package/Analysis-00.toc") is True
+    assert is_package_input("build/hpc-client-cli/Analysis-00.toc") is False
+    assert is_package_input("build/hpc-client-gui-linux/Analysis-00.toc") is False
     assert all(is_package_input(path) is False for path in generated)
     assert source_fingerprint(tmp_path) == before
 
