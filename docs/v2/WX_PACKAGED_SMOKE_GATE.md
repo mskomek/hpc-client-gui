@@ -21,6 +21,14 @@ control dictionaries created by the main wx frame, an offline Unicode editor
 round-trip, and transfer-queue rendering. It records Python/platform
 information but never dumps environment or connection data.
 
+Artifact integrity passes only for the release workflow's platform-specific
+outputs: Windows `dist/hpc-client-gui/hpc-client-gui.exe`; Linux
+`dist/hpc-client-gui/hpc-client-gui` or
+`dist/releases/v{version}/hpc-client-gui-{version}-x86_64.AppImage`; and macOS
+`dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI`. Python test stubs may
+exercise the harness and retain their raw runtime sidecar, but their parent
+report cannot pass artifact integrity.
+
 This is a real windowed wx run, not a headless test: the packaged terminal input
 probe uses guarded Windows `SendInput` and requires the application window to be
 foreground. A runner that cannot foreground the app must report the missing

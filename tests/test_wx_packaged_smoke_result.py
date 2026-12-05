@@ -12,6 +12,37 @@ import pytest
 pytestmark = [pytest.mark.packaging, pytest.mark.regression]
 
 
+@pytest.mark.parametrize(
+    ("platform_name", "artifact_path", "expected"),
+    [
+        ("windows", "dist/hpc-client-gui/hpc-client-gui.exe", True),
+        ("linux", "dist/hpc-client-gui/hpc-client-gui", True),
+        (
+            "linux",
+            "dist/releases/v1.5.9/hpc-client-gui-1.5.9-x86_64.AppImage",
+            True,
+        ),
+        (
+            "macos",
+            "dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI",
+            True,
+        ),
+        ("windows", "dist/hpc-client-gui/stub.py", False),
+        ("linux", "dist/releases/v1.5.9/stub.py", False),
+        ("macos", "dist/stub.py", False),
+        ("windows", "dist/random.exe", False),
+    ],
+)
+def test_candidate_artifact_path_matches_release_output(platform_name, artifact_path, expected):
+    root = Path(__file__).parents[1]
+    scripts = str(root / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from wx_packaged_smoke_contract import is_candidate_package_path
+
+    assert is_candidate_package_path(artifact_path, platform_name) is expected
+
+
 def test_all_candidate_checks_pass_only_after_identity_checks_finalize(tmp_path, monkeypatch):
     root = Path(__file__).parents[1]
     scripts = str(root / "scripts")
@@ -19,9 +50,9 @@ def test_all_candidate_checks_pass_only_after_identity_checks_finalize(tmp_path,
         sys.path.insert(0, scripts)
     import wx_packaged_smoke as runner
 
-    artifact_dir = tmp_path / "dist"
-    artifact_dir.mkdir()
-    artifact = artifact_dir / "candidate.exe"
+    artifact_dir = tmp_path / "dist" / "hpc-client-gui"
+    artifact_dir.mkdir(parents=True)
+    artifact = artifact_dir / "hpc-client-gui.exe"
     artifact.write_bytes(b"candidate")
     output = tmp_path / "smoke.json"
     temp_root = tmp_path / ".tmp"
