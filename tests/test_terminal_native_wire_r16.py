@@ -100,18 +100,35 @@ def probe(root):
             assert set(diagnostics["inputEvents"]) == {"keydown", "beforeinput", "input"}
             print("NATIVE_DIAGNOSTICS_PASS", flush=True)
             marker = "R16-WIRE-\u00e7\u011f\u0131"
+            panel_write_marker = []
+            original_hpc_write = panel.hpc_write
+
+            def record_terminal_write(data):
+                if marker in str(data):
+                    panel_write_marker.append(True)
+                return original_hpc_write(data)
+
+            panel.hpc_write = record_terminal_write
             assert panel.hpc_paste("echo " + marker + "\r")
             if not wait_until_ready(wx, lambda: marker in (panel.hpc_get_buffer_text() or ""), 10):
                 server_input = b"".join(server.shell_input_chunks).decode("utf-8", errors="replace")
                 ssh_input = "".join(str(chunk) for chunk in ssh_input_chunks)
                 ssh_output = "".join(str(chunk) for chunk in ssh_output_chunks)
                 buffer = panel.hpc_get_buffer_text() or ""
+                inflight = panel._gtk_queue.inflight
+                snapshot = panel._gtk_screen_snapshot
                 pytest.fail(
                     "terminal paste marker did not reach xterm readback: "
                     f"focus={diagnostics['focus']!r}; "
                     f"marker_at_panel_input={marker in ssh_input}; "
                     f"marker_at_server_input={marker in server_input}; "
                     f"marker_at_ssh_output={marker in ssh_output}; "
+                    f"marker_at_terminal_write={bool(panel_write_marker)}; "
+                    f"gtk_query_pending={panel._gtk_query_pending}; "
+                    f"gtk_inflight={(inflight.seq, inflight.method) if inflight else None}; "
+                    f"gtk_queued={[(item.seq, item.method) for item in panel._gtk_queue._queued]!r}; "
+                    f"gtk_snapshot_lines={len(snapshot.get('lines', [])) if isinstance(snapshot, dict) else None}; "
+                    f"gtk_snapshot_has_marker={marker in repr(snapshot) if snapshot is not None else None}; "
                     f"buffer_tail={buffer[-200:]!r}"
                 )
             print("STAGE: readback", flush=True)
