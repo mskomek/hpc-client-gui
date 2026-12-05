@@ -234,13 +234,14 @@ class TerminalBridgeMixin:
                 self._fragment_acknowledged(msg.get("seq"))
                 return
             if mtype == "bridge-response":
-                current = self._gtk_queue.inflight
-                if (current is not None and current.method == "hpcGetScreenState"
-                        and msg.get("seq") == current.seq
+                if (self._gtk_query_pending
+                        and type(msg.get("seq")) is int
+                        and msg.get("seq") == self._gtk_query_seq
                         and msg.get("generation") == self._generation):
                     value = msg.get("value")
                     self._gtk_screen_snapshot = value if isinstance(value, dict) else None
                     self._gtk_query_pending = False
+                    self._gtk_query_seq = None
                 return
             if mtype == "ready":
                 self._on_bridge_ready()

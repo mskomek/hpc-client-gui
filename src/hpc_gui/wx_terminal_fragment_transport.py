@@ -29,6 +29,7 @@ class TerminalFragmentTransportMixin:
         self._gtk_ack_deadline = 0.0
         self._gtk_screen_snapshot = None
         self._gtk_query_pending = False
+        self._gtk_query_seq = None
 
     def _init_fragment_timer(self):
         if self._gtk_fragment_transport and wx is not None:
@@ -41,9 +42,16 @@ class TerminalFragmentTransportMixin:
         if method in {"hpcWrite", "hpcClear"}:
             self._gtk_screen_snapshot = None
             self._gtk_query_pending = False
+            self._gtk_query_seq = None
         accepted = self._gtk_queue.enqueue(method, arg)
-        if not accepted and method == "hpcGetScreenState":
-            self._gtk_query_pending = False
+        if method == "hpcGetScreenState":
+            if accepted:
+                # The renderer may acknowledge the fragment before its
+                # separate screen-state response reaches wx.
+                self._gtk_query_seq = self._gtk_queue.last_sequence
+            else:
+                self._gtk_query_pending = False
+                self._gtk_query_seq = None
         if method == "hpcWrite":
             if not self._gtk_send_scheduled:
                 self._gtk_send_scheduled = True
@@ -78,6 +86,7 @@ class TerminalFragmentTransportMixin:
         except Exception:
             self._gtk_screen_snapshot = None
             self._gtk_query_pending = False
+            self._gtk_query_seq = None
 
     def _start_fragment_ack_timer(self, seq):
         if self._gtk_ack_timer is None:
@@ -115,6 +124,7 @@ class TerminalFragmentTransportMixin:
                 self._gtk_queue.report_output_loss()
             if current.method == "hpcGetScreenState":
                 self._gtk_query_pending = False
+                self._gtk_query_seq = None
             self._gtk_screen_snapshot = None
             self._send_next_fragment()
 
