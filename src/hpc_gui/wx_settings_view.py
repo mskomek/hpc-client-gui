@@ -256,7 +256,10 @@ def _build_settings(parent, model: WxSettingsModel | None = None, *, settings=No
                     update_settings(additional_preferences)
                 refresh_shortcuts = getattr(parent, "_wx_shell_refresh_shortcuts", None)
                 if callable(refresh_shortcuts):
-                    call_after_if_alive(wx, parent, refresh_shortcuts)
+                    call_after_if_alive(
+                        wx, parent, refresh_shortcuts,
+                        alive=lambda: not state["closed"],
+                    )
                 current_remote_paths = (
                     preferences.get("profile_scratch_dir", ""),
                     preferences.get("profile_home_dir", ""),

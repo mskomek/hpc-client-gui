@@ -87,6 +87,18 @@ def test_linux_onedir_artifact_command_accepts_extensionless_binary():
     assert runner._artifact_command(artifact, "linux") == [str(artifact), "--wx-smoke"]
 
 
+def test_linux_appimage_artifact_command_accepts_appimage_suffix():
+    runner = _runner_module()
+    artifact = Path("dist/hpc-client-gui-1.5.9-x86_64.AppImage")
+    assert runner._artifact_command(artifact, "linux") == [str(artifact), "--wx-smoke"]
+
+
+def test_macos_app_binary_artifact_command_accepts_extensionless_executable():
+    runner = _runner_module()
+    artifact = Path("dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI")
+    assert runner._artifact_command(artifact, "macos") == [str(artifact), "--wx-smoke"]
+
+
 def test_windows_artifact_command_rejects_extensionless_binary():
     runner = _runner_module()
     with pytest.raises(ValueError, match="unsupported windows artifact type"):

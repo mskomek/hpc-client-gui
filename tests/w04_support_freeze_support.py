@@ -65,8 +65,6 @@ def _close_shell(frame):
             frame.Destroy()
     except Exception:
         pass
-    for _ in range(3):
-        wx.Yield()
 
 class _MessageBoxCapture:
     """Stand-in for ``wx.MessageBox`` that records instead of blocking."""

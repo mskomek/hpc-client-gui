@@ -12,6 +12,9 @@ The suite mirrors the CI gates:
 
 Usage:
     python scripts/release_test_suite.py [--scope portable|acceptance] [--coverage]
+        [--junit-dir NEW_DIRECTORY]
+
+HPC_GUI_JUNIT_DIR can supply the same JUnit output directory for scripts/ci.py.
 """
 
 from __future__ import annotations
@@ -28,8 +31,10 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if __package__:
     from .native_gui_test_files import discover_native_gui_test_files
+    from .release_test_junit import prepare_junit_commands
 else:
     from native_gui_test_files import discover_native_gui_test_files
+    from release_test_junit import prepare_junit_commands
 
 # Keep these checks aligned with the local release gate in scripts/ci.py.
 PREFLIGHT_COMMANDS: tuple[tuple[str, ...], ...] = (
@@ -308,6 +313,12 @@ def main(argv: list[str] | None = None) -> int:
             "evidence file and its pinned SHA-256"
         ),
     )
+    parser.add_argument(
+        "--junit-dir",
+        type=Path,
+        default=os.environ.get("HPC_GUI_JUNIT_DIR") or None,
+        help="write one JUnit XML file per pytest partition into a new directory",
+    )
     args = parser.parse_args(argv)
 
     print(f"[release-test-suite] scope={args.scope}", flush=True)
@@ -378,6 +389,21 @@ def main(argv: list[str] | None = None) -> int:
                 commands = build_commands(
                     coverage=args.coverage, scope=args.scope
                 )
+                if args.junit_dir is not None:
+                    try:
+                        commands = prepare_junit_commands(commands, args.junit_dir)
+                    except OSError as error:
+                        print(
+                            f"[release-test-suite] cannot prepare JUnit output: {error}",
+                            file=sys.stderr,
+                            flush=True,
+                        )
+                        return 2
+                    print(
+                        "[release-test-suite] JUnit manifest: "
+                        f"{args.junit_dir.resolve() / 'junit-manifest.json'}",
+                        flush=True,
+                    )
                 for index, command in enumerate(commands):
                     printable = " ".join(str(part) for part in command)
                     print(f"[release-test-suite] {printable}", flush=True)

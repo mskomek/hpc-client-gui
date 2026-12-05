@@ -84,6 +84,13 @@ class JobsWorkspaceLifecycle:
                 return False
             bindings.state["closed"] = True
             bindings.state["outputs_pending_generations"].clear()
+            active_generations = bindings.state.get("outputs_active_generations")
+            if active_generations is not None:
+                active_generations.clear()
+            if "outputs_requests" in bindings.state:
+                bindings.state["outputs_requests"] = 0
+            if "outputs_in_flight" in bindings.state:
+                bindings.state["outputs_in_flight"] = False
             followers = tuple(bindings.state.get("followers", {}).values())
             followers += tuple(bindings.state.get("detached_followers", ()))
             bindings.state.get("followers", {}).clear()
