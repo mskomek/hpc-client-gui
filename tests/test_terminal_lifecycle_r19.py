@@ -95,6 +95,7 @@ def test_reconnect_publishes_new_generation_to_ready_renderer():
             self._gtk_queue = TerminalFragmentQueue()
             self._gtk_screen_snapshot = None
             self._gtk_query_pending = False
+            self._gtk_query_seq = None
             self._stop_fragment_ack_timer = Mock()
             self._write_failure_shown = False
             self._last_resize = None
@@ -151,6 +152,7 @@ def test_late_fragment_snapshot_from_previous_generation_is_ignored():
         _gtk_queue=queue,
         _gtk_screen_snapshot=None,
         _gtk_query_pending=True,
+        _gtk_query_seq=command.seq,
     )
 
     def deliver(generation):
@@ -171,6 +173,40 @@ def test_late_fragment_snapshot_from_previous_generation_is_ignored():
     assert panel._gtk_screen_snapshot is None
     deliver(9)
     assert panel._gtk_screen_snapshot == {"lines": []}
+
+
+def test_fragment_screen_response_is_accepted_after_command_ack():
+    queue = TerminalFragmentQueue()
+    assert queue.enqueue("hpcGetScreenState")
+    command = queue.start_next()
+    assert command is not None
+    assert queue.acknowledge(command.seq)
+
+    source = object()
+    panel = SimpleNamespace(
+        _closed=False,
+        _generation=9,
+        _webview=source,
+        _gtk_queue=queue,
+        _gtk_screen_snapshot=None,
+        _gtk_query_pending=True,
+        _gtk_query_seq=command.seq,
+    )
+    event = SimpleNamespace(
+        GetEventObject=lambda: source,
+        GetString=lambda: json.dumps({
+            "type": "bridge-response",
+            "seq": command.seq,
+            "generation": 9,
+            "value": {"lines": [{"text": "echo result"}]},
+        }),
+    )
+
+    TerminalBridgeMixin._on_script_message(panel, event)
+
+    assert panel._gtk_screen_snapshot == {"lines": [{"text": "echo result"}]}
+    assert not panel._gtk_query_pending
+    assert panel._gtk_query_seq is None
 
 
 def test_bridge_js_tags_keyboard_and_clipboard_messages():

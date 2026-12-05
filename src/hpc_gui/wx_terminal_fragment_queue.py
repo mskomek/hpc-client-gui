@@ -56,6 +56,11 @@ class TerminalFragmentQueue:
     def queued_bytes(self) -> int:
         return self._bytes
 
+    @property
+    def last_sequence(self) -> int:
+        """Return the sequence number assigned to the most recent enqueue."""
+        return self._next_seq
+
     def enqueue(self, method: str, arg: object = None) -> bool:
         accepted = True
         for value in self._values(method, arg):
