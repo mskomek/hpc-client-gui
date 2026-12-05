@@ -71,10 +71,17 @@ def test_native_dialog_actions_reachable_after_language_and_expansion(tmp_path, 
             assert bounds.width <= width and bounds.height <= height
             assert dialog.cluster_toggle.GetValue() and dialog.advanced_toggle.GetValue()
             assert dialog.cluster_panel.IsShown() and dialog.advanced_panel.IsShown()
-            client = dialog.dlg.GetClientSize()
             assert _wait_for_layout(
-                wx, lambda: dialog.scrolled.GetClientSize().height > 0
+                wx,
+                lambda: (
+                    dialog.dlg.GetClientSize().width > 100
+                    and dialog.dlg.GetClientSize().height > 100
+                    and dialog.scrolled.GetClientSize().height > 0
+                ),
             ), (dialog.dlg.GetSize(), dialog.scrolled.GetSize())
+            # Read the client area only after the native window has settled;
+            # GTK may briefly report its 1x1 creation size during relayout.
+            client = dialog.dlg.GetClientSize()
             for button in dialog._action_buttons:
                 rect = button.GetRect()
                 assert rect.x >= 0 and rect.y >= 0
