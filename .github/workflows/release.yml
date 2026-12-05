@@ -53,7 +53,7 @@ jobs:
       - name: Install wx/WebKit and packaging runtime
         run: |
           sudo apt-get update
-          sudo apt-get install --yes build-essential libgtk-3-dev libwebkit2gtk-4.1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libwebkit2gtk-4.1-0 libegl1 libgl1 libxkbcommon0 libxcb-xinerama0 xvfb xauth dbus-x11 iproute2 xdotool
+          sudo apt-get install --yes build-essential libgtk-3-dev libwebkit2gtk-4.1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libwebkit2gtk-4.1-0 libegl1 libgl1 libxkbcommon0 libxcb-xinerama0 xvfb xauth dbus-x11 iproute2 xdotool openbox x11-utils
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
@@ -63,8 +63,10 @@ jobs:
         # Shared with CI (scripts/release_test_suite.py): a release must not
         # be publishable while the revision's required test suite is red.
         env:
+          GDK_BACKEND: x11
+          HPC_GUI_TEST_XVFB_ISOLATED: "1"
           PYTHONPATH: src
-        run: dbus-run-session -- xvfb-run -a -s '-screen 0 1280x900x24' python scripts/ci.py release
+        run: dbus-run-session -- xvfb-run -a -s '-screen 0 2560x1600x24 -nolisten tcp' bash scripts/run_x11_smoke_with_openbox.sh python scripts/ci.py release
       - name: Validate Linux packaging plan
         run: |
           python scripts/release_linux.py --version "${{ github.event.inputs.version }}" --json
@@ -87,14 +89,14 @@ jobs:
           GDK_BACKEND: x11
           HPC_GUI_TEST_XVFB_ISOLATED: "1"
         run: |
-          dbus-run-session -- xvfb-run -a -s '-screen 0 1280x900x24' python scripts/wx_packaged_smoke.py --artifact dist/hpc-client-gui/hpc-client-gui --platform linux --output dist/releases/v${{ github.event.inputs.version }}/linux-wx-packaged-smoke.json --timeout 45
+          dbus-run-session -- xvfb-run -a -s '-screen 0 2560x1600x24 -nolisten tcp' bash scripts/run_x11_smoke_with_openbox.sh python scripts/wx_packaged_smoke.py --artifact dist/hpc-client-gui/hpc-client-gui --platform linux --output dist/releases/v${{ github.event.inputs.version }}/linux-wx-packaged-smoke.json --timeout 45
       - name: Packaged AppImage wx GUI/runtime smoke (verified Xvfb + D-Bus)
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           GDK_BACKEND: x11
           HPC_GUI_TEST_XVFB_ISOLATED: "1"
         run: |
-          dbus-run-session -- xvfb-run -a -s '-screen 0 1280x900x24' python scripts/wx_packaged_smoke.py --artifact dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage --platform linux --output dist/releases/v${{ github.event.inputs.version }}/linux-appimage-wx-packaged-smoke.json --timeout 45
+          dbus-run-session -- xvfb-run -a -s '-screen 0 2560x1600x24 -nolisten tcp' bash scripts/run_x11_smoke_with_openbox.sh python scripts/wx_packaged_smoke.py --artifact dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage --platform linux --output dist/releases/v${{ github.event.inputs.version }}/linux-appimage-wx-packaged-smoke.json --timeout 45
       - name: Upload Linux artifacts
         if: ${{ always() && steps.build-linux-release.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

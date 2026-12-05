@@ -23,3 +23,10 @@ def test_release_workflow_smokes_both_macos_app_bundles_and_retains_evidence() -
     assert "macos-x86_64-wx-packaged-smoke.runtime.json" in workflow
     assert "steps.build-macos-arm64-release.outcome == 'success'" in workflow
     assert "steps.build-macos-x86_64-release.outcome == 'success'" in workflow
+
+
+def test_linux_release_smokes_use_private_xvfb_with_openbox() -> None:
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    assert "openbox x11-utils" in workflow
+    assert workflow.count("bash scripts/run_x11_smoke_with_openbox.sh") == 3
+    assert workflow.count("-screen 0 2560x1600x24 -nolisten tcp") == 3
