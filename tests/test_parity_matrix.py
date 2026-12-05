@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 pytestmark = pytest.mark.reporting
@@ -21,3 +23,16 @@ def test_parity_report_requires_intentional_change_justification():
     mapping = {"GUI-TEST-001": Evidence("INTENTIONALLY_CHANGED", "qt", "wx", "test")}
     with pytest.raises(ValueError, match="justification"):
         render_status("GUI-TEST-001", mapping)
+
+    mapping["GUI-TEST-001"] = Evidence("INTENTIONALLY_CHANGED", "qt", "wx", "test", "reason")
+    assert "test — reason" in render_status("GUI-TEST-001", mapping)
+
+
+def test_repository_baseline_has_a_complete_status_mapping():
+    root = Path(__file__).resolve().parents[1]
+    baseline = (root / "docs" / "v2" / "GUI_FEATURE_PARITY_BASELINE.md").read_text(
+        encoding="utf-8"
+    )
+    report = render_status(baseline)
+    assert "| GUI-JOBS-005 | COVERED |" in report
+    assert "| GUI-JOBS-010 | PARTIAL |" in report

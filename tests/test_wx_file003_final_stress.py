@@ -18,6 +18,7 @@ from support.wx_file003_stress_support import (
     wx,
 )
 from support.wx_file003_stress_support import wx_app, _cleanup_windows_after_test  # noqa: F401
+from support.wx_event_coords import prepare_visible_frame
 from hpc_gui.wx_local_files import LocalBrowserModel
 from mock_hpc_files import MockRemoteFilesBackend
 
@@ -31,6 +32,7 @@ def test_stress_a_right_click_retarget(wx_app, monkeypatch):
     backend = MockRemoteFilesBackend()
     backend.entries.update({"/work/dir-a": True, "/work/c.txt": False, "/work/d.txt": False})
     frame = _remote_frame(wx_app, backend)
+    prepare_visible_frame(wx_app, frame, wx)
     listing = frame._wx_remote_controls["listing"]
     _pump(wx_app, lambda: listing.GetItemCount() >= 5)
 
