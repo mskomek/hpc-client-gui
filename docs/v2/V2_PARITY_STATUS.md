@@ -28,7 +28,7 @@ Automated evidence only; manual-only behavior is never marked covered.
 | GUI-JOBS-005 | COVERED | services/selected_job_context.py | services/selected_job_context.py; wx_jobs.py | test_selected_job_context.py; test_wx_jobs_files_outputs.py; test_jobs_workspace_controllers.py |
 | GUI-JOBS-006 | COVERED | jobs_widget.py | wx_jobs.py; jobs/job_list_controller.py | test_gui_verification.py; test_jobs_workspace_controllers.py |
 | GUI-JOBS-007 | COVERED | jobs_outputs_widget.py | wx_jobs.py; services/output_channel_resolver.py; services/output_follower.py | test_output_channel_resolver.py; test_output_follower.py; test_wx_jobs_files_outputs.py |
-| GUI-JOBS-009 | COVERED | jobs_outputs_widget.py | wx_jobs.py; wx_remote_files_view.py | test_wx_jobs_files_outputs.py; test_wx_file_browser_tabs.py; test_wx_remote_file_actions_behavior.py |
+| GUI-JOBS-009 | COVERED | jobs_outputs_widget.py | wx_jobs.py; wx_remote_files_view.py | test_wx_jobs_files_outputs.py; test_wx_file_browser_tabs_remote_tabs.py; test_wx_remote_file_actions_behavior.py |
 | GUI-EDIT-001 | COVERED | editor_widget.py | wx_editor.py | test_wx_editor_tabs.py; test_wx_editor.py |
 | GUI-EDIT-002 | COVERED | main_window.py | wx_shell.py; wx_editor_windows.py; wx_editor_view.py | test_wx_editor_tabs.py; test_wx_editor.py; test_wx_editor_window_parity.py; test_wx_remote_editor_flow.py; test_wx_term002.py |
 | GUI-PLUGIN-001 | COVERED | plugin_manager_dialog.py | wx_plugins.py | test_wx_plugins.py |

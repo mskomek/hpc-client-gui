@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 from hpc_gui.wx_shell_fresh_smoke import _run_fresh_user_acceptance
@@ -16,16 +17,7 @@ from hpc_gui.wx_shell_smoke_contract import (
 from hpc_gui.wx_shell_smoke_finalize import finish_packaged_smoke as _finish_packaged_smoke
 from hpc_gui.wx_shell_smoke_readiness import observe_terminal_readiness
 from hpc_gui.wx_shell_smoke_input_focus import wx_focus_diagnostic
-
-
-def _send_linux_smoke_text(keyboard, wx_module, text):
-    """Type ASCII through wx key events for GTK builds lacking Text(str)."""
-    sent = True
-    for character in text:
-        keycode = ord(character.lower()) if character.isalpha() else ord(character)
-        modifiers = wx_module.MOD_SHIFT if character.isupper() else wx_module.MOD_NONE
-        sent = bool(keyboard.Char(keycode, modifiers)) and sent
-    return bool(sent and keyboard.Char(wx_module.WXK_RETURN))
+from hpc_gui.wx_shell_smoke_input_events import send_smoke_text
 
 
 def _run_packaged_smoke(app, frame, session_state, output_path, lifecycle=None):
@@ -272,6 +264,16 @@ def _run_packaged_smoke(app, frame, session_state, output_path, lifecycle=None):
                     if input_error:
                         finish(input_error)
                         return
+                elif sys.platform == "darwin":
+                    from hpc_gui.wx_shell_smoke_input_macos import send_macos_smoke_text
+
+                    input_sent, input_error, activation = send_macos_smoke_text(
+                        frame, panel, wx, "echo PACKAGED-PTY"
+                    )
+                    diagnostic.update(activation)
+                    if input_error:
+                        finish(input_error)
+                        return
                 else:
                     is_active = getattr(frame, "IsActive", None)
                     try:
@@ -288,7 +290,7 @@ def _run_packaged_smoke(app, frame, session_state, output_path, lifecycle=None):
                         finish("keyboard_input:foreground_not_confirmed")
                         return
                     keyboard = wx.UIActionSimulator()
-                    input_sent = _send_linux_smoke_text(
+                    input_sent = send_smoke_text(
                         keyboard, wx, "echo PACKAGED-PTY"
                     )
             except Exception as exc:

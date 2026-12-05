@@ -47,6 +47,12 @@ def test_wheel_build_outputs_do_not_change_source_fingerprint(tmp_path: Path) ->
         ".coverage.host.12345",
         "coverage.json",
         "coverage.xml",
+        "SBOM.cdx.json",
+        "THIRD_PARTY_VERSIONS.txt",
+        "QT_LGPL_SOURCES.json",
+        "build/hpc-client-gui/Analysis-00.toc",
+        "build/hpc-client-gui/BUNDLE-00.toc",
+        "build/hpc-client-gui/COLLECT-00.toc",
     )
     for relative in generated:
         path = tmp_path / relative
@@ -54,6 +60,7 @@ def test_wheel_build_outputs_do_not_change_source_fingerprint(tmp_path: Path) ->
         path.write_text("generated\n", encoding="utf-8")
 
     assert is_package_input("build/wx_packaging.spec") is True
+    assert is_package_input("build/other-package/Analysis-00.toc") is True
     assert all(is_package_input(path) is False for path in generated)
     assert source_fingerprint(tmp_path) == before
 
@@ -71,6 +78,15 @@ def test_ignored_package_source_still_invalidates_source_fingerprint(tmp_path: P
     _committed_package(tmp_path)
     ignored_source = tmp_path / "src" / "hpc_gui" / "ignored_source.py"
     ignored_source.write_text("def service(): pass\n", encoding="utf-8")
+
+    with pytest.raises(PackageSourceIdentityError, match="uncommitted package inputs"):
+        source_fingerprint(tmp_path)
+
+
+def test_modified_tracked_package_source_still_invalidates_fingerprint(tmp_path: Path) -> None:
+    _committed_package(tmp_path)
+    source = tmp_path / "src" / "hpc_gui" / "__init__.py"
+    source.write_text("VERSION = 2\n", encoding="utf-8")
 
     with pytest.raises(PackageSourceIdentityError, match="uncommitted package inputs"):
         source_fingerprint(tmp_path)
