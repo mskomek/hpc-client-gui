@@ -128,3 +128,88 @@ def test_quota_shell_real_wire(tmp_path, monkeypatch, scenario):
             frame.Destroy()
             wx.Yield()
     assert app is not None
+
+
+@pytest.mark.gui
+@pytest.mark.integration
+def test_connection_switch_rejects_old_quota_completion(tmp_path, monkeypatch):
+    wx = pytest.importorskip("wx")
+    from hpc_gui import wx_shell_connections as connection_callbacks
+
+    monkeypatch.setenv("HPC_GUI_CONFIG_ROOT", str(tmp_path / "config"))
+    monkeypatch.setenv("PYTHON_KEYRING_BACKEND", "keyring.backends.null.Keyring")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
+    storage.save_config({"profiles": [], "settings": {"ssh_connection_attempts": 1}})
+    app = wx.App.Get() or wx.App(False)
+    frame = wx.Frame(None)
+    frame.CreateStatusBar()
+    lifecycle = WxLifecycleController()
+    queued = []
+    clients = []
+    original_respond = _MockShell.respond
+    fixture = (Path(__file__).parent / "fixtures/quota/nersc/showquota.json").read_text()
+    results = {"first": fixture.replace("987654321", "111"),
+               "second": fixture.replace("987654321", "222")}
+
+    def respond(shell, command):
+        if command == "showquota --json":
+            return 0, results[shell.root.name], ""
+        return original_respond(shell, command)
+
+    monkeypatch.setattr(_MockShell, "respond", respond)
+
+    def connect(server, known_hosts, root_name):
+        ssh = SSHClientWrapper(SSHConnInfo(
+            host="127.0.0.1", port=server.port, username=MOCK_USERNAME,
+            password=MOCK_PASSWORD, known_hosts_path=str(known_hosts),
+            allow_agent=False, look_for_keys=False,
+            host_key_decision=lambda request: "once",
+        ))
+        clients.append(ssh)
+        ssh.connect()
+        return {"connected": True, "ssh": ssh, "profile": _profile(), "root": root_name}
+
+    real_start_shell_quota = connection_callbacks.start_shell_quota
+
+    def capture_dispatch(state, session, owner_lifecycle, _dispatch, refresh_status):
+        return real_start_shell_quota(
+            state, session, owner_lifecycle,
+            lambda callback: queued.append((session, callback)), refresh_status,
+        )
+
+    monkeypatch.setattr(connection_callbacks, "start_shell_quota", capture_dispatch)
+    state = {"generation": 0}
+    callbacks = _connection_callbacks(state, frame, lifecycle)
+
+    try:
+        with MockSSHServer(tmp_path / "first") as first_server, MockSSHServer(
+            tmp_path / "second"
+        ) as second_server:
+            first = connect(first_server, tmp_path / "first-known-hosts", "first")
+            second = connect(second_server, tmp_path / "second-known-hosts", "second")
+            callbacks["on_connected"](first)
+            deadline = monotonic() + 6
+            while len(queued) < 1 and monotonic() < deadline:
+                sleep(0.02)
+            assert len(queued) == 1 and queued[0][0] is first
+
+            callbacks["on_connected"](second)
+            deadline = monotonic() + 6
+            while len(queued) < 2 and monotonic() < deadline:
+                sleep(0.02)
+            assert len(queued) == 2 and queued[1][0] is second
+
+            queued[1][1]()
+            assert state["_quota_status"][0] == "ok"
+            assert state["_quota_status"][1].used_bytes == 222
+            queued[0][1]()
+            assert state["session"] is second
+            assert state["_quota_status"][0] == "ok"
+            assert state["_quota_status"][1].used_bytes == 222
+    finally:
+        lifecycle.shutdown()
+        for ssh in clients:
+            ssh.close()
+        frame.Destroy()
+        wx.Yield()
+    assert app is not None

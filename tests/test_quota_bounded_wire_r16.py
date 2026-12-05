@@ -20,6 +20,7 @@ from support.mock_ssh_server import (
 @pytest.mark.integration
 @pytest.mark.parametrize("scenario", ["ok", "stdout-limit", "stderr-limit", "timeout",
                                       "failed", "malformed", "no-consent", "cancel",
+                                      "cancel-during-channel-open",
                                       "delayed-channel-open", "delayed-channel-open-timeout",
                                       "default-delayed-channel-open-timeout"])
 def test_bounded_production_quota(tmp_path, monkeypatch, scenario):
@@ -55,9 +56,12 @@ def test_bounded_production_quota(tmp_path, monkeypatch, scenario):
         "delayed-channel-open",
         "delayed-channel-open-timeout",
         "default-delayed-channel-open-timeout",
+        "cancel-during-channel-open",
     }
     delayed_channels = []
     delayed_open_finished = Event()
+    channel_open_entered = Event()
+    release_channel_open = Event()
     if delayed_open:
         from hpc_gui.ssh import bounded_command
 
@@ -74,8 +78,12 @@ def test_bounded_production_quota(tmp_path, monkeypatch, scenario):
                 session_requests += 1
                 if session_requests == 3:
                     delayed_channels.append(chanid)
-                    delay = 2.3 if scenario == "default-delayed-channel-open-timeout" else 0.3
-                    sleep(delay)
+                    if scenario == "cancel-during-channel-open":
+                        channel_open_entered.set()
+                        release_channel_open.wait(timeout=5)
+                    else:
+                        delay = 2.3 if scenario == "default-delayed-channel-open-timeout" else 0.3
+                        sleep(delay)
             try:
                 return original_check_channel_request(server_interface, kind, chanid)
             finally:
@@ -93,6 +101,17 @@ def test_bounded_production_quota(tmp_path, monkeypatch, scenario):
                                max_output=1024)
         try:
             ssh.connect()
+            opened_channels = []
+            if scenario == "cancel-during-channel-open":
+                transport = ssh.client.get_transport()
+                original_open_session = transport.open_session
+
+                def track_open_session(*args, **kwargs):
+                    channel = original_open_session(*args, **kwargs)
+                    opened_channels.append(channel)
+                    return channel
+
+                transport.open_session = track_open_session
             source = {"id": "scratch", "enabled": True, "consent": scenario != "no-consent",
                       "backend_id": "nersc-showquota-json", "command_template": "showquota --json",
                       "scope": "user", "timeout_seconds": 0.15 if scenario == "timeout" else 3}
@@ -109,6 +128,18 @@ def test_bounded_production_quota(tmp_path, monkeypatch, scenario):
                 assert calls == ["showquota --json"]
                 monitor.close()
                 assert future.result(timeout=2).state == "stale"
+                assert ssh.client.get_transport().is_active()
+                assert "quota-proof.txt" in ssh.sftp.listdir("/")
+                return
+            if scenario == "cancel-during-channel-open":
+                assert channel_open_entered.wait(timeout=2)
+                assert len(delayed_channels) == 1
+                monitor.close()
+                release_channel_open.set()
+                assert future.result(timeout=3).state == "stale"
+                assert delayed_open_finished.is_set()
+                assert calls == []
+                assert len(opened_channels) == 1 and opened_channels[0].closed
                 assert ssh.client.get_transport().is_active()
                 assert "quota-proof.txt" in ssh.sftp.listdir("/")
                 return
@@ -148,5 +179,6 @@ def test_bounded_production_quota(tmp_path, monkeypatch, scenario):
             assert ssh.client.get_transport().is_active()
             assert "quota-proof.txt" in ssh.sftp.listdir("/")
         finally:
+            release_channel_open.set()
             monitor.close()
             ssh.close()
