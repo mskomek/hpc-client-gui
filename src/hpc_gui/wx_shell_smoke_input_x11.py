@@ -2,11 +2,102 @@
 
 from __future__ import annotations
 
+import ctypes
+import ctypes.util
 import os
 import shutil
 import subprocess
 
 from . import wx_shell_smoke_x11_guard
+
+
+def pointer_hit_path_contains_active_window(pointer_window, active_window, hit_path):
+    """Require the observed root child and active app frame in one hit path."""
+    def parse_window_id(value):
+        return value if isinstance(value, int) else int(value, 0)
+
+    try:
+        pointer_id = parse_window_id(pointer_window)
+        active_id = parse_window_id(active_window)
+        path = [parse_window_id(window_id) for window_id in hit_path]
+    except (TypeError, ValueError):
+        return False
+    return bool(path) and path[0] == pointer_id and active_id in path
+
+
+def _x11_pointer_hit_path(expected_x, expected_y):
+    """Return the root-to-leaf X11 hit path, or None when it is unverifiable."""
+    try:
+        x11 = ctypes.CDLL(ctypes.util.find_library("X11") or "libX11.so.6")
+    except OSError:
+        return None
+
+    display_type = ctypes.c_void_p
+    window_type = ctypes.c_ulong
+    x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+    x11.XOpenDisplay.restype = display_type
+    display = x11.XOpenDisplay(None)
+    if not display:
+        return None
+
+    try:
+        x11.XDefaultScreen.argtypes = [display_type]
+        x11.XDefaultScreen.restype = ctypes.c_int
+        x11.XRootWindow.argtypes = [display_type, ctypes.c_int]
+        x11.XRootWindow.restype = window_type
+        x11.XQueryPointer.argtypes = [
+            display_type,
+            window_type,
+            ctypes.POINTER(window_type),
+            ctypes.POINTER(window_type),
+            ctypes.POINTER(ctypes.c_int),
+            ctypes.POINTER(ctypes.c_int),
+            ctypes.POINTER(ctypes.c_int),
+            ctypes.POINTER(ctypes.c_int),
+            ctypes.POINTER(ctypes.c_uint),
+        ]
+        x11.XQueryPointer.restype = ctypes.c_int
+        x11.XCloseDisplay.argtypes = [display_type]
+        x11.XCloseDisplay.restype = ctypes.c_int
+
+        root = x11.XRootWindow(display, x11.XDefaultScreen(display))
+        current = root
+        path = []
+        seen = {int(root)}
+        for _ in range(64):
+            root_return = window_type()
+            child_return = window_type()
+            root_x = ctypes.c_int()
+            root_y = ctypes.c_int()
+            window_x = ctypes.c_int()
+            window_y = ctypes.c_int()
+            mask = ctypes.c_uint()
+            found = x11.XQueryPointer(
+                display,
+                current,
+                ctypes.byref(root_return),
+                ctypes.byref(child_return),
+                ctypes.byref(root_x),
+                ctypes.byref(root_y),
+                ctypes.byref(window_x),
+                ctypes.byref(window_y),
+                ctypes.byref(mask),
+            )
+            if not found or (root_x.value, root_y.value) != (expected_x, expected_y):
+                return None
+            child = int(child_return.value)
+            if not child:
+                return path or None
+            if child in seen:
+                return None
+            path.append(child)
+            seen.add(child)
+            current = window_type(child)
+        return None
+    except (AttributeError, OSError, TypeError, ValueError):
+        return None
+    finally:
+        x11.XCloseDisplay(display)
 
 
 def activate_own_x11_frame(diagnostic):
@@ -113,9 +204,23 @@ def send_x11_smoke_text(diagnostic, text, panel, wx_module):
         diagnostic["x11_input_error"] = "terminal_pointer_target_unavailable"
         return False, "keyboard_input:terminal_pointer_target_unavailable"
     pointer_pid = run("getwindowpid", pointer_window)
-    if pointer_pid.returncode != 0 or pointer_pid.stdout.strip() != str(os.getpid()):
+    pointer_path = _x11_pointer_hit_path(point.x, point.y)
+    diagnostic["x11_pointer_window_id"] = pointer_window
+    diagnostic["x11_pointer_window_pid"] = (
+        pointer_pid.stdout.strip() if pointer_pid.returncode == 0 else None
+    )
+    diagnostic["x11_pointer_hit_path"] = (
+        [f"0x{window_id:x}" for window_id in pointer_path]
+        if pointer_path
+        else []
+    )
+    if not pointer_hit_path_contains_active_window(
+        pointer_window, window_id, pointer_path
+    ):
+        diagnostic["x11_pointer_target_in_active_frame"] = False
         diagnostic["x11_input_error"] = "terminal_pointer_outside_own_process"
         return False, "keyboard_input:terminal_pointer_outside_own_process"
+    diagnostic["x11_pointer_target_in_active_frame"] = True
     if not is_active("before_click"):
         return False, "keyboard_input:foreground_lost_before_terminal_click"
     if not wx_shell_smoke_x11_guard.verify_desktop_unlocked(diagnostic, "before_click"):
