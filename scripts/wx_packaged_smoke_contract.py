@@ -50,3 +50,40 @@ def is_candidate_package_path(artifact_path: str, platform_name: str) -> bool:
             "HPC Client GUI",
         )
     return False
+
+
+def has_candidate_executable_format(artifact: Path, platform_name: str) -> bool:
+    """Reject scripts and other non-executable files at canonical package paths."""
+    try:
+        size = artifact.stat().st_size
+        with artifact.open("rb") as source:
+            header = source.read(64)
+            if platform_name == "windows":
+                if size < 0x40 or header[:2] != b"MZ":
+                    return False
+                pe_offset = int.from_bytes(header[0x3C:0x40], "little")
+                if pe_offset < 0x40 or pe_offset + 6 > size or pe_offset > 1 << 20:
+                    return False
+                source.seek(pe_offset)
+                signature = source.read(6)
+                return signature[:4] == b"PE\0\0" and int.from_bytes(
+                    signature[4:6], "little"
+                ) == 0x8664
+            if platform_name == "linux":
+                return (
+                    size >= 64
+                    and header[:4] == b"\x7fELF"
+                    and header[4:7] == b"\x02\x01\x01"
+                    and int.from_bytes(header[16:18], "little") in (2, 3)
+                    and int.from_bytes(header[18:20], "little") == 0x3E
+                )
+            if platform_name == "macos":
+                return (
+                    size >= 32
+                    and header[:4] == b"\xcf\xfa\xed\xfe"
+                    and int.from_bytes(header[4:8], "little") in (0x01000007, 0x0100000C)
+                    and int.from_bytes(header[12:16], "little") == 2
+                )
+    except OSError:
+        return False
+    return False

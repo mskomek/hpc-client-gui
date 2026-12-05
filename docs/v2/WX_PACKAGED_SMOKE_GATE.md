@@ -27,7 +27,9 @@ outputs: Windows `dist/hpc-client-gui/hpc-client-gui.exe`; Linux
 `dist/releases/v{version}/hpc-client-gui-{version}-x86_64.AppImage`; and macOS
 `dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI`. Python test stubs may
 exercise the harness and retain their raw runtime sidecar, but their parent
-report cannot pass artifact integrity.
+report cannot pass artifact integrity. The candidate must also contain the
+platform's x64 PE, ELF, or 64-bit Mach-O executable header; a script placed at
+an extensionless Linux or macOS output path is not package evidence.
 
 This is a real windowed wx run, not a headless test: the packaged terminal input
 probe uses guarded Windows `SendInput` and requires the application window to be

@@ -29,6 +29,7 @@ from wx_fresh_user_smoke import run_fresh_user_smoke
 from wx_packaged_smoke_contract import (
     EVIDENCE_CHECKS,
     REQUIRED_CHECKS,
+    has_candidate_executable_format as _has_candidate_executable_format,
     is_candidate_package_path as _is_candidate_package_path,
 )
 
@@ -252,6 +253,7 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
         "PASS"
         if artifact_in_build_output
         and artifact_is_candidate
+        and _has_candidate_executable_format(artifact, platform_name)
         and artifact_sha != "0" * 64
         and artifact_sha == final_artifact_sha
         else "FAIL"
@@ -259,7 +261,7 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
     if checks["artifact_integrity"] != "PASS":
         details.setdefault(
             "artifact_integrity",
-            "artifact path/type is not a canonical release output, changed, or unavailable",
+            "artifact is not a canonical release executable, changed, or unavailable",
         )
     try:
         final_fingerprint = source_fingerprint(ROOT)
