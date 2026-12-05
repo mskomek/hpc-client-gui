@@ -104,9 +104,17 @@ def install_splitter_ratio(
             extent = _extent(splitter, orientation)
             if extent <= 0:
                 return
-            splitter.SetSashPosition(
-                _position_for_ratio(splitter, extent, state["ratio"])
-            )
+            minimum_pane = max(0, int(splitter.GetMinimumPaneSize()))
+            if extent < minimum_pane * 2:
+                # A newly created splitter reports its default 20x20 size before
+                # its parent lays it out. Restoring against that allocation makes
+                # wx clamp the sash to a minimum pane and keep that pixel position
+                # after the real size arrives. Wait for the next size event.
+                return
+            position = _position_for_ratio(splitter, extent, state["ratio"])
+            splitter.SetSashPosition(position)
+            if abs(int(splitter.GetSashPosition()) - position) > 2:
+                return
             splitter.SetSashGravity(state["ratio"])
             state["restored"] = True
         except Exception:
