@@ -26,6 +26,16 @@ _EXCLUDED_TREES = (
     "venv/",
     ".pytest_cache/",
 )
+# Release generators and PyInstaller write these known outputs beside the
+# source tree before packaged smoke runs. They are bundled artifacts, not
+# source inputs; keep the exclusion exact so arbitrary build/source drift is
+# still rejected.
+_GENERATED_RELEASE_OUTPUTS = {
+    "SBOM.cdx.json",
+    "THIRD_PARTY_VERSIONS.txt",
+    "QT_LGPL_SOURCES.json",
+}
+_GENERATED_PYINSTALLER_TREE = "build/hpc-client-gui/"
 _DOC_SUFFIXES = {".adoc", ".md", ".rst"}
 _CACHE_PARTS = {"__pycache__", ".mypy_cache", ".ruff_cache"}
 
@@ -37,6 +47,10 @@ def is_package_input(path: str) -> bool:
         normalized = normalized[2:]
     if normalized in {".coverage", "coverage.json", "coverage.xml"} or normalized.startswith(
         ".coverage."
+    ):
+        return False
+    if normalized in _GENERATED_RELEASE_OUTPUTS or normalized.startswith(
+        _GENERATED_PYINSTALLER_TREE
     ):
         return False
     if not normalized or normalized.startswith(_EXCLUDED_TREES):

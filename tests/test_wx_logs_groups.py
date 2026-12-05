@@ -277,10 +277,16 @@ def test_wx_tree_group_click_refresh_copy_and_normal_view(tmp_path, wx_app, engl
         f"tree={tree.GetClientSize()!r} hits={native_hits!r}"
     )
     simulator = wx.UIActionSimulator()
-    simulator.MouseMove(click_point.x, click_point.y)
-    simulator.MouseClick(wx.MOUSE_BTN_LEFT)
-    wx.Yield()
-    assert tree.IsExpanded(item)
+    moved = simulator.MouseMove(click_point.x, click_point.y)
+    clicked = simulator.MouseClick(wx.MOUSE_BTN_LEFT)
+    selection = tree.GetSelection()
+    selected_text = tree.GetItemText(selection) if selection.IsOk() else ""
+    assert _pump_until(lambda: tree.IsExpanded(item), timeout_s=2.0), (
+        f"group did not expand after simulated click: moved={moved!r} "
+        f"clicked={clicked!r} active={parent.IsActive()} "
+        f"selected={selected_text!r} target={tree.GetItemText(item)!r} "
+        f"point={click_point!r} hits={native_hits!r}"
+    )
 
     child, child_cookie = tree.GetFirstChild(item)
     visible_lines = []

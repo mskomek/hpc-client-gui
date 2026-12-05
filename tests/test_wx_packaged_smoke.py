@@ -106,7 +106,7 @@ def test_windows_artifact_command_rejects_extensionless_binary():
 
 
 def test_linux_smoke_input_uses_character_events_for_ascii_text():
-    from hpc_gui.wx_shell_packaged_smoke import _send_linux_smoke_text
+    from hpc_gui.wx_shell_smoke_input_events import send_smoke_text
 
     class FakeWx:
         MOD_NONE = 0
@@ -123,7 +123,7 @@ def test_linux_smoke_input_uses_character_events_for_ascii_text():
 
     keyboard = FakeKeyboard()
 
-    assert _send_linux_smoke_text(keyboard, FakeWx, "echo PACKAGED-PTY") is True
+    assert send_smoke_text(keyboard, FakeWx, "echo PACKAGED-PTY") is True
     assert keyboard.events == [
         (ord(char.lower()), FakeWx.MOD_SHIFT if char.isupper() else FakeWx.MOD_NONE)
         for char in "echo PACKAGED-PTY"

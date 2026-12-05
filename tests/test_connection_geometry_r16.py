@@ -1,11 +1,24 @@
 """Logical DPI geometry and native connection dialog small-window acceptance."""
 from pathlib import Path
 from types import SimpleNamespace
+import time
 
 import pytest
 
 from hpc_gui.services.geometry_policy import Rect
 from hpc_gui.wx_connection_dialog_geometry import dialog_work_area, fit_dialog_bounds, footer_columns
+
+
+def _wait_for_layout(wx, predicate, timeout_s: float = 2.0) -> bool:
+    app = wx.GetApp()
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        app.ProcessPendingEvents()
+        wx.Yield()
+        if predicate():
+            return True
+        wx.MilliSleep(5)
+    return bool(predicate())
 
 
 @pytest.mark.parametrize("scale", [100, 125, 150, 200])
@@ -59,7 +72,9 @@ def test_native_dialog_actions_reachable_after_language_and_expansion(tmp_path, 
             assert dialog.cluster_toggle.GetValue() and dialog.advanced_toggle.GetValue()
             assert dialog.cluster_panel.IsShown() and dialog.advanced_panel.IsShown()
             client = dialog.dlg.GetClientSize()
-            assert dialog.scrolled.GetClientSize().height > 0
+            assert _wait_for_layout(
+                wx, lambda: dialog.scrolled.GetClientSize().height > 0
+            ), (dialog.dlg.GetSize(), dialog.scrolled.GetSize())
             for button in dialog._action_buttons:
                 rect = button.GetRect()
                 assert rect.x >= 0 and rect.y >= 0

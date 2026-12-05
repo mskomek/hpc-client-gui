@@ -55,14 +55,29 @@ def probe(root):
     remote = root / "remote"
     remote.mkdir()
     subscribers = []
+    ssh_output_chunks = []
     with MockSSHServer(remote) as server:
+
+        def record_shell_output(data):
+            ssh_output_chunks.append(data)
+            for callback in tuple(subscribers):
+                callback(data)
+
         ssh = SSHClientWrapper(SSHConnInfo(
             host="127.0.0.1", port=server.port, username=MOCK_USERNAME,
             password=MOCK_PASSWORD, known_hosts_path=str(root / "known_hosts"),
             allow_agent=False, look_for_keys=False, host_key_decision=lambda request: "once",
-        ), shell_output_cb=lambda data: [cb(data) for cb in tuple(subscribers)])
+        ), shell_output_cb=record_shell_output)
         ssh._wx_output_subscribers = subscribers
         panel = WxTerminalWebViewPanel(frame, ssh=ssh)
+        ssh_input_chunks = []
+        original_send_input = panel._send_input
+
+        def record_shell_input(data):
+            ssh_input_chunks.append(data)
+            return original_send_input(data)
+
+        panel._send_input = record_shell_input
         print("STAGE: panel constructed", flush=True)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(panel, 1, wx.EXPAND)
@@ -76,6 +91,7 @@ def probe(root):
             assert wait_until_ready(wx, lambda: panel._ready and panel._is_parity, 25), (
                 panel._webview_failure_stage, panel._webview_failure_detail)
             print("STAGE: WebView ready", flush=True)
+            panel.hpc_focus()
             diagnostic_request = panel.request_terminal_diagnostics()
             assert diagnostic_request is not None
             assert wait_until_ready(wx, lambda: panel.poll_terminal_diagnostics(diagnostic_request) is not None, 5)
@@ -85,7 +101,19 @@ def probe(root):
             print("NATIVE_DIAGNOSTICS_PASS", flush=True)
             marker = "R16-WIRE-\u00e7\u011f\u0131"
             assert panel.hpc_paste("echo " + marker + "\r")
-            assert wait_until_ready(wx, lambda: marker in (panel.hpc_get_buffer_text() or ""), 10), "real SSH output missing from xterm readback"
+            if not wait_until_ready(wx, lambda: marker in (panel.hpc_get_buffer_text() or ""), 10):
+                server_input = b"".join(server.shell_input_chunks).decode("utf-8", errors="replace")
+                ssh_input = "".join(str(chunk) for chunk in ssh_input_chunks)
+                ssh_output = "".join(str(chunk) for chunk in ssh_output_chunks)
+                buffer = panel.hpc_get_buffer_text() or ""
+                pytest.fail(
+                    "terminal paste marker did not reach xterm readback: "
+                    f"focus={diagnostics['focus']!r}; "
+                    f"marker_at_panel_input={marker in ssh_input}; "
+                    f"marker_at_server_input={marker in server_input}; "
+                    f"marker_at_ssh_output={marker in ssh_output}; "
+                    f"buffer_tail={buffer[-200:]!r}"
+                )
             print("STAGE: readback", flush=True)
             panel._handle_resize(113, 37)
             assert wait_until_ready(wx, lambda: (113, 37, 0, 0) in server.resize_sizes, 4)
