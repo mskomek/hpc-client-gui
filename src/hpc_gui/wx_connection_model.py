@@ -14,6 +14,7 @@ from hpc_gui.services.connection_controller import (
     KeyboardInteractiveRequest,
     close_session,
 )
+from hpc_gui.services.connection_attempt import ActiveConnectionAttempt
 from hpc_gui.ssh.client import (
     HostKeyChangedError,
     HostKeyInfo,
@@ -223,7 +224,12 @@ def ssh_info_from_profile(profile: dict[str, Any], model: "WxConnectionModel") -
     )
 
 
-def connect_profile(profile: dict[str, Any], model: "WxConnectionModel") -> dict[str, Any]:
+def connect_profile(
+    profile: dict[str, Any],
+    model: "WxConnectionModel",
+    *,
+    connection_attempt: ActiveConnectionAttempt | None = None,
+) -> dict[str, Any]:
     """Open the shared SSH/files/Slurm session for one selected profile."""
     output_subscribers: list[Callable[[str], None]] = []
     holder: dict[str, Any] = {}
@@ -234,6 +240,11 @@ def connect_profile(profile: dict[str, Any], model: "WxConnectionModel") -> dict
     )
     holder["ssh"] = ssh
     ssh._wx_output_subscribers = output_subscribers  # type: ignore[attr-defined]
+    active_attempt = connection_attempt or getattr(model, "_wx_active_connection", None)
+    if active_attempt is not None and not active_attempt.register(ssh):
+        raise RuntimeError("connection cancelled")
+    if active_attempt is not None:
+        ssh._connection_cancelled = active_attempt.is_cancelled  # type: ignore[attr-defined]
     try:
         ssh.connect()
         return {
@@ -249,6 +260,9 @@ def connect_profile(profile: dict[str, Any], model: "WxConnectionModel") -> dict
     except Exception:
         ssh.close()
         raise
+    finally:
+        if active_attempt is not None:
+            active_attempt.clear(ssh)
 
 
 class WxConnectionModel:
@@ -265,6 +279,7 @@ class WxConnectionModel:
         # result over a newer attempt's state (CONN-002/CONN-003).
         self._wx_attempt = 0
         self._wx_host_closed = False
+        self._wx_active_connection = ActiveConnectionAttempt()
 
     def report_connection_progress(self, message: str) -> None:
         callback = self.progress_callback

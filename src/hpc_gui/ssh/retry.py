@@ -9,6 +9,10 @@ from typing import TypeVar
 T = TypeVar("T")
 
 
+class ConnectionAttemptCancelled(RuntimeError):
+    """Raised when a cancelled connection must not begin another retry."""
+
+
 def retry_connection(
     operation: Callable[[], T],
     *,
@@ -16,13 +20,18 @@ def retry_connection(
     on_retry: Callable[[str], None],
     non_retryable: tuple[type[BaseException], ...] = (),
     delay_seconds: float = 1.0,
+    is_cancelled: Callable[[], bool] | None = None,
 ) -> T:
     """Retry a failed connection operation a bounded number of times."""
     limit = max(1, min(5, int(attempts)))
     for attempt in range(1, limit + 1):
+        if is_cancelled is not None and is_cancelled():
+            raise ConnectionAttemptCancelled("connection cancelled")
         try:
-            return operation()
+            result = operation()
         except Exception as exc:
+            if is_cancelled is not None and is_cancelled():
+                raise ConnectionAttemptCancelled("connection cancelled") from exc
             if attempt >= limit or isinstance(exc, non_retryable):
                 raise
             on_retry(
@@ -30,4 +39,8 @@ def retry_connection(
                 f"retrying in {delay_seconds:g} second(s) ({type(exc).__name__})"
             )
             time.sleep(delay_seconds)
+            continue
+        if is_cancelled is not None and is_cancelled():
+            raise ConnectionAttemptCancelled("connection cancelled")
+        return result
     raise RuntimeError("unreachable SSH retry state")

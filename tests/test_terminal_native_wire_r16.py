@@ -132,8 +132,42 @@ def probe(root):
                     f"buffer_tail={buffer[-200:]!r}"
                 )
             print("STAGE: readback", flush=True)
-            panel._handle_resize(113, 37)
-            assert wait_until_ready(wx, lambda: (113, 37, 0, 0) in server.resize_sizes, 4)
+            prior_resize_count = len(server.resize_sizes)
+            prior_geometry = (
+                server.resize_sizes[-1][:2]
+                if server.resize_sizes
+                else server.pty_sizes[-1][:2]
+            )
+            bridge_resize_messages = []
+            original_handle_resize = panel._handle_resize
+
+            def record_resize_message(cols, rows, pixel_width=0, pixel_height=0):
+                bridge_resize_messages.append((cols, rows, pixel_width, pixel_height))
+                return original_handle_resize(cols, rows, pixel_width, pixel_height)
+
+            panel._handle_resize = record_resize_message
+            prior_fragment_sequence = panel._gtk_queue.last_sequence
+            frame.SetClientSize((1120, 640))
+            frame.Layout()
+            assert wait_until_ready(
+                wx,
+                lambda: len(server.resize_sizes) > prior_resize_count
+                and any(
+                    resize[:2] != prior_geometry
+                    for resize in server.resize_sizes[prior_resize_count:]
+                ),
+                8,
+            ), (
+                "native FitAddon resize did not reach SSH PTY: "
+                f"server={server.resize_sizes!r} frame={frame.GetClientSize()!r} "
+                f"panel={panel.GetClientSize()!r} webview={panel._webview.GetClientSize()!r} "
+                f"timer_running={panel._resize_timer.IsRunning()} "
+                f"fragment_sequence={prior_fragment_sequence}->{panel._gtk_queue.last_sequence} "
+                f"fragment_inflight={panel._gtk_queue.inflight!r} "
+                f"fragment_queued={[(item.seq, item.method) for item in panel._gtk_queue._queued]!r} "
+                f"ack_timer_sequence={panel._gtk_ack_timer_seq} "
+                f"bridge_resize_messages={bridge_resize_messages!r}"
+            )
             assert ssh.client.get_transport().is_active()
             print("NATIVE_WIRE_PASS", flush=True)
         finally:
