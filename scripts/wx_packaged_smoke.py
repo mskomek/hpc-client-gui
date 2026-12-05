@@ -26,7 +26,11 @@ from wx_packaged_smoke_support import (
     start_loopback_ssh as _start_loopback_ssh,
 )
 from wx_fresh_user_smoke import run_fresh_user_smoke
-from wx_packaged_smoke_contract import EVIDENCE_CHECKS, REQUIRED_CHECKS
+from wx_packaged_smoke_contract import (
+    EVIDENCE_CHECKS,
+    REQUIRED_CHECKS,
+    is_candidate_package_path as _is_candidate_package_path,
+)
 
 try:
     from package_source_identity import PackageSourceIdentityError, source_fingerprint
@@ -85,8 +89,8 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
         try:
             artifact_path = artifact.relative_to(ROOT.resolve()).as_posix()
         except ValueError:
-            # The smoke may exercise external test stubs, but only workspace
-            # artifacts can later be validated by the repository gate.
+            # The smoke may exercise external test stubs, but only canonical
+            # release package paths can become passing evidence.
             artifact_path = ""
         try:
             artifact.relative_to((ROOT / "dist").resolve())
@@ -243,10 +247,11 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
     except OSError as exc:
         final_artifact_sha = ""
         details["artifact_integrity"] = f"cannot re-read artifact: {exc}"
+    artifact_is_candidate = _is_candidate_package_path(artifact_path, platform_name)
     checks["artifact_integrity"] = (
         "PASS"
         if artifact_in_build_output
-        and artifact_path
+        and artifact_is_candidate
         and artifact_sha != "0" * 64
         and artifact_sha == final_artifact_sha
         else "FAIL"
@@ -254,7 +259,7 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
     if checks["artifact_integrity"] != "PASS":
         details.setdefault(
             "artifact_integrity",
-            "artifact is outside dist build output, changed, or unavailable",
+            "artifact path/type is not a canonical release output, changed, or unavailable",
         )
     try:
         final_fingerprint = source_fingerprint(ROOT)
