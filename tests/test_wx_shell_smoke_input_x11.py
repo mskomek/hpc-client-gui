@@ -35,6 +35,14 @@ def _result(returncode=0, stdout=""):
     return SimpleNamespace(returncode=returncode, stdout=stdout, stderr="")
 
 
+def _install_application_hit_path(monkeypatch):
+    monkeypatch.setattr(
+        smoke_x11,
+        "_x11_pointer_hit_path",
+        lambda *_args: [42002, 42001],
+    )
+
+
 def test_packaged_smoke_routes_x11_through_guarded_input():
     source = (
         Path(__file__).parents[1] / "src/hpc_gui/wx_shell_packaged_smoke.py"
@@ -116,6 +124,7 @@ def test_pointer_mismatch_prevents_click_and_typing(monkeypatch):
 def test_lock_after_click_prevents_type_and_return(monkeypatch):
     calls = []
     lock_results = iter((True, True, False))
+    _install_application_hit_path(monkeypatch)
     monkeypatch.setattr(smoke_x11.shutil, "which", lambda _name: "/usr/bin/xdotool")
     monkeypatch.setattr(
         smoke_x11.wx_shell_smoke_x11_guard,
@@ -155,6 +164,7 @@ def test_lock_after_click_prevents_type_and_return(monkeypatch):
 def test_foreground_loss_after_typing_prevents_return(monkeypatch):
     calls = []
     active_results = iter(("42001\n", "42001\n", "42001\n", "42001\n", "42002\n"))
+    _install_application_hit_path(monkeypatch)
     monkeypatch.setattr(smoke_x11.shutil, "which", lambda _name: "/usr/bin/xdotool")
     monkeypatch.setattr(
         smoke_x11.wx_shell_smoke_x11_guard,

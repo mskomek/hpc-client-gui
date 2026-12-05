@@ -172,8 +172,9 @@ def test_stub_settings_pass_maps_to_parent(tmp_path, monkeypatch):  # REQ-W16-SE
     assert evidence["checks"]["pty_resize"] == "FAIL"
     assert evidence["checks"]["clean_shutdown"] == "FAIL"
     assert evidence["result"] == "FAIL"
+    assert evidence["checks"]["artifact_integrity"] == "FAIL"
     for name, value in evidence["checks"].items():
-        if name not in ("pty_resize", "clean_shutdown"):
+        if name not in ("pty_resize", "clean_shutdown", "artifact_integrity"):
             assert value == "PASS", name
     # Clean-room state follows the project .tmp contract and stays outside src.
     assert evidence["details"]["workdir_outside_repo"] is False
