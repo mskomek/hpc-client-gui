@@ -69,6 +69,7 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
     exit_code = None
     loopback_root = None
     loopback_server = None
+    combined = ""
     output.parent.mkdir(parents=True, exist_ok=True)
 
     if not artifact or not artifact.is_file():
@@ -209,9 +210,6 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
                     "pty_sizes": loopback_server.pty_sizes,
                     "resize_sizes": loopback_server.resize_sizes,
                 }.__repr__()
-            result = "FAIL" if timed_out else ("PASS" if all(value == "PASS" for value in checks.values()) else "FAIL")
-            if result == "FAIL" and combined:
-                details["output_snippet"] = combined[:2000]
         except Exception as exc:
             details["error"] = f"{type(exc).__name__}: {exc}"
             result = "FAIL"
@@ -250,8 +248,17 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
     checks["source_identity"] = "PASS" if package_fingerprint and package_fingerprint == final_fingerprint else "FAIL"
     if package_fingerprint and final_fingerprint and package_fingerprint != final_fingerprint:
         details["source_identity"] = "package inputs changed while smoke was running"
-    if not all(value == "PASS" for value in checks.values()):
-        result = "FAIL"
+    # Decide after all evidence fields are finalized. `artifact_integrity`
+    # starts as FAIL and is filled only after the smoke subprocess has exited.
+    result = (
+        "PASS"
+        if not details.get("error")
+        and not details.get("timeout")
+        and all(value == "PASS" for value in checks.values())
+        else "FAIL"
+    )
+    if result == "FAIL" and combined:
+        details["output_snippet"] = combined[:2000]
 
     # Build evidence JSON per spec
     try:
