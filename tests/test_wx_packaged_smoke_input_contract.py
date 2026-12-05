@@ -89,6 +89,8 @@ def test_packaged_smoke_routes_native_input_through_platform_helpers():
     assert "activate_own_x11_frame" in x11
     assert '"getmouselocation", "--shell"' in x11
     assert '"getwindowpid", pointer_window' in x11
+    assert "_x11_pointer_hit_path(" in x11
+    assert "pointer_hit_path_contains_active_window(" in x11
     assert '"not_required_for_x11"' in x11
     assert "verify_desktop_unlocked" in x11
     assert "LockedHint" in guard
