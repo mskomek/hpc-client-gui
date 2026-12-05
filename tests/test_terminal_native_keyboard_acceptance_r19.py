@@ -14,7 +14,7 @@ from support.subprocess_environment import project_python_environment
 
 
 pytestmark = [pytest.mark.gui, pytest.mark.subprocess, pytest.mark.regression]
-MARKER = "R19-native-Klavyeden-çalışma-Ω"
+MARKER = "R28-native-Klavyeden-çğıöşü-Ω"
 
 
 def test_windows_native_keyboard_reaches_loopback_ssh_pty(record_property):
@@ -52,8 +52,13 @@ def test_windows_native_keyboard_reaches_loopback_ssh_pty(record_property):
     diagnostic = evidence["diagnostic"]
     assert evidence["status"] == "PASS"
     assert evidence["readback"] == "present"
+    assert evidence["rendered_readback"] is True
     assert evidence["marker"] == MARKER
-    assert evidence["native_control_bytes"] == {"ctrl_c": True, "ctrl_z": True}
+    assert evidence["native_control_bytes"] == {
+        "ctrl_c": True,
+        "ctrl_z": True,
+        "ctrl_d": True,
+    }
     assert evidence["pty_initial_size"] == [96, 31]
     assert diagnostic["webview_visible"] is True
     assert diagnostic["webview_client_size"][0] > 0
@@ -137,7 +142,7 @@ def _run_native_child() -> int:
             _anonymous_ = ("data",)
             _fields_ = [("type", wintypes.DWORD), ("data", InputUnion)]
 
-        key_code = {"C": 0x43, "Z": 0x5A}[key_name]
+        key_code = {"C": 0x43, "Z": 0x5A, "D": 0x44}[key_name]
         keyup = 0x0002
         events = (Input * 4)(
             Input(1, InputUnion(ki=KeyboardInput(0x11, 0, 0, 0, 0))),
@@ -246,9 +251,11 @@ def _run_native_child() -> int:
                 wx.CallLater(100, wait_for_readback)
 
             def wait_for_readback() -> None:
-                if marker_seen.is_set():
+                rendered = MARKER in (panel.hpc_get_buffer_text() or "")
+                result["rendered_readback"] = rendered
+                if marker_seen.is_set() and rendered:
                     if not result.get("native_control_keys_dispatched"):
-                        for key_name in ("C", "Z"):
+                        for key_name in ("C", "Z", "D"):
                             if not send_control_key(frame, panel, wx, diagnostic, key_name):
                                 finish("FAIL", "native_ctrl_key_send_failed:" + key_name)
                                 return
@@ -264,6 +271,7 @@ def _run_native_child() -> int:
                 result["native_control_bytes"] = {
                     "ctrl_c": b"\x03" in chunks,
                     "ctrl_z": b"\x1a" in chunks,
+                    "ctrl_d": b"\x04" in chunks,
                 }
                 if all(result["native_control_bytes"].values()):
                     finish("PASS")
@@ -285,6 +293,7 @@ def _run_native_child() -> int:
             result["native_control_bytes"] = {
                 "ctrl_c": b"\x03" in received_bytes,
                 "ctrl_z": b"\x1a" in received_bytes,
+                "ctrl_d": b"\x04" in received_bytes,
             }
 
     # The parent captures this through a locale-dependent Windows text pipe.

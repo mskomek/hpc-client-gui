@@ -174,6 +174,7 @@ class SSHClientWrapper:
             lambda: self._connect_once(info, shell_size=shell_size),
             attempts=get_ssh_connection_attempts(),
             on_retry=self.log,
+            is_cancelled=getattr(self, "_connection_cancelled", None),
             non_retryable=(
                 HostKeyChangedError,
                 HostKeyRejectedError,
