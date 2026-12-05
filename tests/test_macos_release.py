@@ -121,13 +121,24 @@ def test_dmg_budget_override_is_validated(tmp_path):
     assert rm.dmg_budget_mib({rm.DMG_BUDGET_ENV: "750"}) == 750
 
 
+def _dmg_with_reported_size(size_bytes):
+    return SimpleNamespace(stat=lambda: SimpleNamespace(st_size=size_bytes))
+
+
 @pytest.mark.release
 @pytest.mark.semantic
-def test_dmg_over_budget_is_rejected(tmp_path):
-    dmg = tmp_path / "hpc-client-gui_macos_arm64.dmg"
-    dmg.write_bytes(b"x" * (601 * 1024 * 1024))
+def test_dmg_over_budget_is_rejected():
+    dmg = _dmg_with_reported_size(601 * 1024 * 1024)
     with pytest.raises(rm.PackagingError, match="package-size budget"):
         rm.check_dmg_budget(dmg, 600)
+
+
+@pytest.mark.release
+@pytest.mark.semantic
+def test_dmg_at_budget_is_accepted():
+    dmg = _dmg_with_reported_size(600 * 1024 * 1024)
+    line = rm.check_dmg_budget(dmg, 600)
+    assert "600.00 MiB" in line and "budget: 600 MiB" in line
 
 
 @pytest.mark.release
