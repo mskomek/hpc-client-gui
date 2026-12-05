@@ -79,7 +79,9 @@ def test_real_ssh_negative_outcome(tmp_path, panel_factory, monkeypatch, caplog,
 
 def test_cancel_at_host_key_discards_late_real_transport(tmp_path, panel_factory, monkeypatch):
     closed = Event()
+    result_drained = Event()
     close = SSHClientWrapper.close
+    call_after = wx.CallAfter
 
     def observe_close(ssh):
         try:
@@ -87,7 +89,20 @@ def test_cancel_at_host_key_discards_late_real_transport(tmp_path, panel_factory
         finally:
             closed.set()
 
+    def observe_call_after(callback, *args, **kwargs):
+        # Wait through the worker's result callback, not just the Cancel click.
+        if getattr(callback, "__name__", "") == "done":
+            def drain_result(*callback_args, **callback_kwargs):
+                try:
+                    return callback(*callback_args, **callback_kwargs)
+                finally:
+                    result_drained.set()
+
+            return call_after(drain_result, *args, **kwargs)
+        return call_after(callback, *args, **kwargs)
+
     monkeypatch.setattr(SSHClientWrapper, "close", observe_close)
+    monkeypatch.setattr(wx, "CallAfter", observe_call_after)
     with MockSSHServer(tmp_path) as server:
         panel, model, controls = panel_factory(_profile(server.port, ssh_timeout=5))
         storage.update_settings({"ssh_connection_attempts": 1})
@@ -101,10 +116,11 @@ def test_cancel_at_host_key_discards_late_real_transport(tmp_path, panel_factory
 
         model._host_key_decision = decide
         _dispatch(controls["connect"], wx.EVT_BUTTON)
-        _wait_for(lambda: closed.is_set() and bool(server.pty_sizes))
+        _wait_for(lambda: closed.is_set() and result_drained.is_set())
         assert model.controller.session is None
         assert model.controller.state.value == "disconnected"
         assert controls["connect"].IsEnabled()
+        assert not server.pty_sizes
 
 
 def test_ssh_banner_timeout_rearms_connection(panel_factory, monkeypatch):
