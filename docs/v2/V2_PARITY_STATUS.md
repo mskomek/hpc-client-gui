@@ -34,7 +34,7 @@ Automated evidence only; manual-only behavior is never marked covered.
 | GUI-PLUGIN-001 | COVERED | plugin_manager_dialog.py | wx_plugins.py | test_wx_plugins.py |
 | GUI-PLUGIN-002 | COVERED | ansys_lint_results_dialog.py | wx_ansys_view.py; wx_ansys.py | test_wx_ansys_view.py; test_wx_ansys.py |
 | GUI-SET-001 | COVERED | retired Qt Settings dialog | wx_settings.py; wx_settings_view.py; wx_settings_preferences.py; wx_shortcut_editor.py; wx_shortcuts.py | test_wx_settings.py; test_wx_settings_preferences_native.py; test_wx_settings_speed_native.py; test_wx_shortcut_preferences.py; test_transfer_speed_test.py; test_transfer_speed_test_ssh_wire.py — global/profile preferences, speed-test lifecycle, file associations, Smart Open, Apply/Cancel, profile/plugin preservation, and editable persisted shortcuts with live shell accelerator refresh are exercised |
-| GUI-LOG-001 | COVERED | logs_widget.py | wx_logs.py | test_wx_logs.py |
+| GUI-LOG-001 | COVERED | logs_widget.py | wx_logs.py | test_wx_logs.py; test_wx_logs_groups.py |
 | GUI-HELP-001 | COVERED | help_dialog.py | wx_help.py | test_wx_help.py |
 | GUI-I18N-001 | PARTIAL | main_window.py | wx_shell.py; wx_connection.py; wx_connection_dialog.py | test_wx_connection_profiles.py; test_wx_i18n.py |
 | GUI-A11Y-001 | PARTIAL | GUI_FEATURE_PARITY_BASELINE.md | wx_connection.py; wx_connection_dialog.py | test_wx_a11y.py; test_wx_connection_profiles.py |

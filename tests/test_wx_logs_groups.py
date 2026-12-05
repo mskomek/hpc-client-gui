@@ -251,7 +251,7 @@ def test_wx_tree_group_click_refresh_copy_and_normal_view(tmp_path, wx_app, engl
 
     bounds = tree.GetBoundingRect(item, True)
     rect = bounds[0] if isinstance(bounds, tuple) else bounds
-    click_point = None
+    click_position = None
     native_hits = []
     for fraction in (0.5, 0.75, 0.9, 0.25):
         candidate = wx.Point(
@@ -269,23 +269,24 @@ def test_wx_tree_group_click_refresh_copy_and_normal_view(tmp_path, wx_app, engl
             )
         )
         if hit_item == item and not (hit_flags & wx.TREE_HITTEST_ONITEMBUTTON):
-            click_point = tree.ClientToScreen(candidate)
+            click_position = candidate
             break
-    assert click_point is not None, (
+    assert click_position is not None, (
         f"no native label hit point for grouped item {tree.GetItemText(item)!r}: "
         f"rect={rect!r} frame={parent.GetClientSize()!r} host={host.GetClientSize()!r} "
         f"tree={tree.GetClientSize()!r} hits={native_hits!r}"
     )
-    simulator = wx.UIActionSimulator()
-    moved = simulator.MouseMove(click_point.x, click_point.y)
-    clicked = simulator.MouseClick(wx.MOUSE_BTN_LEFT)
+    click_event = wx.MouseEvent(wx.wxEVT_LEFT_DOWN)
+    click_event.SetPosition(click_position)
+    processed = tree.GetEventHandler().ProcessEvent(click_event)
     selection = tree.GetSelection()
     selected_text = tree.GetItemText(selection) if selection.IsOk() else ""
-    assert _pump_until(lambda: tree.IsExpanded(item), timeout_s=2.0), (
-        f"group did not expand after simulated click: moved={moved!r} "
-        f"clicked={clicked!r} active={parent.IsActive()} "
+    assert processed and selection == item and _pump_until(
+        lambda: tree.IsExpanded(item), timeout_s=2.0
+    ), (
+        f"group click event did not select and expand its target: processed={processed!r} "
         f"selected={selected_text!r} target={tree.GetItemText(item)!r} "
-        f"point={click_point!r} hits={native_hits!r}"
+        f"position={click_position!r} hits={native_hits!r}"
     )
 
     child, child_cookie = tree.GetFirstChild(item)
