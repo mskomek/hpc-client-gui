@@ -33,6 +33,20 @@ def test_release_workflow_keeps_linux_smoke_without_package_managers() -> None:
     assert "*.deb" not in workflow
 
 
+def test_release_workflow_smokes_the_built_appimage_gui() -> None:
+    workflow = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+    assert 'APPIMAGE_EXTRACT_AND_RUN: "1"' in workflow
+    assert 'HPC_GUI_TEST_XVFB_ISOLATED: "1"' in workflow
+    assert (
+        "--artifact dist/releases/v${{ github.event.inputs.version }}/"
+        "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage"
+    ) in workflow
+    assert (
+        "--output dist/releases/v${{ github.event.inputs.version }}/"
+        "linux-appimage-wx-packaged-smoke.json"
+    ) in workflow
+
+
 def test_linux_distro_compatibility_checks_remain_in_scope() -> None:
     matrix = (ROOT / "docs/wiki/Compatibility-and-Support-Matrix.md").read_text(encoding="utf-8")
     test_files = (

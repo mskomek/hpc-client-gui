@@ -44,6 +44,7 @@ from hpc_gui.jobs.job_submission_follow import install_submission_callback
 from hpc_gui.config import storage
 from hpc_gui.services.output_channel_resolver import OutputResolver
 from hpc_gui.wx_host import make_host
+from hpc_gui.wx_view_support import call_after_if_alive
 
 
 
@@ -126,13 +127,14 @@ def _build_jobs(parent, model: WxJobsModel | None, *, list_jobs, read_output, ca
     if views.files.open_main_files is not None:
         views.files.open_main_files.Bind(wx.EVT_BUTTON, _open_in_main_files)
     timer = wx.Timer(host)
+    post_owner = host.GetTopLevelParent()
 
     def post(callback, *args):
-        try:
-            if wx.GetApp() is not None:
-                wx.CallAfter(callback, *args)
-        except BaseException:
-            pass
+        with state_lock:
+            return call_after_if_alive(
+                wx, post_owner, callback, *args,
+                alive=lambda: not state.get("closed", True),
+            )
 
     provider_status_controller = ProviderStatusController(ProviderStatusBindings(
         state=state, state_lock=state_lock, kwargs=kwargs,

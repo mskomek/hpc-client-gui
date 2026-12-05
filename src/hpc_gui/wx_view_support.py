@@ -26,29 +26,60 @@ def list_item_index_at_client_point(listing, point):
     """Resolve a client point against nearby native rows and fall back safely."""
     count = listing.GetItemCount()
     hit_index = -1
+    shifted_point = point
+    first_rect_y = 0
+    if count:
+        try:
+            first_rect_y = listing.GetItemRect(0).GetY()
+            if first_rect_y:
+                shifted_point = type(point)(point.x, point.y + first_rect_y)
+        except (AttributeError, RuntimeError, TypeError):
+            pass
     try:
         hit_index, _flags = listing.HitTest(point)
     except (AttributeError, RuntimeError):
         pass
 
-    if 0 <= hit_index < count:
-        for index in (hit_index, hit_index - 1, hit_index + 1):
-            if not 0 <= index < count:
-                continue
-            try:
-                if listing.GetItemRect(index).Contains(point):
-                    return index
-            except RuntimeError:
-                continue
-        return hit_index
+    indexes = (
+        tuple(index for index in (hit_index, hit_index - 1, hit_index + 1) if 0 <= index < count)
+        if 0 <= hit_index < count
+        else range(count)
+    )
 
-    for index in range(count):
-        try:
-            if listing.GetItemRect(index).Contains(point):
-                return index
-        except RuntimeError:
-            return -1
-    return -1
+    def row_for(candidate):
+        checked = False
+        for index in indexes:
+            try:
+                rect = listing.GetItemRect(index)
+                checked = True
+                if rect.Contains(candidate):
+                    return index, checked
+            except (AttributeError, RuntimeError):
+                continue
+        return None, checked
+
+    raw_row, raw_checked = row_for(point)
+    shifted_row, shifted_checked = (None, False)
+    if shifted_point is not point:
+        shifted_row, shifted_checked = row_for(shifted_point)
+
+    # Native GTK hit testing uses the list body origin while GetItemRect can
+    # include the report header. Prefer the adjusted rectangle when it agrees
+    # with HitTest; retain raw geometry when it agrees with the native result.
+    if 0 <= hit_index < count:
+        if raw_row == hit_index:
+            return raw_row
+        if shifted_row == hit_index:
+            return shifted_row
+        if raw_row is not None:
+            return raw_row
+        if shifted_row is not None:
+            return shifted_row
+        return hit_index if not (raw_checked or shifted_checked) else -1
+
+    if raw_row is not None:
+        return raw_row
+    return shifted_row if shifted_row is not None else -1
 
 
 def call_after_if_alive(wx, owner, callback, *args, alive=None):
@@ -56,22 +87,28 @@ def call_after_if_alive(wx, owner, callback, *args, alive=None):
 
     The queued wrapper checks again on the UI thread because the owner can be
     destroyed after a worker posts the callback but before wx dispatches it.
+    The pre-post guard is Python-only: wx object probes are unsafe from worker
+    threads while a window is being torn down.
     """
-    def can_run():
+    def state_is_alive():
         try:
-            if alive is not None and not alive():
-                return False
-            if wx.GetApp() is None:
-                return False
-            return owner is None or not owner.IsBeingDeleted()
+            return alive is None or bool(alive())
         except Exception:
             return False
 
-    if not can_run():
+    def owner_is_alive_on_ui_thread():
+        try:
+            return wx.GetApp() is not None and (
+                owner is None or not owner.IsBeingDeleted()
+            )
+        except Exception:
+            return False
+
+    if not state_is_alive():
         return False
 
     def invoke():
-        if can_run():
+        if state_is_alive() and owner_is_alive_on_ui_thread():
             callback(*args)
 
     try:

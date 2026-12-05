@@ -43,7 +43,11 @@ def _artifact_command(artifact: Path, platform_name: str) -> list[str]:
     """Build the packaged runtime command for the platform artifact layout."""
     if artifact.suffix == ".py":
         return [sys.executable, str(artifact), "--wx-smoke"]
-    if artifact.suffix == ".exe" or (platform_name == "linux" and not artifact.suffix):
+    if platform_name == "macos" and not artifact.suffix:
+        return [str(artifact), "--wx-smoke"]
+    if artifact.suffix == ".exe" or (
+        platform_name == "linux" and artifact.suffix.lower() in {"", ".appimage"}
+    ):
         return [str(artifact), "--wx-smoke"]
     raise ValueError(f"unsupported {platform_name} artifact type: {artifact.suffix or '<no suffix>'}")
 

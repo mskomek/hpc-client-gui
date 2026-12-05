@@ -128,13 +128,15 @@ def test_w40_gui_window_geometry_roundtrip_opens_connection_page(isolated_config
         frame.SetSize(150, 120, 1280, 760)
         notebook.SetSelection(4)
         _pump(wx, app)
+        # Window managers clamp requested geometry to the active work area.
+        initial_size = frame.GetSize()
         frame.Close()  # real close path persists state
         _pump(wx, app, rounds=6)
     finally:
         _pump(wx, app)
     raw = storage.get_main_window_state()
     assert raw is not None
-    assert raw["width"] == 1280 and raw["height"] == 760
+    assert raw["width"] == initial_size.width and raw["height"] == initial_size.height
     assert raw["selected_tab"] == 4
     frame2, _l2, _s2 = create_shell_frame(app, tray_factory=lambda _p: None)
     try:
