@@ -18,7 +18,10 @@ from support.wx_file003_stress_support import (
     wx,
 )
 from support.wx_file003_stress_support import wx_app, _cleanup_windows_after_test  # noqa: F401
-from support.wx_event_coords import prepare_visible_frame
+from support.wx_event_coords import (
+    context_menu_background_screen_point,
+    prepare_visible_frame,
+)
 from hpc_gui.wx_local_files import LocalBrowserModel
 from mock_hpc_files import MockRemoteFilesBackend
 
@@ -72,7 +75,7 @@ def test_stress_a_right_click_retarget(wx_app, monkeypatch):
             expected = tuple(sorted((paths[first], paths[second])))
         elif mode == 3:  # background, below the last row
             _select_only(listing, 0)
-            position = listing.ClientToScreen(wx.Point(5, listing.GetSize().height - 4))
+            position = context_menu_background_screen_point(listing, wx)
             listing.ProcessEvent(_context_event(listing, position))
             expected = ()
         else:  # keyboard context menu key

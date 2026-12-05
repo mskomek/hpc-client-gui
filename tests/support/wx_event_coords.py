@@ -43,6 +43,21 @@ def context_menu_screen_point(listing, row: int, wx_module):
     raise AssertionError(f"row {row} has no hit-testable context-menu point")
 
 
+def context_menu_background_screen_point(listing, wx_module):
+    """Return a visible blank point the production list hit test treats as background."""
+    from hpc_gui.wx_view_support import list_item_index_at_client_point
+
+    size = listing.GetClientSize()
+    if size.width <= 0 or size.height <= 0:
+        raise AssertionError("listing has no visible client area")
+    x = min(5, size.width - 1)
+    for y in range(size.height - 1, -1, -1):
+        point = wx_module.Point(x, y)
+        if list_item_index_at_client_point(listing, point) < 0:
+            return listing.ClientToScreen(point)
+    raise AssertionError("listing has no hit-testable background point")
+
+
 def notebook_context_screen_point(notebook, page: int, wx_module):
     """Return a screen point inside a notebook tab for context-menu tests.
 
