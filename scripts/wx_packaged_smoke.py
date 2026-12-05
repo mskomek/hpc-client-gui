@@ -66,6 +66,7 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
         package_fingerprint = ""
         details["source_identity"] = str(exc)
     artifact_path = ""
+    artifact_in_build_output = False
     exit_code = None
     loopback_root = None
     loopback_server = None
@@ -87,6 +88,13 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
             # The smoke may exercise external test stubs, but only workspace
             # artifacts can later be validated by the repository gate.
             artifact_path = ""
+        try:
+            artifact.relative_to((ROOT / "dist").resolve())
+            artifact_in_build_output = True
+        except ValueError:
+            # A test stub under the repository's .tmp tree is not a built
+            # package and must never produce release-eligible evidence.
+            pass
         # The artifact owns the runtime probe.  No source import or --help heuristic counts as evidence.
         env = {k: v for k, v in os.environ.items()}
         env.pop("PYTHONPATH", None)
@@ -236,10 +244,18 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
         final_artifact_sha = ""
         details["artifact_integrity"] = f"cannot re-read artifact: {exc}"
     checks["artifact_integrity"] = (
-        "PASS" if artifact_path and artifact_sha != "0" * 64 and artifact_sha == final_artifact_sha else "FAIL"
+        "PASS"
+        if artifact_in_build_output
+        and artifact_path
+        and artifact_sha != "0" * 64
+        and artifact_sha == final_artifact_sha
+        else "FAIL"
     )
     if checks["artifact_integrity"] != "PASS":
-        details.setdefault("artifact_integrity", "artifact is outside the repository, changed, or unavailable")
+        details.setdefault(
+            "artifact_integrity",
+            "artifact is outside dist build output, changed, or unavailable",
+        )
     try:
         final_fingerprint = source_fingerprint(ROOT)
     except PackageSourceIdentityError as exc:

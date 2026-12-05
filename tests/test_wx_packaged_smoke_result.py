@@ -19,7 +19,9 @@ def test_all_candidate_checks_pass_only_after_identity_checks_finalize(tmp_path,
         sys.path.insert(0, scripts)
     import wx_packaged_smoke as runner
 
-    artifact = tmp_path / "candidate.exe"
+    artifact_dir = tmp_path / "dist"
+    artifact_dir.mkdir()
+    artifact = artifact_dir / "candidate.exe"
     artifact.write_bytes(b"candidate")
     output = tmp_path / "smoke.json"
     temp_root = tmp_path / ".tmp"
