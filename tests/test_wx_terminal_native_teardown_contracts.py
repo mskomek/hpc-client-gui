@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from hpc_gui.wx_terminal_webview_bridge import TerminalBridgeMixin
+from hpc_gui.wx_terminal_webview_io import TerminalIOMixin
 from hpc_gui.wx_terminal_webview_lifecycle import TerminalLifecycleMixin
 
 
@@ -203,6 +204,76 @@ def test_loaded_from_retired_webview_cannot_restore_native_state():
     assert panel._native_created
     assert panel._page_loaded
     assert panel.a11y_calls == 1
+
+
+def test_local_reload_buffers_output_until_new_bridge_ready():
+    class Panel(TerminalBridgeMixin, TerminalIOMixin):
+        def __init__(self):
+            self._closed = False
+            self._ready = True
+            self._page_loaded = True
+            self._is_parity = True
+            self._webview = object()
+            self._gtk_base_url = "file:///app/wx_index.html"
+            self._generation = 1
+            self._pending = []
+            self._pending_bytes = 0
+            self._pending_paste = []
+            self._pending_paste_bytes = 0
+            self._retired_webviews = []
+            self._readiness_timer = None
+            self.calls = []
+            self._schedule_fit = lambda: None
+            self._run_js = self.calls.append
+            self._update_accessibility_label = lambda: None
+
+    class _Navigation:
+        def __init__(self, url):
+            self.url = url
+            self.vetoed = False
+
+        def GetURL(self):
+            return self.url
+
+        def Veto(self):
+            self.vetoed = True
+
+        def Skip(self):
+            pass
+
+    panel = Panel()
+    navigation = _Navigation("file:///app/wx_index.html")
+    panel._on_navigating(navigation)
+    assert not navigation.vetoed
+    assert panel._ready is False
+    assert panel._page_loaded is False
+
+    panel.hpc_write("output during reload")
+    assert panel._pending == ["output during reload"]
+    assert panel.calls == []
+
+    panel._on_loaded(navigation)
+    assert panel._page_loaded is True
+    panel._on_bridge_ready()
+    assert panel._pending == []
+    assert any("output during reload" in call for call in panel.calls)
+
+    fragment = _Navigation("file:///app/wx_index.html#hpc=%7B%22op%22%3A%22hpcWrite%22%7D")
+    panel._on_navigating(fragment)
+    assert not fragment.vetoed
+    assert panel._ready is True
+    assert panel._page_loaded is True
+    generation_index = next(
+        i for i, call in enumerate(panel.calls) if "hpcSetSessionGeneration" in call
+    )
+    output_index = next(i for i, call in enumerate(panel.calls) if "hpcWrite" in call)
+    assert generation_index < output_index
+
+    unrelated = _Navigation("file:///other/index.html#hpc=%7B%22op%22%3A%22hpcWrite%22%7D")
+    panel._on_navigating(unrelated)
+    assert not unrelated.vetoed
+    assert panel._ready is False
+    assert panel._page_loaded is False
 
 
 @pytest.mark.parametrize("method", ["_on_loaded", "_on_error"])

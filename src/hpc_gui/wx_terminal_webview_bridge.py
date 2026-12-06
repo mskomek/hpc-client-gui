@@ -42,6 +42,16 @@ class TerminalBridgeMixin:
                 # Block external navigation / popup
                 event.Veto()
                 return
+            # GTK sends bridge commands as same-document #hpc= fragment
+            # navigations. Keep readiness only for those fragments on this
+            # terminal document; reset it for any real document navigation.
+            fragment = url.partition("#")[2]
+            document_url = url.partition("#")[0]
+            base_url = getattr(self, "_gtk_base_url", "")
+            fragment_command = fragment.startswith("hpc=") and document_url == base_url
+            if not fragment_command:
+                self._ready = False
+                self._page_loaded = False
         except Exception:
             try:
                 event.Veto()
