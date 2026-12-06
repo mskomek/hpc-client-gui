@@ -254,7 +254,12 @@ jobs:
             dist/releases/v${{ needs.validate-release-version.outputs.version }}/bundle-size-report-macos-arm64.txt
             dist/releases/v${{ needs.validate-release-version.outputs.version }}/macos-arm64-wx-packaged-smoke.json
             dist/releases/v${{ needs.validate-release-version.outputs.version }}/macos-arm64-wx-packaged-smoke.runtime.json
-            dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI
+      - name: Upload arm64 smoke executable evidence
+        if: ${{ always() && steps.build-macos-arm64-release.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hpc-client-gui-macos-arm64-smoke-executable-${{ needs.validate-release-version.outputs.version }}
+          path: dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI
 
   build-macos-x86_64:
     name: macOS x86_64 artifacts
@@ -310,7 +315,12 @@ jobs:
             dist/releases/v${{ needs.validate-release-version.outputs.version }}/bundle-size-report-macos-x86_64.txt
             dist/releases/v${{ needs.validate-release-version.outputs.version }}/macos-x86_64-wx-packaged-smoke.json
             dist/releases/v${{ needs.validate-release-version.outputs.version }}/macos-x86_64-wx-packaged-smoke.runtime.json
-            dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI
+      - name: Upload x86_64 smoke executable evidence
+        if: ${{ always() && steps.build-macos-x86_64-release.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hpc-client-gui-macos-x86_64-smoke-executable-${{ needs.validate-release-version.outputs.version }}
+          path: dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI
 
   sign-macos-arm64:
     name: Sign and notarize macOS arm64
