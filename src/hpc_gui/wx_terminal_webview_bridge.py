@@ -249,10 +249,14 @@ class TerminalBridgeMixin:
                         and msg.get("seq") == self._gtk_query_seq
                         and msg.get("generation") == self._generation):
                     value = msg.get("value")
-                    self._gtk_screen_snapshot = value if isinstance(value, dict) else None
+                    stale = getattr(self, "_gtk_query_stale", False)
+                    self._gtk_screen_snapshot = (
+                        value if isinstance(value, dict) and not stale else None
+                    )
                     self._stop_fragment_response_timer()
                     self._gtk_query_pending = False
                     self._gtk_query_seq = None
+                    self._gtk_query_stale = False
                 return
             if mtype == "ready":
                 self._on_bridge_ready()

@@ -78,6 +78,7 @@ def test_lost_snapshot_reply_retries_with_fresh_sequence(monkeypatch):
     panel._gtk_response_deadline = 0
     TerminalFragmentTransportMixin._on_fragment_response_timeout(panel)
     assert not panel._gtk_query_pending
+    assert not panel._gtk_query_stale
     assert panel._gtk_query_seq is None
 
     assert TerminalFragmentTransportMixin._gtk_get_snapshot(panel) is None
@@ -86,6 +87,8 @@ def test_lost_snapshot_reply_retries_with_fresh_sequence(monkeypatch):
 
     _deliver(panel, first, {"lines": [{"text": "stale"}]})
     assert panel._gtk_screen_snapshot is None
+    assert panel._gtk_query_pending
+    assert not panel._gtk_query_stale
     _deliver(panel, second, {"lines": [{"text": "fresh"}]})
     assert panel._gtk_screen_snapshot == {"lines": [{"text": "fresh"}]}
     assert not panel._gtk_query_pending
@@ -100,10 +103,13 @@ def test_output_invalidates_pending_snapshot_then_fresh_snapshot_contains_marker
     assert TerminalFragmentTransportMixin._fragment_enqueue(
         panel, "hpcWrite", "marker arrived"
     )
-    assert not panel._gtk_query_pending
+    assert panel._gtk_query_pending
+    assert panel._gtk_query_stale
 
     _deliver(panel, first, {"lines": [{"text": "stale"}]})
     assert panel._gtk_screen_snapshot is None
+    assert not panel._gtk_query_pending
+    assert not panel._gtk_query_stale
     assert TerminalFragmentTransportMixin._fragment_acknowledged(panel, first)
     write = panel._gtk_queue.inflight
     assert write is not None and write.method == "hpcWrite"

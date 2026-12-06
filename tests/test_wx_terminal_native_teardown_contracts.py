@@ -80,6 +80,9 @@ class _Panel(TerminalLifecycleMixin, _NativeParent):
     def _stop_fragment_ack_timer(self):
         pass
 
+    def _stop_fragment_response_timer(self):
+        pass
+
     def IsBeingDeleted(self):
         return False
 
