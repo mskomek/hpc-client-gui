@@ -156,7 +156,9 @@ def test_macos_input_clicks_terminal_and_waits_for_dom_focus(monkeypatch):
     assert panel.focus_count == 2
 
 
-def test_macos_input_fails_closed_when_dom_focus_is_unconfirmed(monkeypatch):
+def test_macos_input_can_be_sent_after_click_when_dom_focus_readback_is_unavailable(
+    monkeypatch,
+):
     frame = _Frame(active=True)
     panel = _Panel()
     panel._webview = SimpleNamespace(
@@ -175,10 +177,35 @@ def test_macos_input_fails_closed_when_dom_focus_is_unconfirmed(monkeypatch):
         frame, panel, wx, "echo PACKAGED-PTY", timeout_s=0
     )
 
-    assert not sent
-    assert error == "keyboard_input:terminal_dom_focus_not_confirmed"
-    assert not wx.keyboard.events
+    assert sent and error is None
+    assert len(wx.keyboard.events) == len("echo PACKAGED-PTY") + 1
     assert diagnostic["webview_dom_focus_readback"] == "not-confirmed"
+
+
+def test_macos_input_fails_when_terminal_focus_click_cannot_be_sent(monkeypatch):
+    frame = _Frame(active=True)
+    panel = _Panel()
+    wx = _Wx(frame)
+    monkeypatch.setattr(
+        smoke_macos,
+        "request_macos_application_activation",
+        lambda: (True, "NSApplication.activate", None, {"before": 0, "after": 0}),
+    )
+    monkeypatch.setattr(smoke_macos, "wait_for_xterm_dom_focus", lambda *_args: None)
+    monkeypatch.setattr(
+        smoke_macos,
+        "_click_terminal_to_focus",
+        lambda *_args: (False, "webview_unavailable"),
+    )
+
+    sent, error, diagnostic = smoke_macos.send_macos_smoke_text(
+        frame, panel, wx, "echo PACKAGED-PTY", timeout_s=0
+    )
+
+    assert not sent
+    assert error == "keyboard_input:terminal_focus_click_failed"
+    assert not wx.keyboard.events
+    assert diagnostic["terminal_focus_click"] == "failed"
 
 
 @pytest.mark.parametrize("policy,expected_after,changed", [(0, 0, False), (1, 0, True), (2, 0, True)])
