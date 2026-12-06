@@ -120,3 +120,38 @@ def test_output_invalidates_pending_snapshot_then_fresh_snapshot_contains_marker
     assert second is not None and second > first
     _deliver(panel, second, {"lines": [{"text": "marker arrived"}]})
     assert panel._gtk_screen_snapshot == {"lines": [{"text": "marker arrived"}]}
+
+
+def test_acked_snapshot_timeout_survives_output_invalidation(monkeypatch):
+    panel = _panel(monkeypatch)
+
+    TerminalFragmentTransportMixin._gtk_get_snapshot(panel)
+    first = panel._gtk_query_seq
+    assert first is not None
+    assert TerminalFragmentTransportMixin._fragment_acknowledged(panel, first)
+    assert panel._gtk_response_timer.running
+
+    assert TerminalFragmentTransportMixin._fragment_enqueue(
+        panel, "hpcWrite", "marker arrived"
+    )
+    assert panel._gtk_query_pending
+    assert panel._gtk_query_stale
+    assert panel._gtk_response_timer.running
+
+    panel._gtk_response_deadline = 0
+    TerminalFragmentTransportMixin._on_fragment_response_timeout(panel)
+    assert not panel._gtk_query_pending
+    assert panel._gtk_query_seq is None
+
+    TerminalFragmentTransportMixin._gtk_get_snapshot(panel)
+    second = panel._gtk_query_seq
+    assert second is not None and second > first
+    write = panel._gtk_queue.inflight
+    assert write is not None and write.method == "hpcWrite"
+    assert TerminalFragmentTransportMixin._fragment_acknowledged(panel, write.seq)
+    assert TerminalFragmentTransportMixin._fragment_acknowledged(panel, second)
+
+    _deliver(panel, first, {"lines": [{"text": "stale"}]})
+    assert panel._gtk_screen_snapshot is None
+    _deliver(panel, second, {"lines": [{"text": "marker arrived"}]})
+    assert panel._gtk_screen_snapshot == {"lines": [{"text": "marker arrived"}]}

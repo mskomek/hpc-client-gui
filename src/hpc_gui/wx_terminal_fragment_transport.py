@@ -51,7 +51,8 @@ class TerminalFragmentTransportMixin:
         if self._closed or self._webview is None:
             return False
         if method in {"hpcWrite", "hpcClear"}:
-            self._stop_fragment_response_timer()
+            if not self._gtk_query_pending:
+                self._stop_fragment_response_timer()
             self._gtk_screen_snapshot = None
             self._gtk_query_stale = self._gtk_query_pending
         accepted = self._gtk_queue.enqueue(method, arg)
