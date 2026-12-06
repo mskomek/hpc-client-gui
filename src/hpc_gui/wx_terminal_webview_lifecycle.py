@@ -66,6 +66,7 @@ class TerminalLifecycleMixin:
         self._gtk_screen_snapshot = None
         self._gtk_query_pending = False
         self._gtk_query_seq = None
+        self._gtk_query_stale = False
         self._write_failure_shown = False
         self._ssh = new_ssh
         self._terminal_ssh = new_ssh
@@ -150,6 +151,7 @@ class TerminalLifecycleMixin:
         self._gtk_screen_snapshot = None
         self._gtk_query_pending = False
         self._gtk_query_seq = None
+        self._gtk_query_stale = False
         self._gtk_send_scheduled = False
         # Unsubscribe
         if self._subscriber is not None and self._subscribers_list is not None:

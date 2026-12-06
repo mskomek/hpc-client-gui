@@ -34,6 +34,7 @@ class TerminalFragmentTransportMixin:
         self._gtk_screen_snapshot = None
         self._gtk_query_pending = False
         self._gtk_query_seq = None
+        self._gtk_query_stale = False
 
     def _init_fragment_timer(self):
         if self._gtk_fragment_transport and wx is not None:
@@ -52,17 +53,18 @@ class TerminalFragmentTransportMixin:
         if method in {"hpcWrite", "hpcClear"}:
             self._stop_fragment_response_timer()
             self._gtk_screen_snapshot = None
-            self._gtk_query_pending = False
-            self._gtk_query_seq = None
+            self._gtk_query_stale = self._gtk_query_pending
         accepted = self._gtk_queue.enqueue(method, arg)
         if method == "hpcGetScreenState":
             if accepted:
                 # The renderer may acknowledge the fragment before its
                 # separate screen-state response reaches wx.
                 self._gtk_query_seq = self._gtk_queue.last_sequence
+                self._gtk_query_stale = False
             else:
                 self._gtk_query_pending = False
                 self._gtk_query_seq = None
+                self._gtk_query_stale = False
         if method == "hpcWrite":
             if not self._gtk_send_scheduled:
                 self._gtk_send_scheduled = True
@@ -99,6 +101,7 @@ class TerminalFragmentTransportMixin:
             self._gtk_screen_snapshot = None
             self._gtk_query_pending = False
             self._gtk_query_seq = None
+            self._gtk_query_stale = False
 
     def _start_fragment_ack_timer(self, seq):
         if self._gtk_ack_timer is None:
@@ -149,6 +152,7 @@ class TerminalFragmentTransportMixin:
         self._stop_fragment_response_timer()
         self._gtk_query_pending = False
         self._gtk_query_seq = None
+        self._gtk_query_stale = False
 
     def _on_fragment_ack_timeout(self, _event=None):
         if self._closed or self._webview is None:
@@ -171,6 +175,7 @@ class TerminalFragmentTransportMixin:
             if current.method == "hpcGetScreenState":
                 self._gtk_query_pending = False
                 self._gtk_query_seq = None
+                self._gtk_query_stale = False
             self._gtk_screen_snapshot = None
             self._send_next_fragment()
 
