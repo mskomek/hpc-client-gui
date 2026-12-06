@@ -85,8 +85,12 @@ class TerminalLifecycleMixin:
             if self._last_resize is not None and callable(self._resize_pty):
                 try:
                     self._resize_pty(*self._last_resize)
-                except Exception:
-                    self._last_resize = None
+                except Exception as error:
+                    self._last_resize_failed = self._last_resize
+                    self._last_resize_error = type(error).__name__
+                else:
+                    self._last_resize_failed = None
+                    self._last_resize_error = ""
         else:
             self._update_status("disconnected")
             self._update_identity(None)

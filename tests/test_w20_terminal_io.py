@@ -189,6 +189,13 @@ assert panel._pending_paste == []
 calls.clear()
 assert panel.hpc_paste("live-paste") is True
 assert any("hpcPaste" in c and "live-paste" in c for c in calls), calls
+calls.clear()
+fit_requests = []
+panel._schedule_fit = lambda: fit_requests.append(True)
+panel._on_bridge_ready()
+assert any("hpcSetSessionGeneration" in c for c in calls), calls
+assert fit_requests == [True], fit_requests
+assert not any("hpcPaste" in c for c in calls), calls
 panel.close()
 frame.Destroy()
 os._exit(0)

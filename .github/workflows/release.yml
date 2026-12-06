@@ -22,7 +22,7 @@ on:
           - unsigned
 
 permissions:
-  contents: write
+  contents: read
 
 # Release builds are never auto-cancelled: a manually dispatched build must
 # always run to completion. The group only serializes concurrent dispatches
@@ -32,9 +32,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate-release-version:
+    name: Validate release version
+    runs-on: ubuntu-24.04
+    permissions: {}
+    outputs:
+      version: ${{ steps.validate.outputs.version }}
+    steps:
+      - name: Validate semantic version input
+        id: validate
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import sys
+
+          version = os.environ.get("RELEASE_VERSION", "")
+          pattern = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+          if not re.fullmatch(pattern, version):
+              print("release version must use semantic X.Y.Z format", file=sys.stderr)
+              raise SystemExit(1)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"version={version}\n")
+          PY
+
   build-linux:
     name: Linux artifacts (Ubuntu 24.04)
     runs-on: ubuntu-24.04
+    needs: validate-release-version
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -69,7 +96,7 @@ jobs:
         run: dbus-run-session -- xvfb-run -a -s '-screen 0 2560x1600x24 -nolisten tcp' bash scripts/run_x11_smoke_with_openbox.sh python scripts/ci.py release
       - name: Validate Linux packaging plan
         run: |
-          python scripts/release_linux.py --version "${{ github.event.inputs.version }}" --json
+          python scripts/release_linux.py --version "${{ needs.validate-release-version.outputs.version }}" --json
       - name: Install AppImage tool
         run: |
           if [ ! -f /tmp/appimagetool.AppImage ]; then curl --fail --location --retry 3 --output /tmp/appimagetool.AppImage https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage; fi
@@ -80,7 +107,7 @@ jobs:
           PYTHONPATH: src
           APPIMAGETOOL: /tmp/appimagetool.AppImage
         run: |
-          python scripts/release_linux.py --version "${{ github.event.inputs.version }}" --execute
+          python scripts/release_linux.py --version "${{ needs.validate-release-version.outputs.version }}" --execute
       - name: Packaged CLI smoke
         run: |
           python scripts/linux_release_smoke.py --binary dist/hpc-client-gui/hpc-client-gui
@@ -89,25 +116,25 @@ jobs:
           GDK_BACKEND: x11
           HPC_GUI_TEST_XVFB_ISOLATED: "1"
         run: |
-          dbus-run-session -- xvfb-run -a -s '-screen 0 2560x1600x24 -nolisten tcp' bash scripts/run_x11_smoke_with_openbox.sh python scripts/wx_packaged_smoke.py --artifact dist/hpc-client-gui/hpc-client-gui --platform linux --output dist/releases/v${{ github.event.inputs.version }}/linux-wx-packaged-smoke.json --timeout 45
+          dbus-run-session -- xvfb-run -a -s '-screen 0 2560x1600x24 -nolisten tcp' bash scripts/run_x11_smoke_with_openbox.sh python scripts/wx_packaged_smoke.py --artifact dist/hpc-client-gui/hpc-client-gui --platform linux --output dist/releases/v${{ needs.validate-release-version.outputs.version }}/linux-wx-packaged-smoke.json --timeout 45
       - name: Packaged AppImage wx GUI/runtime smoke (verified Xvfb + D-Bus)
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           GDK_BACKEND: x11
           HPC_GUI_TEST_XVFB_ISOLATED: "1"
         run: |
-          dbus-run-session -- xvfb-run -a -s '-screen 0 2560x1600x24 -nolisten tcp' bash scripts/run_x11_smoke_with_openbox.sh python scripts/wx_packaged_smoke.py --artifact dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage --platform linux --output dist/releases/v${{ github.event.inputs.version }}/linux-appimage-wx-packaged-smoke.json --timeout 45
+          dbus-run-session -- xvfb-run -a -s '-screen 0 2560x1600x24 -nolisten tcp' bash scripts/run_x11_smoke_with_openbox.sh python scripts/wx_packaged_smoke.py --artifact dist/releases/v${{ needs.validate-release-version.outputs.version }}/hpc-client-gui-${{ needs.validate-release-version.outputs.version }}-x86_64.AppImage --platform linux --output dist/releases/v${{ needs.validate-release-version.outputs.version }}/linux-appimage-wx-packaged-smoke.json --timeout 45
       - name: Upload Linux artifacts
         if: ${{ always() && steps.build-linux-release.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hpc-client-gui-linux-${{ github.event.inputs.version }}
+          name: hpc-client-gui-linux-${{ needs.validate-release-version.outputs.version }}
           path: |
-            dist/releases/v${{ github.event.inputs.version }}/**
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/**
 
   appimage-distribution-compatibility:
     name: AppImage compatibility (${{ matrix.distribution }})
-    needs: build-linux
+    needs: [validate-release-version, build-linux]
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -121,17 +148,18 @@ jobs:
       - name: Download the Linux AppImage
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-linux-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-linux-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - name: Run AppImage CLI smoke in a clean distribution image
         run: >-
           python scripts/linux_appimage_distribution_smoke.py
           --distro "${{ matrix.distribution }}"
-          --artifact "dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage"
+          --artifact "dist/releases/v${{ needs.validate-release-version.outputs.version }}/hpc-client-gui-${{ needs.validate-release-version.outputs.version }}-x86_64.AppImage"
 
   build-windows:
     name: Windows artifacts
     runs-on: windows-latest
+    needs: validate-release-version
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -153,26 +181,27 @@ jobs:
       - name: Build release artifacts
         id: build-windows-release
         shell: pwsh
-        run: ./scripts/release.ps1 -Version "${{ github.event.inputs.version }}"
+        run: ./scripts/release.ps1 -Version "${{ needs.validate-release-version.outputs.version }}"
       - name: Packaged wx GUI/runtime smoke
         shell: pwsh
         run: >-
           python scripts/wx_packaged_smoke.py
           --artifact dist/hpc-client-gui/hpc-client-gui.exe
           --platform windows
-          --output dist/releases/v${{ github.event.inputs.version }}/windows-wx-packaged-smoke.json
+          --output dist/releases/v${{ needs.validate-release-version.outputs.version }}/windows-wx-packaged-smoke.json
           --timeout 45
       - name: Upload artifacts
         if: ${{ always() && steps.build-windows-release.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hpc-client-gui-${{ github.event.inputs.version }}
+          name: hpc-client-gui-${{ needs.validate-release-version.outputs.version }}
           path: |
-            dist/releases/v${{ github.event.inputs.version }}/**
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/**
 
   build-macos-arm64:
     name: macOS arm64 artifacts
     runs-on: macos-15
+    needs: validate-release-version
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -197,20 +226,20 @@ jobs:
         id: build-macos-arm64-release
         env:
           PYTHONPATH: src
-        run: python scripts/release_macos.py --version "${{ github.event.inputs.version }}" --arch arm64 --execute
+        run: python scripts/release_macos.py --version "${{ needs.validate-release-version.outputs.version }}" --arch arm64 --execute
       - name: Packaged wx GUI/runtime smoke (arm64)
         run: >-
           python scripts/wx_packaged_smoke.py
           --artifact "dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI"
           --platform macos
-          --output dist/releases/v${{ github.event.inputs.version }}/macos-arm64-wx-packaged-smoke.json
+          --output dist/releases/v${{ needs.validate-release-version.outputs.version }}/macos-arm64-wx-packaged-smoke.json
           --timeout 45
       - name: Retain arm64 bundle size diagnostics
         if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hpc-client-gui-macos-arm64-diagnostics-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}/bundle-size-report-macos-arm64.txt
+          name: hpc-client-gui-macos-arm64-diagnostics-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}/bundle-size-report-macos-arm64.txt
           if-no-files-found: warn
       - name: Upload arm64 Mac candidate artifacts
         if: ${{ always() && steps.build-macos-arm64-release.outcome == 'success' }}
@@ -218,18 +247,19 @@ jobs:
         # gated job so an unsigned publication can never look signed.
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hpc-client-gui-macos-arm64-candidate-${{ github.event.inputs.version }}
+          name: hpc-client-gui-macos-arm64-candidate-${{ needs.validate-release-version.outputs.version }}
           path: |
-            dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui_macos_arm64.dmg
-            dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui_macos_arm64.dmg.sha256
-            dist/releases/v${{ github.event.inputs.version }}/bundle-size-report-macos-arm64.txt
-            dist/releases/v${{ github.event.inputs.version }}/macos-arm64-wx-packaged-smoke.json
-            dist/releases/v${{ github.event.inputs.version }}/macos-arm64-wx-packaged-smoke.runtime.json
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/hpc-client-gui_macos_arm64.dmg
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/hpc-client-gui_macos_arm64.dmg.sha256
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/bundle-size-report-macos-arm64.txt
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/macos-arm64-wx-packaged-smoke.json
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/macos-arm64-wx-packaged-smoke.runtime.json
             dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI
 
   build-macos-x86_64:
     name: macOS x86_64 artifacts
     runs-on: macos-15-intel
+    needs: validate-release-version
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -254,38 +284,38 @@ jobs:
         id: build-macos-x86_64-release
         env:
           PYTHONPATH: src
-        run: python scripts/release_macos.py --version "${{ github.event.inputs.version }}" --arch x86_64 --execute
+        run: python scripts/release_macos.py --version "${{ needs.validate-release-version.outputs.version }}" --arch x86_64 --execute
       - name: Packaged wx GUI/runtime smoke (x86_64)
         run: >-
           python scripts/wx_packaged_smoke.py
           --artifact "dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI"
           --platform macos
-          --output dist/releases/v${{ github.event.inputs.version }}/macos-x86_64-wx-packaged-smoke.json
+          --output dist/releases/v${{ needs.validate-release-version.outputs.version }}/macos-x86_64-wx-packaged-smoke.json
           --timeout 45
       - name: Retain x86_64 bundle size diagnostics
         if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hpc-client-gui-macos-x86_64-diagnostics-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}/bundle-size-report-macos-x86_64.txt
+          name: hpc-client-gui-macos-x86_64-diagnostics-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}/bundle-size-report-macos-x86_64.txt
           if-no-files-found: warn
       - name: Upload x86_64 Mac candidate artifacts
         if: ${{ always() && steps.build-macos-x86_64-release.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hpc-client-gui-macos-x86_64-candidate-${{ github.event.inputs.version }}
+          name: hpc-client-gui-macos-x86_64-candidate-${{ needs.validate-release-version.outputs.version }}
           path: |
-            dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui_macos_x86_64.dmg
-            dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui_macos_x86_64.dmg.sha256
-            dist/releases/v${{ github.event.inputs.version }}/bundle-size-report-macos-x86_64.txt
-            dist/releases/v${{ github.event.inputs.version }}/macos-x86_64-wx-packaged-smoke.json
-            dist/releases/v${{ github.event.inputs.version }}/macos-x86_64-wx-packaged-smoke.runtime.json
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/hpc-client-gui_macos_x86_64.dmg
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/hpc-client-gui_macos_x86_64.dmg.sha256
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/bundle-size-report-macos-x86_64.txt
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/macos-x86_64-wx-packaged-smoke.json
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/macos-x86_64-wx-packaged-smoke.runtime.json
             dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI
 
   sign-macos-arm64:
     name: Sign and notarize macOS arm64
     if: ${{ inputs.macos_mode == 'signed' }}
-    needs: build-macos-arm64
+    needs: [validate-release-version, build-macos-arm64]
     runs-on: macos-15
     environment: macos-release
     steps:
@@ -298,7 +328,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-release.lock
           pip install -e .
-          python scripts/release_macos.py --version "${{ github.event.inputs.version }}" --arch arm64 --execute
+          python scripts/release_macos.py --version "${{ needs.validate-release-version.outputs.version }}" --arch arm64 --execute
       - name: Sign, notarize, staple, and verify
         env:
           MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
@@ -311,20 +341,20 @@ jobs:
         run: >
           python scripts/sign_macos_release.py
           --app "dist/HPC Client GUI.app"
-          --dmg "dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui_macos_arm64.dmg"
+          --dmg "dist/releases/v${{ needs.validate-release-version.outputs.version }}/hpc-client-gui_macos_arm64.dmg"
           --entitlements build/macos/entitlements.plist --arch arm64
       - name: Upload signed arm64 Mac artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hpc-client-gui-macos-arm64-signed-${{ github.event.inputs.version }}
+          name: hpc-client-gui-macos-arm64-signed-${{ needs.validate-release-version.outputs.version }}
           path: |
-            dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui_macos_arm64.dmg
-            dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui_macos_arm64.dmg.sha256
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/hpc-client-gui_macos_arm64.dmg
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/hpc-client-gui_macos_arm64.dmg.sha256
 
   sign-macos-x86_64:
     name: Sign and notarize macOS x86_64
     if: ${{ inputs.macos_mode == 'signed' }}
-    needs: build-macos-x86_64
+    needs: [validate-release-version, build-macos-x86_64]
     runs-on: macos-15-intel
     environment: macos-release
     steps:
@@ -337,7 +367,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-release.lock
           pip install -e .
-          python scripts/release_macos.py --version "${{ github.event.inputs.version }}" --arch x86_64 --execute
+          python scripts/release_macos.py --version "${{ needs.validate-release-version.outputs.version }}" --arch x86_64 --execute
       - name: Sign, notarize, staple, and verify
         env:
           MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
@@ -350,20 +380,20 @@ jobs:
         run: >
           python scripts/sign_macos_release.py
           --app "dist/HPC Client GUI.app"
-          --dmg "dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui_macos_x86_64.dmg"
+          --dmg "dist/releases/v${{ needs.validate-release-version.outputs.version }}/hpc-client-gui_macos_x86_64.dmg"
           --entitlements build/macos/entitlements.plist --arch x86_64
       - name: Upload signed x86_64 Mac artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hpc-client-gui-macos-x86_64-signed-${{ github.event.inputs.version }}
+          name: hpc-client-gui-macos-x86_64-signed-${{ needs.validate-release-version.outputs.version }}
           path: |
-            dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui_macos_x86_64.dmg
-            dist/releases/v${{ github.event.inputs.version }}/hpc-client-gui_macos_x86_64.dmg.sha256
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/hpc-client-gui_macos_x86_64.dmg
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/hpc-client-gui_macos_x86_64.dmg.sha256
 
   verify-macos-signed-candidate:
     name: Verify signed macOS candidate artifacts
     if: ${{ inputs.macos_mode == 'signed' }}
-    needs: [build-linux, build-windows, sign-macos-arm64, sign-macos-x86_64]
+    needs: [validate-release-version, build-linux, build-windows, sign-macos-arm64, sign-macos-x86_64]
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -374,25 +404,25 @@ jobs:
         run: python -m pip install "cryptography>=41.0"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-linux-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-linux-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-macos-arm64-signed-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-macos-arm64-signed-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-macos-x86_64-signed-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-macos-x86_64-signed-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - name: Verify checksums, signatures, and Gatekeeper assessment
         shell: bash
         run: |
           set -euo pipefail
-          release_dir="dist/releases/v${{ github.event.inputs.version }}"
+          release_dir="dist/releases/v${{ needs.validate-release-version.outputs.version }}"
           cd "$release_dir"
           for checksum in *.sha256; do shasum -a 256 -c "$checksum"; done
           for dmg in ./*.dmg; do
@@ -408,12 +438,12 @@ jobs:
       - name: Report artifact sizes
         shell: bash
         run: |
-          echo "## Artifact sizes (v${{ github.event.inputs.version }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Artifact sizes (v${{ needs.validate-release-version.outputs.version }})" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "| Asset | Bytes | MiB |" >> "$GITHUB_STEP_SUMMARY"
           echo "| --- | ---: | ---: |" >> "$GITHUB_STEP_SUMMARY"
           total=0
-          for f in dist/releases/v${{ github.event.inputs.version }}/*; do
+          for f in dist/releases/v${{ needs.validate-release-version.outputs.version }}/*; do
             [ -f "$f" ] || continue
             bytes=$(stat -f %z "$f")
             total=$((total + bytes))
@@ -427,13 +457,13 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
         run: |
           python scripts/generate_release_security.py \
-            --release-dir "dist/releases/v${{ github.event.inputs.version }}" \
-            --version "v${{ github.event.inputs.version }}" \
+            --release-dir "dist/releases/v${{ needs.validate-release-version.outputs.version }}" \
+            --version "v${{ needs.validate-release-version.outputs.version }}" \
             --commit "$COMMIT_SHA" \
             --mode signed-notarized --arch arm64 --arch x86_64
           python - <<'PY'
           from pathlib import Path
-          version = "v${{ github.event.inputs.version }}"
+          version = "v${{ needs.validate-release-version.outputs.version }}"
           notes = Path(f"dist/releases/{version}/RELEASE_NOTES.md")
           changelog = Path("src/hpc_gui/docs/CHANGELOG.md").read_text(encoding="utf-8")
           section = ""
@@ -451,20 +481,20 @@ jobs:
       - name: Generate signed update metadata
         env:
           UPDATE_SIGNING_PRIVATE_KEY_B64: ${{ secrets.UPDATE_SIGNING_PRIVATE_KEY_B64 }}
-        run: python scripts/generate_signed_update_metadata.py --release-dir "dist/releases/v${{ github.event.inputs.version }}" --version "${{ github.event.inputs.version }}"
+        run: python scripts/generate_signed_update_metadata.py --release-dir "dist/releases/v${{ needs.validate-release-version.outputs.version }}" --version "${{ needs.validate-release-version.outputs.version }}"
       - name: Generate and validate release manifest
         run: |
-          python scripts/generate_release_manifest.py --release-dir "dist/releases/v${{ github.event.inputs.version }}" --version "v${{ github.event.inputs.version }}"
+          python scripts/generate_release_manifest.py --release-dir "dist/releases/v${{ needs.validate-release-version.outputs.version }}" --version "v${{ needs.validate-release-version.outputs.version }}"
           python - <<'PY'
           import json
           from pathlib import Path
-          manifest = json.loads(Path("dist/releases/v${{ github.event.inputs.version }}/MANIFEST.json").read_text())
+          manifest = json.loads(Path("dist/releases/v${{ needs.validate-release-version.outputs.version }}/MANIFEST.json").read_text())
           names = {item["file"] for item in manifest["artifacts"]}
           required = {
               "hpc-client-gui_windows_onedir.zip",
               "hpc-client-gui_windows_onedir.zip.sha256",
-              "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage",
-              "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage.sha256",
+              "hpc-client-gui-${{ needs.validate-release-version.outputs.version }}-x86_64.AppImage",
+              "hpc-client-gui-${{ needs.validate-release-version.outputs.version }}-x86_64.AppImage.sha256",
               "hpc-client-gui_macos_arm64.dmg",
               "hpc-client-gui_macos_arm64.dmg.sha256",
               "hpc-client-gui_macos_x86_64.dmg",
@@ -480,16 +510,16 @@ jobs:
       - name: Upload release metadata
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hpc-client-gui-release-metadata-${{ github.event.inputs.version }}
+          name: hpc-client-gui-release-metadata-${{ needs.validate-release-version.outputs.version }}
           path: |
-            dist/releases/v${{ github.event.inputs.version }}/MANIFEST.json
-            dist/releases/v${{ github.event.inputs.version }}/RELEASE_SECURITY.json
-            dist/releases/v${{ github.event.inputs.version }}/RELEASE_NOTES.md
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/MANIFEST.json
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/RELEASE_SECURITY.json
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/RELEASE_NOTES.md
 
   verify-unsigned-release:
     name: Verify unsigned release inventory
     if: ${{ github.event.inputs.macos_mode == 'unsigned' || inputs.macos_mode == 'unsigned' }}
-    needs: [build-linux, build-windows, build-macos-arm64, build-macos-x86_64]
+    needs: [validate-release-version, build-linux, build-windows, build-macos-arm64, build-macos-x86_64]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -500,24 +530,24 @@ jobs:
         run: python -m pip install "cryptography>=41.0"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-linux-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-linux-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-macos-arm64-candidate-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-macos-arm64-candidate-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-macos-x86_64-candidate-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-macos-x86_64-candidate-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - name: Verify checksums and inventory without any signing claims
         run: |
           set -euo pipefail
-          cd "dist/releases/v${{ github.event.inputs.version }}"
+          cd "dist/releases/v${{ needs.validate-release-version.outputs.version }}"
           for checksum in *.sha256; do sha256sum -c "$checksum"; done
           test -f hpc-client-gui_macos_arm64.dmg
           test -f hpc-client-gui_macos_x86_64.dmg
@@ -525,12 +555,12 @@ jobs:
         # Runs after every platform artifact has been downloaded so the
         # summary always includes both DMGs and the true total.
         run: |
-          echo "## Artifact sizes (v${{ github.event.inputs.version }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Artifact sizes (v${{ needs.validate-release-version.outputs.version }})" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "| Asset | Bytes | MiB |" >> "$GITHUB_STEP_SUMMARY"
           echo "| --- | ---: | ---: |" >> "$GITHUB_STEP_SUMMARY"
           total=0
-          for f in dist/releases/v${{ github.event.inputs.version }}/*; do
+          for f in dist/releases/v${{ needs.validate-release-version.outputs.version }}/*; do
             [ -f "$f" ] || continue
             bytes=$(stat -c %s "$f")
             total=$((total + bytes))
@@ -544,13 +574,13 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
         run: |
           python scripts/generate_release_security.py \
-            --release-dir "dist/releases/v${{ github.event.inputs.version }}" \
-            --version "v${{ github.event.inputs.version }}" \
+            --release-dir "dist/releases/v${{ needs.validate-release-version.outputs.version }}" \
+            --version "v${{ needs.validate-release-version.outputs.version }}" \
             --commit "$COMMIT_SHA" \
             --mode unsigned --arch arm64 --arch x86_64
           python - <<'PY'
           from pathlib import Path
-          version = "v${{ github.event.inputs.version }}"
+          version = "v${{ needs.validate-release-version.outputs.version }}"
           notes = Path(f"dist/releases/{version}/RELEASE_NOTES.md")
           changelog = Path("src/hpc_gui/docs/CHANGELOG.md").read_text(encoding="utf-8")
           section = ""
@@ -579,20 +609,20 @@ jobs:
       - name: Generate signed update metadata
         env:
           UPDATE_SIGNING_PRIVATE_KEY_B64: ${{ secrets.UPDATE_SIGNING_PRIVATE_KEY_B64 }}
-        run: python scripts/generate_signed_update_metadata.py --release-dir "dist/releases/v${{ github.event.inputs.version }}" --version "${{ github.event.inputs.version }}"
+        run: python scripts/generate_signed_update_metadata.py --release-dir "dist/releases/v${{ needs.validate-release-version.outputs.version }}" --version "${{ needs.validate-release-version.outputs.version }}"
       - name: Generate and validate release manifest
         run: |
-          python scripts/generate_release_manifest.py --release-dir "dist/releases/v${{ github.event.inputs.version }}" --version "v${{ github.event.inputs.version }}"
+          python scripts/generate_release_manifest.py --release-dir "dist/releases/v${{ needs.validate-release-version.outputs.version }}" --version "v${{ needs.validate-release-version.outputs.version }}"
           python - <<'PY'
           import json
           from pathlib import Path
-          manifest = json.loads(Path("dist/releases/v${{ github.event.inputs.version }}/MANIFEST.json").read_text())
+          manifest = json.loads(Path("dist/releases/v${{ needs.validate-release-version.outputs.version }}/MANIFEST.json").read_text())
           names = {item["file"] for item in manifest["artifacts"]}
           required = {
               "hpc-client-gui_windows_onedir.zip",
               "hpc-client-gui_windows_onedir.zip.sha256",
-              "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage",
-              "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage.sha256",
+              "hpc-client-gui-${{ needs.validate-release-version.outputs.version }}-x86_64.AppImage",
+              "hpc-client-gui-${{ needs.validate-release-version.outputs.version }}-x86_64.AppImage.sha256",
               "hpc-client-gui_macos_arm64.dmg",
               "hpc-client-gui_macos_arm64.dmg.sha256",
               "hpc-client-gui_macos_x86_64.dmg",
@@ -608,12 +638,12 @@ jobs:
       - name: Upload release metadata
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hpc-client-gui-release-metadata-${{ github.event.inputs.version }}
+          name: hpc-client-gui-release-metadata-${{ needs.validate-release-version.outputs.version }}
           path: |
-            dist/releases/v${{ github.event.inputs.version }}/MANIFEST.json
-            dist/releases/v${{ github.event.inputs.version }}/RELEASE_SECURITY.json
-            dist/releases/v${{ github.event.inputs.version }}/UPDATE_METADATA.json
-            dist/releases/v${{ github.event.inputs.version }}/RELEASE_NOTES.md
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/MANIFEST.json
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/RELEASE_SECURITY.json
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/UPDATE_METADATA.json
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/RELEASE_NOTES.md
 
   release-gate:
     name: Final release gate
@@ -622,6 +652,7 @@ jobs:
     # accidental pass-through.
     if: ${{ always() }}
     needs:
+      - validate-release-version
       - build-linux
       - appimage-distribution-compatibility
       - build-windows
@@ -649,7 +680,7 @@ jobs:
         # W56-W59 provenance chain is untouched.
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: final-v2-acceptance-${{ github.event.inputs.version }}
+          name: final-v2-acceptance-${{ needs.validate-release-version.outputs.version }}
           path: final-acceptance
       - name: Evaluate final release gate
         env:
@@ -671,8 +702,8 @@ jobs:
     # Publication is opt-in and can only run after the final release gate
     # succeeded, so neither a failed nor an unexpectedly skipped required
     # job can race ahead of publication.
-    if: ${{ always() && needs.release-gate.result == 'success' && (inputs.publish == true || github.event.inputs.publish == 'true') }}
-    needs: [release-gate]
+    if: ${{ always() && needs.validate-release-version.result == 'success' && needs.release-gate.result == 'success' && (inputs.publish == true || github.event.inputs.publish == 'true') }}
+    needs: [validate-release-version, release-gate]
     runs-on: ubuntu-latest
     # Attestation needs OIDC (id-token) and the attestations API. These are
     # scoped to this job only; build jobs keep the repository default.
@@ -688,40 +719,40 @@ jobs:
       - name: Download Windows artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - name: Download Linux artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-linux-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-linux-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - name: Download Mac arm64 artifacts for the selected mode
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-macos-arm64-${{ inputs.macos_mode == 'signed' && 'signed' || 'candidate' }}-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-macos-arm64-${{ inputs.macos_mode == 'signed' && 'signed' || 'candidate' }}-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - name: Download Mac x86_64 artifacts for the selected mode
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-macos-x86_64-${{ inputs.macos_mode == 'signed' && 'signed' || 'candidate' }}-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-macos-x86_64-${{ inputs.macos_mode == 'signed' && 'signed' || 'candidate' }}-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - name: Download release metadata
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: hpc-client-gui-release-metadata-${{ github.event.inputs.version }}
-          path: dist/releases/v${{ github.event.inputs.version }}
+          name: hpc-client-gui-release-metadata-${{ needs.validate-release-version.outputs.version }}
+          path: dist/releases/v${{ needs.validate-release-version.outputs.version }}
       - name: Regenerate final release manifest
         # Artifact downloads are merged from multiple runners. Recompute the
         # inventory after that merge so uploaded files and manifest bytes agree.
-        run: python scripts/generate_release_manifest.py --release-dir "dist/releases/v${{ github.event.inputs.version }}" --version "v${{ github.event.inputs.version }}"
+        run: python scripts/generate_release_manifest.py --release-dir "dist/releases/v${{ needs.validate-release-version.outputs.version }}" --version "v${{ needs.validate-release-version.outputs.version }}"
       - name: Report artifact sizes
         run: |
-          echo "## Artifact sizes (v${{ github.event.inputs.version }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Artifact sizes (v${{ needs.validate-release-version.outputs.version }})" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "| Asset | Bytes | MiB |" >> "$GITHUB_STEP_SUMMARY"
           echo "| --- | ---: | ---: |" >> "$GITHUB_STEP_SUMMARY"
           total=0
-          for f in dist/releases/v${{ github.event.inputs.version }}/*; do
+          for f in dist/releases/v${{ needs.validate-release-version.outputs.version }}/*; do
             [ -f "$f" ] || continue
             bytes=$(stat -c %s "$f")
             total=$((total + bytes))
@@ -734,7 +765,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "v${{ github.event.inputs.version }}" >/dev/null 2>&1; then
+          if gh release view "v${{ needs.validate-release-version.outputs.version }}" >/dev/null 2>&1; then
             echo "Release already exists; refusing to replace it."
             exit 1
           fi
@@ -744,16 +775,16 @@ jobs:
           import json
           from pathlib import Path
 
-          release_dir = Path("dist/releases/v${{ github.event.inputs.version }}")
+          release_dir = Path("dist/releases/v${{ needs.validate-release-version.outputs.version }}")
           manifest = json.loads((release_dir / "MANIFEST.json").read_text(encoding="utf-8"))
           security = json.loads((release_dir / "RELEASE_SECURITY.json").read_text(encoding="utf-8"))
-          assert manifest["release"] == "v${{ github.event.inputs.version }}"
+          assert manifest["release"] == "v${{ needs.validate-release-version.outputs.version }}"
           names = {item["file"] for item in manifest["artifacts"]}
           required = {
               "hpc-client-gui_windows_onedir.zip",
               "hpc-client-gui_windows_onedir.zip.sha256",
-              "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage",
-              "hpc-client-gui-${{ github.event.inputs.version }}-x86_64.AppImage.sha256",
+              "hpc-client-gui-${{ needs.validate-release-version.outputs.version }}-x86_64.AppImage",
+              "hpc-client-gui-${{ needs.validate-release-version.outputs.version }}-x86_64.AppImage.sha256",
               "hpc-client-gui_macos_arm64.dmg",
               "hpc-client-gui_macos_arm64.dmg.sha256",
               "hpc-client-gui_macos_x86_64.dmg",
@@ -787,16 +818,16 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            dist/releases/v${{ github.event.inputs.version }}/*.zip
-            dist/releases/v${{ github.event.inputs.version }}/*.AppImage
-            dist/releases/v${{ github.event.inputs.version }}/*.dmg
-            dist/releases/v${{ github.event.inputs.version }}/MANIFEST.json
-            dist/releases/v${{ github.event.inputs.version }}/RELEASE_SECURITY.json
-            dist/releases/v${{ github.event.inputs.version }}/UPDATE_METADATA.json
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/*.zip
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/*.AppImage
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/*.dmg
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/MANIFEST.json
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/RELEASE_SECURITY.json
+            dist/releases/v${{ needs.validate-release-version.outputs.version }}/UPDATE_METADATA.json
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
         with:
-          tag_name: v${{ github.event.inputs.version }}
-          name: v${{ github.event.inputs.version }}
-          body_path: dist/releases/v${{ github.event.inputs.version }}/RELEASE_NOTES.md
-          files: dist/releases/v${{ github.event.inputs.version }}/*
+          tag_name: v${{ needs.validate-release-version.outputs.version }}
+          name: v${{ needs.validate-release-version.outputs.version }}
+          body_path: dist/releases/v${{ needs.validate-release-version.outputs.version }}/RELEASE_NOTES.md
+          files: dist/releases/v${{ needs.validate-release-version.outputs.version }}/*

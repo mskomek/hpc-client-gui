@@ -268,30 +268,33 @@ class TerminalBridgeMixin:
             pass
 
     def _on_bridge_ready(self):
-        if self._closed or self._ready:
+        if self._closed:
             return
+        first_ready = not self._ready
         self._webview_failure_stage = "ready"
         self._ready = True
         self._run_js(
             f"window.hpcSetSessionGeneration && window.hpcSetSessionGeneration({self._generation});"
         )
-        # A replacement made it: retired controllers have been silent since
-        # their own readiness timeout, so they are quiescent and safe to
-        # destroy now (never destroy a possibly in-flight controller).
-        retired, self._retired_webviews = self._retired_webviews, []
-        for dead in retired:
+        if first_ready:
+            # A replacement made it: retired controllers have been silent
+            # since their readiness timeout, so they are safe to destroy.
+            retired, self._retired_webviews = self._retired_webviews, []
+            for dead in retired:
+                try:
+                    dead.Destroy()
+                except Exception:
+                    pass
             try:
-                dead.Destroy()
+                if self._readiness_timer and self._readiness_timer.IsRunning():
+                    self._readiness_timer.Stop()
             except Exception:
                 pass
-        try:
-            if self._readiness_timer and self._readiness_timer.IsRunning():
-                self._readiness_timer.Stop()
-        except Exception:
-            pass
-        self._flush_pending()
-        self._flush_pending_paste()
-        # Initial fit after ready
+            self._flush_pending()
+            self._flush_pending_paste()
+        # Every loaded document gets its session owner and initial fit. A
+        # renderer reload resets the JavaScript generation to null even when
+        # the native panel remains ready.
         self._schedule_fit()
 
     def _on_readiness_timeout(self, _evt=None):

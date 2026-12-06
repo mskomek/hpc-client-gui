@@ -134,6 +134,9 @@ class JobsWorkspaceLifecycle:
         keep_selection = bool(state["selected_job"] and (same_cluster or same_session))
         state["session"] = session
         state["provider_generation"] += 1
+        # Retire any cancel completion owned by the previous session. Its
+        # worker may finish later, but the new session can cancel immediately.
+        state["cancel_in_flight"] = False
         if not keep_selection:
             state["selected_job"] = ""
         state["selected_generation"] += 1

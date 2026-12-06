@@ -149,6 +149,18 @@ def probe(root):
                 f"{b''.join(server.shell_input_chunks)!r}"
             )
             panel.hpc_write("\x1b[?2004l")
+            ready_messages = []
+            original_ready = panel._on_bridge_ready
+
+            def record_bridge_ready():
+                ready_messages.append(True)
+                return original_ready()
+
+            panel._on_bridge_ready = record_bridge_ready
+            panel._load_terminal_page()
+            assert wait_until_ready(wx, lambda: bool(ready_messages), 25), (
+                "reloaded terminal document did not send a bridge-ready message"
+            )
             prior_resize_count = len(server.resize_sizes)
             prior_geometry = (
                 server.resize_sizes[-1][:2]

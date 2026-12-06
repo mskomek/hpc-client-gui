@@ -47,6 +47,29 @@ def _needs(block: str) -> list[str]:
                 break
     return collected
 
+
+def _run_scripts(text: str) -> list[str]:
+    """Collect step shell bodies, including block-style YAML run values."""
+    lines = text.splitlines()
+    scripts: list[str] = []
+    index = 0
+    while index < len(lines):
+        match = re.match(r"^(?P<indent>\s*)run:\s*(?P<body>.*)$", lines[index])
+        if not match:
+            index += 1
+            continue
+        run_indent = len(match.group("indent"))
+        body = [match.group("body")]
+        index += 1
+        while index < len(lines):
+            line = lines[index]
+            if line.strip() and len(line) - len(line.lstrip()) <= run_indent:
+                break
+            body.append(line)
+            index += 1
+        scripts.append("\n".join(body))
+    return scripts
+
 @pytest.mark.release
 @pytest.mark.semantic
 
@@ -61,6 +84,29 @@ def test_inputs_define_explicit_signed_default_and_opt_in_publication():
     assert re.search(r"^\s+- unsigned$", mode_block, re.MULTILINE)
     assert re.search(r"default: signed", mode_block)
 
+
+@pytest.mark.release
+@pytest.mark.semantic
+def test_release_version_is_validated_before_use_in_shell_or_artifact_paths():
+    validator = _job_block("validate-release-version")
+    assert "RELEASE_VERSION: ${{ inputs.version }}" in validator
+    assert "re.fullmatch(pattern, version)" in validator
+    assert "outputs:" in validator
+    assert "version: ${{ steps.validate.outputs.version }}" in validator
+
+    validated = "${{ needs.validate-release-version.outputs.version }}"
+    job_names = re.findall(r"(?m)^  ([\w-]+):\s*$", TEXT)
+    for job_name in job_names:
+        block = _job_block(job_name)
+        if validated in block:
+            assert "validate-release-version" in _needs(block), job_name
+
+    assert all(
+        "${{ github.event.inputs.version }}" not in script
+        and "${{ inputs.version }}" not in script
+        for script in _run_scripts(TEXT)
+    )
+
 @pytest.mark.release
 @pytest.mark.semantic
 
@@ -68,6 +114,7 @@ def test_dry_run_can_never_publish():
     publish = _job_block("publish-release")
     publish_if = next(line.strip() for line in publish.splitlines() if line.strip().startswith("if:"))
     assert "always()" in publish_if
+    assert "needs.validate-release-version.result == 'success'" in publish_if
     assert "needs.release-gate.result == 'success'" in publish_if
     assert "inputs.publish == true" in publish_if
     assert "github.event.inputs.publish == 'true'" in publish_if
@@ -86,6 +133,15 @@ def test_dry_run_can_never_publish():
         assert required in gate_needs
     assert "release-gate" in _needs(publish)
     assert "softprops/action-gh-release" in publish
+    assert "contents: write" in publish
+
+
+@pytest.mark.release
+@pytest.mark.semantic
+def test_release_workflow_limits_write_permission_to_publication_job():
+    permissions = TEXT.split("permissions:", 1)[1].split("jobs:", 1)[0]
+    assert "contents: read" in permissions
+    assert "contents: write" not in permissions
 
 @pytest.mark.release
 @pytest.mark.semantic

@@ -55,7 +55,7 @@ def check_release_surface(root: Path) -> list[str]:
     if any(marker in linux_script for marker in (".deb", ".flatpak", "build-deb", "build-flatpak")):
         problems.append("scripts/release_linux.py: retired Linux package format remains in the build contract")
     workflow = (root / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
-    if "dist/releases/v${{ github.event.inputs.version }}/" not in workflow:
+    if "dist/releases/v${{ needs.validate-release-version.outputs.version }}/" not in workflow:
         problems.append(".github/workflows/release.yml: canonical release directory is missing")
     if any(marker in workflow for marker in ("*.deb", "*.flatpak", ".flatpak", "flatpak-builder")):
         problems.append(".github/workflows/release.yml: retired Linux package format remains publishable")
