@@ -170,12 +170,16 @@ def test_macos_candidate_artifact_layout_stays_under_release_root():
         build = _job_block(f"build-macos-{arch}")
         candidate = build.split(f"name: Upload {arch} Mac candidate artifacts", 1)[1]
         candidate = candidate.split("- name:", 1)[0]
-        assert "dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI" not in candidate
-        assert release_root in candidate
+        candidate_paths = re.findall(r"(?m)^\s+(dist/\S.*)$", candidate)
+        assert candidate_paths
+        assert all(path.startswith(f"{release_root}/") for path in candidate_paths)
         smoke_upload = build.split(f"name: Upload {arch} smoke executable evidence", 1)[1]
         smoke_upload = smoke_upload.split("- name:", 1)[0]
         assert f"hpc-client-gui-macos-{arch}-smoke-executable-" in smoke_upload
         assert "dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI" in smoke_upload
+        assert "always()" in smoke_upload
+        assert "hashFiles(" in smoke_upload
+        assert "if-no-files-found: error" in smoke_upload
 
 @pytest.mark.release
 @pytest.mark.semantic
