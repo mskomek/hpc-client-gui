@@ -35,6 +35,7 @@ class Panel(TerminalLifecycleMixin, TerminalIOMixin):
         self._gtk_screen_snapshot = {"old": True}
         self._gtk_query_pending = True
         self._stop_fragment_ack_timer = Mock()
+        self._stop_fragment_response_timer = Mock()
         self._ready = False
         self._webview = None
         self._is_parity = False
@@ -62,6 +63,7 @@ def test_rebind_discards_pending_and_replays_geometry():
     assert panel._gtk_queue.queued_entries == 0
     assert panel._gtk_screen_snapshot is None
     assert not panel._gtk_query_pending
+    panel._stop_fragment_response_timer.assert_called_once()
     new.resize_shell_pty.assert_called_once_with(90, 30)
     panel._handle_resize(90, 30)
     new.resize_shell_pty.assert_called_once_with(90, 30)

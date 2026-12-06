@@ -17,7 +17,8 @@ def test_release_workflow_smokes_both_macos_app_bundles_and_retains_evidence() -
     workflow = WORKFLOW.read_text(encoding="utf-8")
     app_binary = 'dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI'
     assert workflow.count(f'--artifact "{app_binary}"') == 2
-    assert workflow.count(app_binary) == 4
+    # Two smoke inputs, two bundle-size probes, and two retained executables.
+    assert workflow.count(app_binary) == 6
     assert "--platform macos" in workflow
     assert "macos-arm64-wx-packaged-smoke.runtime.json" in workflow
     assert "macos-x86_64-wx-packaged-smoke.runtime.json" in workflow

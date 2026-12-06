@@ -7,11 +7,31 @@ on:
         description: "Version tag (example: 1.5.1)"
         required: true
         default: "0.1.0"
+      workflow_mode:
+        description: "Build a release candidate or submit exact-candidate acceptance evidence"
+        required: false
+        default: candidate
+        type: choice
+        options:
+          - candidate
+          - acceptance
       publish:
         description: "Publish a GitHub Release after the final gate passes"
         required: false
         default: false
         type: boolean
+      acceptance_run_id:
+        description: "Final V2 acceptance workflow run ID; required when publish is true"
+        required: false
+        type: string
+      candidate_run_id:
+        description: "Exact Release Build run covered by acceptance; required with acceptance_run_id"
+        required: false
+        type: string
+      acceptance_json:
+        description: "Sanitized FINAL_ACCEPTANCE JSON only; never include credentials, tokens, or raw logs"
+        required: false
+        type: string
       macos_mode:
         description: "macOS publication mode (signed is the default)"
         required: false
@@ -38,11 +58,17 @@ jobs:
     permissions: {}
     outputs:
       version: ${{ steps.validate.outputs.version }}
+      workflow_mode: ${{ steps.validate.outputs.workflow_mode }}
     steps:
       - name: Validate semantic version input
         id: validate
         env:
           RELEASE_VERSION: ${{ inputs.version }}
+          WORKFLOW_MODE: ${{ inputs.workflow_mode }}
+          PUBLISH_REQUESTED: ${{ inputs.publish }}
+          ACCEPTANCE_RUN_ID: ${{ inputs.acceptance_run_id }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          ACCEPTANCE_JSON: ${{ inputs.acceptance_json }}
         run: |
           python - <<'PY'
           import os
@@ -50,16 +76,40 @@ jobs:
           import sys
 
           version = os.environ.get("RELEASE_VERSION", "")
+          workflow_mode = os.environ.get("WORKFLOW_MODE", "candidate").strip() or "candidate"
           pattern = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
           if not re.fullmatch(pattern, version):
               print("release version must use semantic X.Y.Z format", file=sys.stderr)
               raise SystemExit(1)
+          acceptance_run_id = os.environ.get("ACCEPTANCE_RUN_ID", "").strip()
+          candidate_run_id = os.environ.get("CANDIDATE_RUN_ID", "").strip()
+          acceptance_json = os.environ.get("ACCEPTANCE_JSON", "").strip()
+          if workflow_mode not in {"candidate", "acceptance"}:
+              print("workflow_mode must be candidate or acceptance", file=sys.stderr)
+              raise SystemExit(1)
+          if acceptance_run_id and not re.fullmatch(r"[1-9][0-9]*", acceptance_run_id):
+              print("acceptance_run_id must be a positive workflow run ID", file=sys.stderr)
+              raise SystemExit(1)
+          if os.environ.get("PUBLISH_REQUESTED", "").lower() == "true" and not acceptance_run_id:
+              print("publish requires a completed final acceptance workflow run", file=sys.stderr)
+              raise SystemExit(1)
+          if workflow_mode == "candidate" and acceptance_run_id and not re.fullmatch(r"[1-9][0-9]*", candidate_run_id):
+              print("acceptance_run_id requires the candidate_run_id that was tested", file=sys.stderr)
+              raise SystemExit(1)
+          if workflow_mode == "acceptance":
+              if os.environ.get("PUBLISH_REQUESTED", "").lower() == "true":
+                  print("acceptance mode cannot publish a release", file=sys.stderr)
+                  raise SystemExit(1)
+              if not re.fullmatch(r"[1-9][0-9]*", candidate_run_id) or not acceptance_json:
+                  print("acceptance mode requires candidate_run_id and sanitized acceptance_json", file=sys.stderr)
+                  raise SystemExit(1)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"version={version}\n")
+              output.write(f"version={version}\nworkflow_mode={workflow_mode}\n")
           PY
 
   build-linux:
     name: Linux artifacts (Ubuntu 24.04)
+    if: ${{ inputs.workflow_mode == 'candidate' }}
     runs-on: ubuntu-24.04
     needs: validate-release-version
     steps:
@@ -134,6 +184,7 @@ jobs:
 
   appimage-distribution-compatibility:
     name: AppImage compatibility (${{ matrix.distribution }})
+    if: ${{ inputs.workflow_mode == 'candidate' }}
     needs: [validate-release-version, build-linux]
     runs-on: ubuntu-24.04
     strategy:
@@ -158,6 +209,7 @@ jobs:
 
   build-windows:
     name: Windows artifacts
+    if: ${{ inputs.workflow_mode == 'candidate' }}
     runs-on: windows-latest
     needs: validate-release-version
     steps:
@@ -200,6 +252,7 @@ jobs:
 
   build-macos-arm64:
     name: macOS arm64 artifacts
+    if: ${{ inputs.workflow_mode == 'candidate' }}
     runs-on: macos-15
     needs: validate-release-version
     steps:
@@ -264,6 +317,7 @@ jobs:
 
   build-macos-x86_64:
     name: macOS x86_64 artifacts
+    if: ${{ inputs.workflow_mode == 'candidate' }}
     runs-on: macos-15-intel
     needs: validate-release-version
     steps:
@@ -326,7 +380,7 @@ jobs:
 
   sign-macos-arm64:
     name: Sign and notarize macOS arm64
-    if: ${{ inputs.macos_mode == 'signed' }}
+    if: ${{ inputs.workflow_mode == 'candidate' && inputs.macos_mode == 'signed' }}
     needs: [validate-release-version, build-macos-arm64]
     runs-on: macos-15
     environment: macos-release
@@ -365,7 +419,7 @@ jobs:
 
   sign-macos-x86_64:
     name: Sign and notarize macOS x86_64
-    if: ${{ inputs.macos_mode == 'signed' }}
+    if: ${{ inputs.workflow_mode == 'candidate' && inputs.macos_mode == 'signed' }}
     needs: [validate-release-version, build-macos-x86_64]
     runs-on: macos-15-intel
     environment: macos-release
@@ -404,7 +458,7 @@ jobs:
 
   verify-macos-signed-candidate:
     name: Verify signed macOS candidate artifacts
-    if: ${{ inputs.macos_mode == 'signed' }}
+    if: ${{ inputs.workflow_mode == 'candidate' && inputs.macos_mode == 'signed' }}
     needs: [validate-release-version, build-linux, build-windows, sign-macos-arm64, sign-macos-x86_64]
     runs-on: macos-15
     steps:
@@ -530,7 +584,7 @@ jobs:
 
   verify-unsigned-release:
     name: Verify unsigned release inventory
-    if: ${{ github.event.inputs.macos_mode == 'unsigned' || inputs.macos_mode == 'unsigned' }}
+    if: ${{ inputs.workflow_mode == 'candidate' && inputs.macos_mode == 'unsigned' }}
     needs: [validate-release-version, build-linux, build-windows, build-macos-arm64, build-macos-x86_64]
     runs-on: ubuntu-latest
     steps:
@@ -657,12 +711,64 @@ jobs:
             dist/releases/v${{ needs.validate-release-version.outputs.version }}/UPDATE_METADATA.json
             dist/releases/v${{ needs.validate-release-version.outputs.version }}/RELEASE_NOTES.md
 
+  submit-final-v2-acceptance:
+    name: Validate and upload exact-candidate acceptance
+    if: ${{ inputs.workflow_mode == 'acceptance' }}
+    needs: [validate-release-version]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.14"
+      - name: Read candidate workflow run and job inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${CANDIDATE_RUN_ID}" > candidate-run.json
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${CANDIDATE_RUN_ID}/jobs?per_page=100" > candidate-jobs.json
+      - name: Download candidate release manifest
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hpc-client-gui-release-metadata-${{ needs.validate-release-version.outputs.version }}
+          path: candidate-metadata
+          run-id: ${{ inputs.candidate_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+      - name: Validate acceptance against candidate packages and source
+        env:
+          FINAL_ACCEPTANCE_JSON: ${{ inputs.acceptance_json }}
+          RELEASE_VERSION: ${{ needs.validate-release-version.outputs.version }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+        run: |
+          python scripts/prepare_release_acceptance_artifact.py \
+            --manifest candidate-metadata/MANIFEST.json \
+            --candidate-run candidate-run.json \
+            --candidate-jobs candidate-jobs.json \
+            --version "$RELEASE_VERSION" \
+            --commit "$GITHUB_SHA" \
+            --candidate-run-id "$CANDIDATE_RUN_ID" \
+            --acceptance-run-id "$GITHUB_RUN_ID" \
+            --output final-acceptance/FINAL_ACCEPTANCE.json
+      - name: Upload validated acceptance artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: final-v2-acceptance-${{ needs.validate-release-version.outputs.version }}
+          path: final-acceptance/FINAL_ACCEPTANCE.json
+          if-no-files-found: error
+          retention-days: 30
+
   release-gate:
     name: Final release gate
     # always() is required so the gate can observe skipped signing jobs and
     # turn an unexpected skip/failure into a hard violation instead of an
     # accidental pass-through.
-    if: ${{ always() }}
+    if: ${{ always() && inputs.workflow_mode == 'candidate' }}
     needs:
       - validate-release-version
       - build-linux
@@ -675,29 +781,53 @@ jobs:
       - verify-macos-signed-candidate
       - verify-unsigned-release
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.14"
+      - name: Download this run's release package manifest
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hpc-client-gui-release-metadata-${{ needs.validate-release-version.outputs.version }}
+          path: release-metadata
       - name: Fetch final V2 acceptance result
-        # W60.2 CI-RELEASE-001: publication consumes the machine-readable
-        # final V2 acceptance result, not only platform build/signing job
-        # statuses. The acceptance run uploads FINAL_ACCEPTANCE.json as
-        # artifact `final-v2-acceptance-<version>`; a missing artifact fails
-        # this step so the gate fails closed and publish-release stays
-        # blocked. This step only adds a blocking input to the gate
-        # evaluation — it does not alter build dependencies, signing
-        # inputs, package composition, or candidate bytes, so the frozen
-        # W56-W59 provenance chain is untouched.
+        # A separate human acceptance workflow uploads this artifact after
+        # testing the exact candidate package set. A missing or mismatched
+        # run ID fails closed; this job never creates acceptance results.
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: final-v2-acceptance-${{ needs.validate-release-version.outputs.version }}
           path: final-acceptance
+          run-id: ${{ inputs.acceptance_run_id || github.run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+      - name: Read acceptance workflow run and job inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACCEPTANCE_RUN_ID: ${{ inputs.acceptance_run_id }}
+        run: |
+          if [ -z "$ACCEPTANCE_RUN_ID" ]; then
+            printf '{}\n' > acceptance-run.json
+            printf '{"jobs":[]}\n' > acceptance-jobs.json
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${ACCEPTANCE_RUN_ID}" > acceptance-run.json
+            gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${ACCEPTANCE_RUN_ID}/jobs?per_page=100" > acceptance-jobs.json
+          fi
       - name: Evaluate final release gate
         env:
           GATE_MACOS_MODE: ${{ github.event.inputs.macos_mode || inputs.macos_mode }}
           GATE_ACCEPTANCE_RESULT: final-acceptance/FINAL_ACCEPTANCE.json
+          GATE_RELEASE_MANIFEST: release-metadata/MANIFEST.json
+          GATE_RELEASE_VERSION: ${{ needs.validate-release-version.outputs.version }}
+          GATE_RELEASE_COMMIT: ${{ github.sha }}
+          GATE_ACCEPTANCE_RUN_ID: ${{ inputs.acceptance_run_id }}
+          GATE_CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          GATE_ACCEPTANCE_RUN: acceptance-run.json
+          GATE_ACCEPTANCE_RUN_JOBS: acceptance-jobs.json
           GATE_RESULT_BUILD_LINUX: ${{ needs.build-linux.result }}
           GATE_RESULT_APPIMAGE_DISTRIBUTION_COMPATIBILITY: ${{ needs.appimage-distribution-compatibility.result }}
           GATE_RESULT_BUILD_WINDOWS: ${{ needs.build-windows.result }}
@@ -714,7 +844,7 @@ jobs:
     # Publication is opt-in and can only run after the final release gate
     # succeeded, so neither a failed nor an unexpectedly skipped required
     # job can race ahead of publication.
-    if: ${{ always() && needs.validate-release-version.result == 'success' && needs.release-gate.result == 'success' && (inputs.publish == true || github.event.inputs.publish == 'true') }}
+    if: ${{ always() && inputs.workflow_mode == 'candidate' && needs.validate-release-version.result == 'success' && needs.release-gate.result == 'success' && (inputs.publish == true || github.event.inputs.publish == 'true') }}
     needs: [validate-release-version, release-gate]
     runs-on: ubuntu-latest
     # Attestation needs OIDC (id-token) and the attestations API. These are
