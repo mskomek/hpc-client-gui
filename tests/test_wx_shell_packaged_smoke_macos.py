@@ -62,7 +62,7 @@ def test_macos_activation_and_active_frame_allow_input(monkeypatch):
     monkeypatch.setattr(
         smoke_macos,
         "request_macos_application_activation",
-        lambda: (True, "NSApplication.activate", None),
+        lambda: (True, "NSApplication.activate", None, {"before": 0, "after": 0}),
     )
 
     sent, error, diagnostic = smoke_macos.send_macos_smoke_text(
@@ -71,6 +71,7 @@ def test_macos_activation_and_active_frame_allow_input(monkeypatch):
 
     assert sent and error is None
     assert diagnostic["foreground_request_accepted"] is True
+    assert diagnostic["activation_policy"] == {"before": 0, "after": 0}
     assert diagnostic["foreground_matches_frame"] is True
     assert frame.raise_count == 1 and panel.focus_count == 1
     assert wx.simulator_created
@@ -79,8 +80,8 @@ def test_macos_activation_and_active_frame_allow_input(monkeypatch):
 
 @pytest.mark.parametrize(
     "activation,active",
-    [((False, "NSApplication.activate", "request denied"), True),
-     ((True, "NSApplication.activate", None), False)],
+    [((False, "NSApplication.activate", "request denied", None), True),
+     ((True, "NSApplication.activate", None, {"before": 0, "after": 0}), False)],
 )
 def test_macos_unverified_foreground_never_sends_input(monkeypatch, activation, active):
     frame = _Frame(active=active)
@@ -96,3 +97,41 @@ def test_macos_unverified_foreground_never_sends_input(monkeypatch, activation, 
     assert error == "keyboard_input:foreground_not_confirmed"
     assert not wx.simulator_created
     assert not diagnostic["foreground_matches_frame"]
+
+
+@pytest.mark.parametrize("policy,expected_after,changed", [(0, 0, False), (1, 0, True), (2, 0, True)])
+def test_macos_activation_policy_is_regular_before_activation(
+    monkeypatch, policy, expected_after, changed
+):
+    calls = []
+
+    def send(_objc, _receiver, selector, _result_type, argument_types=(), arguments=()):
+        calls.append(selector)
+        if selector == "activationPolicy":
+            return policy
+        if selector == "setActivationPolicy:":
+            assert argument_types
+            assert arguments == (0,)
+            return True
+        raise AssertionError(f"unexpected selector: {selector}")
+
+    monkeypatch.setattr(smoke_macos, "_send_message", send)
+
+    result = smoke_macos._ensure_regular_activation_policy(object(), object())
+
+    assert result == {"before": policy, "after": expected_after}
+    assert ("setActivationPolicy:" in calls) is changed
+
+
+def test_macos_failed_activation_policy_change_is_rejected(monkeypatch):
+    def send(_objc, _receiver, selector, _result_type, argument_types=(), arguments=()):
+        if selector == "activationPolicy":
+            return 2
+        if selector == "setActivationPolicy:":
+            return False
+        raise AssertionError(f"unexpected selector: {selector}")
+
+    monkeypatch.setattr(smoke_macos, "_send_message", send)
+
+    with pytest.raises(RuntimeError, match="could not become regular"):
+        smoke_macos._ensure_regular_activation_policy(object(), object())

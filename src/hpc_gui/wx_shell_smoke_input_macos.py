@@ -8,9 +8,32 @@ import time
 from hpc_gui.wx_shell_smoke_input_events import send_smoke_text
 
 
-def request_macos_application_activation() -> tuple[bool, str, str | None]:
+def _ensure_regular_activation_policy(objc, application) -> dict[str, int]:
+    """Make the packaged GUI eligible for foreground activation."""
+    policy = int(
+        _send_message(objc, application, "activationPolicy", ctypes.c_long)
+    )
+    if policy == 0:
+        return {"before": policy, "after": policy}
+    changed = _send_message(
+        objc,
+        application,
+        "setActivationPolicy:",
+        ctypes.c_bool,
+        (ctypes.c_long,),
+        (0,),
+    )
+    if not changed:
+        raise RuntimeError(f"NSApplication activation policy {policy} could not become regular")
+    return {"before": policy, "after": 0}
+
+
+def request_macos_application_activation() -> tuple[
+    bool, str, str | None, dict[str, int] | None
+]:
     """Ask Cocoa to activate this process without assuming the request worked."""
     method = "NSApplication.activate"
+    activation_policy = None
     try:
         ctypes.CDLL("/System/Library/Frameworks/AppKit.framework/AppKit")
         objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
@@ -24,6 +47,7 @@ def request_macos_application_activation() -> tuple[bool, str, str | None]:
         application = _send_message(objc, application_class, "sharedApplication", ctypes.c_void_p)
         if not application:
             raise RuntimeError("NSApplication instance is unavailable")
+        activation_policy = _ensure_regular_activation_policy(objc, application)
         activate_selector = objc.sel_registerName(b"activate")
         responds = _send_message(
             objc,
@@ -45,9 +69,9 @@ def request_macos_application_activation() -> tuple[bool, str, str | None]:
                 (ctypes.c_bool,),
                 (True,),
             )
-        return True, method, None
+        return True, method, None, activation_policy
     except Exception as exc:
-        return False, method, f"{type(exc).__name__}: {exc}"
+        return False, method, f"{type(exc).__name__}: {exc}", activation_policy
 
 
 def _send_message(objc, receiver, selector_name, result_type, argument_types=(), arguments=()):
@@ -63,7 +87,7 @@ def _send_message(objc, receiver, selector_name, result_type, argument_types=(),
 
 def send_macos_smoke_text(frame, panel, wx_module, text: str, *, timeout_s: float = 3.0):
     """Send simulated keys only after Cocoa activation and active-frame readback."""
-    accepted, method, request_error = request_macos_application_activation()
+    accepted, method, request_error, activation_policy = request_macos_application_activation()
     diagnostic = {
         "foreground_request_accepted": accepted,
         "foreground_matches_frame": False,
@@ -71,6 +95,8 @@ def send_macos_smoke_text(frame, panel, wx_module, text: str, *, timeout_s: floa
     }
     if request_error:
         diagnostic["foreground_request_error"] = request_error
+    if activation_policy is not None:
+        diagnostic["activation_policy"] = activation_policy
     if not accepted:
         return False, "keyboard_input:foreground_not_confirmed", diagnostic
 
