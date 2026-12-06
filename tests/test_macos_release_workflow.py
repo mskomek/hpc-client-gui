@@ -161,6 +161,22 @@ def test_build_jobs_always_produce_unsigned_candidates():
         assert f"hpc-client-gui-macos-{arch}-candidate-" in build
         assert "-unsigned-" not in build
 
+
+@pytest.mark.release
+@pytest.mark.semantic
+def test_macos_candidate_artifact_layout_stays_under_release_root():
+    release_root = "dist/releases/v${{ needs.validate-release-version.outputs.version }}"
+    for arch in ("arm64", "x86_64"):
+        build = _job_block(f"build-macos-{arch}")
+        candidate = build.split(f"name: Upload {arch} Mac candidate artifacts", 1)[1]
+        candidate = candidate.split("- name:", 1)[0]
+        assert "dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI" not in candidate
+        assert release_root in candidate
+        smoke_upload = build.split(f"name: Upload {arch} smoke executable evidence", 1)[1]
+        smoke_upload = smoke_upload.split("- name:", 1)[0]
+        assert f"hpc-client-gui-macos-{arch}-smoke-executable-" in smoke_upload
+        assert "dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI" in smoke_upload
+
 @pytest.mark.release
 @pytest.mark.semantic
 
