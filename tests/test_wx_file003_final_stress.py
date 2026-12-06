@@ -40,7 +40,9 @@ def test_stress_a_right_click_retarget(wx_app, monkeypatch):
     # _remote_frame may populate the remaining rows after its initial map.
     # Size the native list after the complete fixture is visible so GTK does
     # not hit-test against a stale notebook allocation.
-    prepare_visible_frame(wx_app, frame, wx)
+    listing.SetMinSize(wx.Size(800, 500))
+    prepare_visible_frame(wx_app, frame, wx, frame_size=(1400, 1000))
+    _pump(wx_app, lambda: listing.GetClientSize().height >= 500)
 
     observed = []
     original_visible_actions = view.visible_actions
