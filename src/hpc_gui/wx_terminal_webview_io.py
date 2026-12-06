@@ -51,10 +51,12 @@ class TerminalIOMixin:
             return
         cols = max(1, int(cols))
         rows = max(1, int(rows))
+        size = (cols, rows)
         # Deduplicate same size
-        if self._last_resize == (cols, rows):
+        failed_size = getattr(self, "_last_resize_failed", None)
+        if self._last_resize == size and failed_size != size:
             return
-        self._last_resize = (cols, rows)
+        self._last_resize = size
         self._invalidate_native_snapshot()
         try:
             self._dimensions_label.SetLabel(f"{cols}\u00d7{rows}")
@@ -66,8 +68,12 @@ class TerminalIOMixin:
         if cb is not None:
             try:
                 cb(cols, rows)
-            except Exception:
-                pass
+            except Exception as error:
+                self._last_resize_failed = size
+                self._last_resize_error = type(error).__name__
+            else:
+                self._last_resize_failed = None
+                self._last_resize_error = ""
 
     def _on_size(self, evt):
         if self._closed:

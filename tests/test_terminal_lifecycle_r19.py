@@ -12,6 +12,7 @@ from hpc_gui.wx_terminal_url_bridge import (
     parse_terminal_call,
 )
 from hpc_gui.wx_terminal_webview_bridge import TerminalBridgeMixin
+from hpc_gui.wx_terminal_webview_io import TerminalIOMixin
 from hpc_gui.wx_terminal_webview_lifecycle import TerminalLifecycleMixin
 
 
@@ -133,6 +134,38 @@ def test_fragment_transport_tags_commands_with_session_generation():
         "window.hpcSetSessionGeneration && window.hpcSetSessionGeneration(7);"
     )
     assert setter == ("hpcSetSessionGeneration", 7)
+
+
+def test_failed_pty_resize_retries_same_dimensions_then_deduplicates_success():
+    calls = []
+
+    def resize_pty(cols, rows):
+        calls.append((cols, rows))
+        if len(calls) == 1:
+            raise TimeoutError("temporary PTY resize failure")
+
+    class Panel(TerminalIOMixin):
+        def __init__(self):
+            self._closed = False
+            self._last_resize = None
+            self._resize_pty = resize_pty
+            self._ssh = None
+            self._dimensions_label = SimpleNamespace(SetLabel=Mock())
+            self._invalidate_native_snapshot = Mock()
+
+    panel = Panel()
+    panel._handle_resize(100, 30)
+    assert calls == [(100, 30)]
+    assert panel._last_resize_failed == (100, 30)
+    assert panel._last_resize_error == "TimeoutError"
+
+    panel._handle_resize(100, 30)
+    assert calls == [(100, 30), (100, 30)]
+    assert panel._last_resize_failed is None
+    assert panel._last_resize_error == ""
+
+    panel._handle_resize(100, 30)
+    assert calls == [(100, 30), (100, 30)]
     assert (
         parse_terminal_call(
             "window.hpcSetSessionGeneration && window.hpcSetSessionGeneration(true);"
