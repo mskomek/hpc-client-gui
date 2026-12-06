@@ -11,8 +11,8 @@ canonical "first job in 5 minutes" flow in `src/hpc_gui/docs/HELP_en.md`.
   [releases page](https://github.com/mskomek/hpc-client-gui/releases), choose
   **Extract All**, then run `hpc-client-gui.exe`. Python is not required.
   See [[Installation on Windows|Installation-Windows]].
-- **Linux:** download the AppImage or `.deb` for x86_64, verify the matching
-  `.sha256`, then run it. See [[Installation on Linux|Installation-Linux]].
+- **Linux:** download the x86_64 AppImage, verify its `.sha256`, then run it.
+  See [[Installation on Linux|Installation-Linux]].
 - **From source:** Python 3.14.x, a virtual environment, and
   `pip install -e .[test]`. See
   [[Installation from source|Installation-From-Source]].

@@ -26,6 +26,17 @@ from wx_packaged_smoke_support import (
     start_loopback_ssh as _start_loopback_ssh,
 )
 from wx_fresh_user_smoke import run_fresh_user_smoke
+from wx_packaged_smoke_contract import (
+    EVIDENCE_CHECKS,
+    REQUIRED_CHECKS,
+    has_candidate_executable_format as _has_candidate_executable_format,
+    is_candidate_package_path as _is_candidate_package_path,
+)
+
+try:
+    from package_source_identity import PackageSourceIdentityError, source_fingerprint
+except ImportError:  # pragma: no cover - imported as scripts.wx_packaged_smoke
+    from scripts.package_source_identity import PackageSourceIdentityError, source_fingerprint
 
 # The parent validates the child's PTY request against the disposable server
 # and finalizes shutdown only after observing the child process exit.
@@ -33,37 +44,15 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 from hpc_gui.wx_runtime_observation import finalize_runtime_observation
 
-# Expected checks per gate spec
-REQUIRED_CHECKS = (
-    "process_started",
-    "wx_runtime_started",
-    "main_frame_created",
-    "settings_opened",
-    "terminal_readback",
-    "pty_input_output",
-    "pty_resize",
-    "remote_file_roundtrip",
-    "job_roundtrip",
-    "reconnect_fresh_identity",
-    "files_surface",
-    "editor_surface",
-    "jobs_surface",
-    "plugin_ansys_surface",
-    "diagnostics_updater_surface",
-    "files_controls",
-    "editor_controls",
-    "jobs_controls",
-    "editor_roundtrip",
-    "transfer_queue_render",
-    "clean_shutdown",
-)
-
-
 def _artifact_command(artifact: Path, platform_name: str) -> list[str]:
     """Build the packaged runtime command for the platform artifact layout."""
     if artifact.suffix == ".py":
         return [sys.executable, str(artifact), "--wx-smoke"]
-    if artifact.suffix == ".exe" or (platform_name == "linux" and not artifact.suffix):
+    if platform_name == "macos" and not artifact.suffix:
+        return [str(artifact), "--wx-smoke"]
+    if artifact.suffix == ".exe" or (
+        platform_name == "linux" and artifact.suffix.lower() in {"", ".appimage"}
+    ):
         return [str(artifact), "--wx-smoke"]
     raise ValueError(f"unsupported {platform_name} artifact type: {artifact.suffix or '<no suffix>'}")
 
@@ -72,12 +61,21 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
     commit = current_commit() or "unknown"
     artifact_name = artifact.name if artifact else "missing"
     artifact_sha = _sha256(artifact) if artifact and artifact.is_file() else "0" * 64
-    checks = {name: "FAIL" for name in REQUIRED_CHECKS}
+    checks = {name: "FAIL" for name in EVIDENCE_CHECKS}
     result = "FAIL"
     details: dict[str, object] = {}
+    try:
+        package_fingerprint = source_fingerprint(ROOT)
+        checks["source_identity"] = "PASS"
+    except PackageSourceIdentityError as exc:
+        package_fingerprint = ""
+        details["source_identity"] = str(exc)
+    artifact_path = ""
+    artifact_in_build_output = False
     exit_code = None
     loopback_root = None
     loopback_server = None
+    combined = ""
     output.parent.mkdir(parents=True, exist_ok=True)
 
     if not artifact or not artifact.is_file():
@@ -89,6 +87,19 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
         # candidate before constructing its command so relative CLI paths do
         # not become invalid after the cwd changes (notably in guest runs).
         artifact = artifact.resolve()
+        try:
+            artifact_path = artifact.relative_to(ROOT.resolve()).as_posix()
+        except ValueError:
+            # The smoke may exercise external test stubs, but only canonical
+            # release package paths can become passing evidence.
+            artifact_path = ""
+        try:
+            artifact.relative_to((ROOT / "dist").resolve())
+            artifact_in_build_output = True
+        except ValueError:
+            # A test stub under the repository's .tmp tree is not a built
+            # package and must never produce release-eligible evidence.
+            pass
         # The artifact owns the runtime probe.  No source import or --help heuristic counts as evidence.
         env = {k: v for k, v in os.environ.items()}
         env.pop("PYTHONPATH", None)
@@ -212,9 +223,6 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
                     "pty_sizes": loopback_server.pty_sizes,
                     "resize_sizes": loopback_server.resize_sizes,
                 }.__repr__()
-            result = "FAIL" if timed_out else ("PASS" if all(value == "PASS" for value in checks.values()) else "FAIL")
-            if result == "FAIL" and combined:
-                details["output_snippet"] = combined[:2000]
         except Exception as exc:
             details["error"] = f"{type(exc).__name__}: {exc}"
             result = "FAIL"
@@ -235,6 +243,46 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
                     # a few milliseconds on Windows; preserve the evidence.
                     pass
 
+    try:
+        final_artifact_sha = _sha256(artifact) if artifact and artifact.is_file() else ""
+    except OSError as exc:
+        final_artifact_sha = ""
+        details["artifact_integrity"] = f"cannot re-read artifact: {exc}"
+    artifact_is_candidate = _is_candidate_package_path(artifact_path, platform_name)
+    checks["artifact_integrity"] = (
+        "PASS"
+        if artifact_in_build_output
+        and artifact_is_candidate
+        and _has_candidate_executable_format(artifact, platform_name)
+        and artifact_sha != "0" * 64
+        and artifact_sha == final_artifact_sha
+        else "FAIL"
+    )
+    if checks["artifact_integrity"] != "PASS":
+        details.setdefault(
+            "artifact_integrity",
+            "artifact is not a canonical release executable, changed, or unavailable",
+        )
+    try:
+        final_fingerprint = source_fingerprint(ROOT)
+    except PackageSourceIdentityError as exc:
+        final_fingerprint = ""
+        details["source_identity"] = str(exc)
+    checks["source_identity"] = "PASS" if package_fingerprint and package_fingerprint == final_fingerprint else "FAIL"
+    if package_fingerprint and final_fingerprint and package_fingerprint != final_fingerprint:
+        details["source_identity"] = "package inputs changed while smoke was running"
+    # Decide after all evidence fields are finalized. `artifact_integrity`
+    # starts as FAIL and is filled only after the smoke subprocess has exited.
+    result = (
+        "PASS"
+        if not details.get("error")
+        and not details.get("timeout")
+        and all(value == "PASS" for value in checks.values())
+        else "FAIL"
+    )
+    if result == "FAIL" and combined:
+        details["output_snippet"] = combined[:2000]
+
     # Build evidence JSON per spec
     try:
         from hpc_gui import __version__ as _app_version
@@ -249,12 +297,14 @@ def run_packaged_smoke(artifact: Path, platform_name: str, output: Path, timeout
         os_arch=f"{platform.system().lower()}/{platform.machine().lower()}",
     )
     evidence = {
-        "schema": "wx-packaged-smoke/1",
+        "schema": "wx-packaged-smoke/2",
         "identity_header": identity_header,
         "commit": commit,
         "platform": platform_name,
         "artifact": artifact_name,
+        "artifact_path": artifact_path,
         "artifact_sha256": artifact_sha,
+        "source_fingerprint": package_fingerprint,
         "result": result,
         "checks": checks,
         "details": details,

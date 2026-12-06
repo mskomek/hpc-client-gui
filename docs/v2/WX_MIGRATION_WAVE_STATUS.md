@@ -218,4 +218,12 @@ Stale files not deleted silently; moved to `audit/archive/<sha>/` or labelled hi
 
 ## 10) Qt Remains Production
 
-`src/hpc_gui/runtime.py:3` `DEFAULT_GUI_RUNTIME="qt"` unchanged. `PySide6`/`shiboken6` remain. No Wave 67 removal until Wave 66 GO. Wave 72 does not change runtime; wx optional.
+`src/hpc_gui/runtime.py:3` `DEFAULT_GUI_RUNTIME="qt"` unchanged. `PySide6`/`shiboken6` remain. No Wave 67 removal until Wave 66 GO. Wave 72 did not change runtime at that time; wx was optional.
+
+## Current source status correction (2026-12-03)
+
+The preceding wave status is historical and is superseded by the current
+source boundary: wx is the V2 production runtime. The former Qt UI and its
+compatibility tests are preserved under `legacy_qt/` and
+`tests_legacy_qt/`. Default development, release tests, and package builds
+do not install Qt.

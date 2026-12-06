@@ -8,7 +8,12 @@ from hpc_gui.wx_local_files import show_local_files
 from hpc_gui.wx_remote_files import WxRemoteDirectoryModel
 from hpc_gui.wx_remote_files_view import show_remote_files
 from mock_hpc_files import MockRemoteFilesBackend
-from support.wx_listing_rows import content_rows, content_row, select_content_row
+from support.wx_listing_rows import (
+    content_rows,
+    content_row,
+    row_context_screen_point,
+    select_content_row,
+)
 from hpc_gui.core.i18n import load_language, t
 from hpc_gui.services.file_clipboard import get_file_clipboard
 
@@ -67,7 +72,7 @@ def test_wx_local_context_targets_unselected_row(wx_app, tmp_path: Path):
     def capture(menu):
         seen.extend(item.GetItemLabelText() for item in menu.GetMenuItems())
     listing.PopupMenu=capture
-    point=listing.ClientToScreen(wx.Point(5, listing.GetItemRect(idx).y+2))
+    point = row_context_screen_point(listing, idx, wx)
     event=wx.ContextMenuEvent(wx.wxEVT_CONTEXT_MENU, listing.GetId())
     event.SetPosition(point)
     listing.ProcessEvent(event)
@@ -92,7 +97,7 @@ def test_wx_local_context_preserves_multiselection(wx_app, tmp_path: Path):
         captured.extend(item.GetItemLabelText() for item in menu.GetMenuItems())
     listing.PopupMenu=cap
     # right click inside existing multiselection (first item)
-    point=listing.ClientToScreen(wx.Point(5, listing.GetItemRect(first).y+2))
+    point = row_context_screen_point(listing, first, wx)
     event=wx.ContextMenuEvent(wx.wxEVT_CONTEXT_MENU, listing.GetId())
     event.SetPosition(point)
     listing.ProcessEvent(event)
@@ -164,7 +169,7 @@ def test_wx_local_context_rename_via_menu(wx_app, tmp_path: Path, monkeypatch):
                 listing.ProcessEvent(wx.CommandEvent(wx.wxEVT_MENU, item.GetId()))
                 break
     listing.PopupMenu=choose
-    point=listing.ClientToScreen(wx.Point(5, listing.GetItemRect(content_row(listing, "old.txt")).y+2))
+    point = row_context_screen_point(listing, content_row(listing, "old.txt"), wx)
     event=wx.ContextMenuEvent(wx.wxEVT_CONTEXT_MENU, listing.GetId()); event.SetPosition(point)
     listing.ProcessEvent(event)
     listing.PopupMenu=orig
@@ -181,7 +186,7 @@ def test_wx_remote_context_targets_unselected_row(wx_app):
         visible_labels.extend(item.GetItemLabelText() for item in menu.GetMenuItems())
     listing.PopupMenu=cap
     idx=content_row(listing, "b.txt")
-    point=listing.ClientToScreen(wx.Point(5, listing.GetItemRect(idx).y+2))
+    point = row_context_screen_point(listing, idx, wx)
     event=wx.ContextMenuEvent(wx.wxEVT_CONTEXT_MENU, listing.GetId()); event.SetPosition(point)
     listing.ProcessEvent(event)
     assert not listing.IsSelected(content_row(listing, "a.txt"))
@@ -216,7 +221,7 @@ def test_wx_remote_background_context_paste_targets_current_directory(wx_app):
     assert ("copy","/work/a.txt","/work/a.txt") in backend.calls
     assert ("copy","/work/a.txt","/work/dest/a.txt") not in backend.calls
 
-def test_wx_remote_context_rename_updates_backend(wx_app, monkeypatch):
+def test_wx_remote_keyboard_context_rename_updates_backend(wx_app, monkeypatch):
     backend=MockRemoteFilesBackend()
     frame=_remote(wx_app, backend, "/work")
     listing=frame._wx_remote_controls["listing"]
@@ -229,8 +234,8 @@ def test_wx_remote_context_rename_updates_backend(wx_app, monkeypatch):
                 listing.ProcessEvent(wx.CommandEvent(wx.wxEVT_MENU, item.GetId()))
                 break
     listing.PopupMenu=choose
-    point=listing.ClientToScreen(wx.Point(5, listing.GetItemRect(content_row(listing, "a.txt")).y+2))
-    event=wx.ContextMenuEvent(wx.wxEVT_CONTEXT_MENU, listing.GetId()); event.SetPosition(point)
+    event=wx.ContextMenuEvent(wx.wxEVT_CONTEXT_MENU, listing.GetId())
+    event.SetPosition(wx.DefaultPosition)
     listing.ProcessEvent(event)
     listing.PopupMenu=orig
     _pump(wx_app, lambda: ("rename","/work/a.txt","/work/renamed.txt") in backend.calls)
@@ -251,7 +256,7 @@ def test_wx_local_context_new_tab_creates_visible_tab(wx_app, tmp_path: Path):
                 listing.ProcessEvent(wx.CommandEvent(wx.wxEVT_MENU, item.GetId()))
                 break
     listing.PopupMenu=choose
-    point=listing.ClientToScreen(wx.Point(5, listing.GetItemRect(idx).y+2))
+    point = row_context_screen_point(listing, idx, wx)
     event=wx.ContextMenuEvent(wx.wxEVT_CONTEXT_MENU, listing.GetId()); event.SetPosition(point)
     listing.ProcessEvent(event)
     listing.PopupMenu=orig
@@ -291,7 +296,7 @@ def test_wx_remote_context_copy_path_writes_clipboard_without_backend(wx_app, mo
                 listing.ProcessEvent(wx.CommandEvent(wx.wxEVT_MENU, item.GetId()))
                 break
     listing.PopupMenu=choose
-    point=listing.ClientToScreen(wx.Point(5, listing.GetItemRect(content_row(listing, "a.txt")).y+2))
+    point = row_context_screen_point(listing, content_row(listing, "a.txt"), wx)
     event=wx.ContextMenuEvent(wx.wxEVT_CONTEXT_MENU, listing.GetId()); event.SetPosition(point)
     listing.ProcessEvent(event)
     listing.PopupMenu=orig

@@ -16,15 +16,16 @@ in the dated evidence section below.
 | Windows 10 / 11 | Portable ZIP containing `hpc-client-gui.exe` | Python not required |
 | macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg` | Signed/notarized release DMG |
 | macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | Signed/notarized release DMG |
-| Linux x86_64 | AppImage | Runs without installation |
-| Linux x86_64 (Debian-based) | `.deb` | Installs system-wide |
+| Linux x86_64 | AppImage | The only published Linux package; runs without installation |
 | Any supported platform | From source | Python 3.14.x, `pip install -e .` |
 
-Flatpak is optional and not part of the standard release set, because its
-runtime and SDK are substantially larger. There is no ARM64 build.
+DEB and Flatpak releases are retired. There is no Linux ARM64 build.
 
 Linux from-source use is documented for Ubuntu LTS, Fedora, and openSUSE on
-x86_64. Qt platform libraries (`libegl1` class) are no longer required: the V2
+x86_64. The release workflow runs the AppImage CLI smoke in Ubuntu 24.04,
+Fedora 43, and openSUSE Leap 16.0. Linux distribution compatibility checks
+remain in the test scope when the published package format changes. Qt platform
+libraries (`libegl1` class) are no longer required: the V2
 production runtime is wxPython (wxWidgets); Qt/PySide6 is legacy-only
 (unadvertised `legacy-qt` extra) and is not shipped in the V2 production
 package. Building wxPython from source on Linux needs the GTK/WebKit build
@@ -89,7 +90,7 @@ certify the full platform release set described above.
 | GUI runtime | wxPython 4.3.1 observed in W61.2's B301… smoke; W61.3's DB29… summary reports 20 checks PASS, but its referenced runtime sidecar is absent, so current-candidate runtime acceptance is not demonstrated | `artifacts/wave_W61.2/W61.2_U02_FROZEN_PACKAGE_GATE.json`; `artifacts/wave_W61.3/W61.3_U02_CORE_SMOKE.json`. `W61.3_U02_CORE_SMOKE.runtime.json` is currently missing. These records do not validate DB29… against the B301… freeze pin. |
 | Cluster side | **Not validated for this candidate** | W61.2 U03 did not run a mutating replay against LOCAL_REAL: the exact pinned executable is unavailable and no controller-established serial fallback or exclusive lab lease was present. Health probes and disposable loopback smoke do not establish real-cluster support. |
 | macOS (Apple Silicon / Intel) DMG | **Not part of this candidate** | no macOS artifact was built or regressed for this freeze |
-| Linux AppImage / `.deb` | **Not part of this candidate** | no Linux artifact was built or regressed for this freeze |
+| Linux AppImage | **Not part of this candidate** | no Linux artifact was built or regressed for this freeze |
 | From source (Python 3.14.x) | Developer use only; not validated as a W61.2 release candidate artifact | Historical W57.4 suite results are not current frozen-candidate platform evidence. |
 
 No macOS or Linux artifact is included in this candidate evidence. These rows

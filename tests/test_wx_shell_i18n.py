@@ -101,7 +101,10 @@ def test_wx_shell_exposes_navigation_tabs_and_terminal(shell_i18n):
         assert expected in page_texts, f"missing {expected} in {page_texts}"
     # Terminal is wx-only, should be present
     assert "Terminal" in page_texts
-    assert controls["pages"]["NAV-TERMINAL"]["output"].IsEnabled()
+    terminal = controls["pages"]["NAV-TERMINAL"]
+    assert terminal["panel"].IsEnabled()
+    if terminal.get("output") is not None:
+        assert terminal["output"].IsEnabled()
     # GUI-WORKSPACE-001: no primary page may be a bare launcher button.
     import wx
 

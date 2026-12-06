@@ -235,7 +235,9 @@ def test_wx_editor_operation_does_not_mix_sessions_during_reconnect(wx_app, tmp_
     state["session"] = {"files": second, "slurm": second, "ssh": second}
     first.release_upload.set()
     _pump(wx_app, lambda: not frame._wx_editor_state["in_flight"])
-    assert [(event[0], event[1]) for event in first.events] == [("upload", "A"), ("sbatch", "A")]
+    # A reconnect after upload invalidates the in-flight submit. The job must
+    # not be submitted through stale session A or silently redirected to B.
+    assert [(event[0], event[1]) for event in first.events] == [("upload", "A")]
     assert not second.events
     _click(frame, "submit")
     _pump(wx_app, lambda: not frame._wx_editor_state["in_flight"])

@@ -8,6 +8,8 @@ class ConnectionProgressView:
 
     def __init__(self, wx, parent, root) -> None:
         self.wx = wx
+        self.parent = parent
+        self._closed = False
         self.history: list[str] = []
         self.value = 0
         self.stage = wx.StaticText(parent, label=self._text("connection.progress_idle"))
@@ -68,7 +70,12 @@ class ConnectionProgressView:
         return GradientProgressBar(parent)
 
     def set_stage(self, label: str, percent: int | None = None) -> None:
+        if self._closed:
+            return
+
         def apply() -> None:
+            if self._closed:
+                return
             if percent is not None:
                 self.value = max(self.value, max(0, min(100, int(percent))))
             self.stage.SetLabel(label)
@@ -79,10 +86,15 @@ class ConnectionProgressView:
                 self.log.SetValue("\n".join(self.history))
                 self.log.ShowPosition(self.log.GetLastPosition())
 
-        try:
-            self.wx.CallAfter(apply)
-        except Exception:
-            apply()
+        from hpc_gui.wx_view_support import call_after_if_alive
+
+        call_after_if_alive(
+            self.wx, self.parent, apply, alive=lambda: not self._closed
+        )
+
+    def dispose(self) -> None:
+        """Prevent pending or future progress updates during host teardown."""
+        self._closed = True
 
     def reset(self) -> None:
         self.history.clear()

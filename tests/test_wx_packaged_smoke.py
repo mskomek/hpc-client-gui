@@ -32,11 +32,12 @@ def test_missing_artifact_report_fails_critical_stages(tmp_path):
     )
     assert result.returncode == 1, result.stderr or result.stdout
     report = json.loads(result.stdout)
-    assert report["schema"] == "wx-packaged-smoke/1"
+    assert report["schema"] == "wx-packaged-smoke/2"
     assert report == json.loads(output.read_text(encoding="utf-8"))
     assert report["result"] == "FAIL"
     assert {"process_started", "wx_runtime_started", "main_frame_created", "clean_shutdown"} <= report["checks"].keys()
-    assert set(report["checks"].values()) == {"FAIL"}
+    assert all(value == "FAIL" for name, value in report["checks"].items() if name != "source_identity")
+    assert report["checks"]["source_identity"] == "PASS"
     assert "artifact not found" in report["details"]["artifact"]
     assert "MFA" in report["manual_required"]
 
@@ -86,6 +87,18 @@ def test_linux_onedir_artifact_command_accepts_extensionless_binary():
     assert runner._artifact_command(artifact, "linux") == [str(artifact), "--wx-smoke"]
 
 
+def test_linux_appimage_artifact_command_accepts_appimage_suffix():
+    runner = _runner_module()
+    artifact = Path("dist/hpc-client-gui-1.5.9-x86_64.AppImage")
+    assert runner._artifact_command(artifact, "linux") == [str(artifact), "--wx-smoke"]
+
+
+def test_macos_app_binary_artifact_command_accepts_extensionless_executable():
+    runner = _runner_module()
+    artifact = Path("dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI")
+    assert runner._artifact_command(artifact, "macos") == [str(artifact), "--wx-smoke"]
+
+
 def test_windows_artifact_command_rejects_extensionless_binary():
     runner = _runner_module()
     with pytest.raises(ValueError, match="unsupported windows artifact type"):
@@ -93,7 +106,7 @@ def test_windows_artifact_command_rejects_extensionless_binary():
 
 
 def test_linux_smoke_input_uses_character_events_for_ascii_text():
-    from hpc_gui.wx_shell_packaged_smoke import _send_linux_smoke_text
+    from hpc_gui.wx_shell_smoke_input_events import send_smoke_text
 
     class FakeWx:
         MOD_NONE = 0
@@ -110,7 +123,7 @@ def test_linux_smoke_input_uses_character_events_for_ascii_text():
 
     keyboard = FakeKeyboard()
 
-    assert _send_linux_smoke_text(keyboard, FakeWx, "echo PACKAGED-PTY") is True
+    assert send_smoke_text(keyboard, FakeWx, "echo PACKAGED-PTY") is True
     assert keyboard.events == [
         (ord(char.lower()), FakeWx.MOD_SHIFT if char.isupper() else FakeWx.MOD_NONE)
         for char in "echo PACKAGED-PTY"
@@ -159,8 +172,9 @@ def test_stub_settings_pass_maps_to_parent(tmp_path, monkeypatch):  # REQ-W16-SE
     assert evidence["checks"]["pty_resize"] == "FAIL"
     assert evidence["checks"]["clean_shutdown"] == "FAIL"
     assert evidence["result"] == "FAIL"
+    assert evidence["checks"]["artifact_integrity"] == "FAIL"
     for name, value in evidence["checks"].items():
-        if name not in ("pty_resize", "clean_shutdown"):
+        if name not in ("pty_resize", "clean_shutdown", "artifact_integrity"):
             assert value == "PASS", name
     # Clean-room state follows the project .tmp contract and stays outside src.
     assert evidence["details"]["workdir_outside_repo"] is False
@@ -215,7 +229,7 @@ def test_cli_stdout_parseable_on_stub_path(tmp_path, monkeypatch):  # REQ-W16-ST
     )
     assert result.returncode == 1, result.stderr
     report = json.loads(result.stdout)
-    assert report["schema"] == "wx-packaged-smoke/1"
+    assert report["schema"] == "wx-packaged-smoke/2"
     assert report == json.loads(output.read_text(encoding="utf-8"))
     assert report["checks"]["settings_opened"] == "FAIL"
 

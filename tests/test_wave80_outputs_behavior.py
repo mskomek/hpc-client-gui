@@ -184,25 +184,31 @@ class TestRegression:
         load_language("en")
         app = wx.App.Get() or wx.App(False)
         assert app is not None
+        frame = None
         try:
             show_jobs(list_jobs=lambda: [{"id": "1", "state": "RUNNING", "name": "test"}])
             frames = [w for w in wx.GetTopLevelWindows() if w.GetTitle() == "Jobs"]
             assert frames
-            nb = frames[-1]._wx_jobs_controls["notebook"]
+            frame = frames[-1]
+            nb = frame._wx_jobs_controls["notebook"]
             assert nb.GetPageCount() == 5
             assert nb.GetPageText(0) == "Jobs"
             assert nb.GetPageText(1) == "Cluster"
             assert nb.GetPageText(2) == "Details"
         finally:
-            for w in list(wx.GetTopLevelWindows()):
+            if frame is not None:
                 try:
-                    if hasattr(w, "_wx_jobs_state"):
-                        w.Hide()
-                        w.Destroy()
+                    frame.Close()
                 except Exception:
                     pass
-            for _ in range(3):
-                wx.Yield()
+                for _ in range(3):
+                    app.ProcessPendingEvents()
+                    wx.Yield()
+                try:
+                    if not frame.IsBeingDeleted():
+                        frame.Destroy()
+                except Exception:
+                    pass
 
     @pytest.mark.contract
     def test_wave79_parsers_still_work(self):

@@ -3,6 +3,7 @@ from __future__ import annotations
 from threading import Thread
 from hpc_gui.core.i18n import subscribe_language_change, t, unsubscribe_language_change
 from hpc_gui.wx_host import make_host
+from hpc_gui.wx_view_support import set_column_label
 from hpc_gui.wx_plugins import WxPluginManagerModel
 _VIEW_IDS = ("discover", "installed", "updates")
 def _view_label(view: str) -> str:
@@ -25,6 +26,24 @@ def _status_label_for_source(source: str) -> str:
 def _loading_label() -> str:
     text = t("plugins.status_loading")
     return text if text != "[plugins.status_loading]" else "Loading..."
+
+
+def _card_detail(card):
+    from hpc_gui.services.plugin_manager_state import capability_label
+    state_bits = [t("plugins.installed_badge") if card.installed else t("plugins.installed_not_installed")]
+    if card.installed:
+        state_bits.append(t("plugins.active_badge") if card.enabled else t("plugins.disabled_label"))
+    if card.problem:
+        state_bits.append(t("plugins.invalid_plugin"))
+    if not card.compatible:
+        state_bits.append(t("plugins.incompatible"))
+    if card.update_available:
+        state_bits.append(t("plugins.update_available"))
+    state_bits.extend(capability_label(cap) for cap in card.capabilities)
+    detail = f"{card.version} {' / '.join(state_bits)}"
+    if card.active_version and card.active_version != card.version:
+        detail += f" ({t('plugins.active_badge')} {card.active_version})"
+    return detail
 
 def _refresh_plugin_labels(
     *,
@@ -66,7 +85,8 @@ def _refresh_plugin_labels(
         btn_disable.SetLabel(t("plugins.disable"))
         btn_remove.SetLabel(t("plugins.remove"))
         btn_close.SetLabel(t("common.close"))
-        list_ctrl.SetColumnWidth(0, 200)
+        set_column_label(list_ctrl, 0, t("plugins.action"))
+        set_column_label(list_ctrl, 1, t("common.details"))
         update_buttons()
     except Exception:
         pass

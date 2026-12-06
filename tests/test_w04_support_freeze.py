@@ -19,7 +19,8 @@ def _english_bundle():
 @pytest.fixture
 def wx_app():
     app = wx.App.Get()
-    if app is None:
+    owns_app = app is None
+    if owns_app:
         app = wx.App(False)
     yield app
     for window in wx.GetTopLevelWindows():
@@ -30,7 +31,8 @@ def wx_app():
             pass
     app.ProcessPendingEvents()
     wx.SafeYield()
-    app.Destroy()
+    if owns_app:
+        app.Destroy()
 
 
 def test_matrix__has_all_required_columns():

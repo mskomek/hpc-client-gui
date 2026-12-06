@@ -18,6 +18,7 @@ import release_gate as gate  # noqa: E402
 
 ALL_OK_SIGNED = {
     "build-linux": "success",
+    "appimage-distribution-compatibility": "success",
     "build-windows": "success",
     "build-macos-arm64": "success",
     "build-macos-x86_64": "success",
@@ -39,6 +40,20 @@ def test_signed_gate_passes_when_everything_succeeded():
 
 def test_unsigned_gate_passes_with_skipped_signing_jobs():
     assert gate.evaluate_gate("unsigned", ALL_OK_UNSIGNED) == []
+
+
+def test_gate_rejects_missing_or_failed_appimage_distribution_compatibility():
+    missing = dict(ALL_OK_SIGNED)
+    del missing["appimage-distribution-compatibility"]
+    assert any(
+        "appimage-distribution-compatibility" in violation
+        for violation in gate.evaluate_gate("signed", missing)
+    )
+    failed = dict(ALL_OK_SIGNED, **{"appimage-distribution-compatibility": "failure"})
+    assert any(
+        "appimage-distribution-compatibility" in violation
+        for violation in gate.evaluate_gate("signed", failed)
+    )
 
 
 def test_gate_rejects_signed_mode_without_verification():

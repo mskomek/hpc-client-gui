@@ -13,6 +13,7 @@ from typing import Any
 
 from source_architecture_api import api_errors as _api_errors
 from source_architecture_api import public_symbols as _public_symbols
+from source_architecture_loc import run_local_loc_gate as _run_source_loc_gate
 
 
 LIMIT = 500
@@ -23,17 +24,12 @@ PUBLIC_FACADES = (
     "src/hpc_gui/config/storage.py",
     "src/hpc_gui/plugins/validator.py",
     "src/hpc_gui/plugins/ui_contributions.py",
-    "src/hpc_gui/ui/widgets/jobs_outputs_widget.py",
     "src/hpc_gui/wx_jobs.py",
-    "src/hpc_gui/ui/main_window.py",
     "src/hpc_gui/wx_connection.py",
     "src/hpc_gui/wx_editor_view.py",
     "src/hpc_gui/wx_transfer_workspace.py",
     "src/hpc_gui/wx_splash.py",
     "src/hpc_gui/wx_updater_view.py",
-    "src/hpc_gui/ui/dialogs/connection_dialog.py",
-    "src/hpc_gui/ui/dialogs/settings_dialog.py",
-    "src/hpc_gui/ui/dialogs/transfer_dialog.py",
 )
 
 
@@ -168,6 +164,10 @@ def _scan_project(root: Path) -> dict[str, Any]:
             errors.append(f"{relative}:{exc.lineno}: syntax error: {exc.msg}")
     for relative, tree in trees.items():
         current = _module_for_path(Path(relative))
+        if current is None:
+            # Isolated compatibility and test trees remain under the physical
+            # LOC gate but are outside the production dependency graph.
+            continue
         for node in _runtime_imports(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
@@ -249,31 +249,8 @@ def _cycles(graph: dict[str, set[str]]) -> list[list[str]]:
 
 
 def _run_local_loc(scan: dict[str, Any], root: Path, scope: str, base: str) -> dict[str, Any]:
-    """Apply the 500-line limit using only files in this repository."""
-    files = scan["files"]
-    if scope == "project":
-        selected = sorted(files)
-    else:
-        result = subprocess.run(
-            ["git", "diff", "--name-only", "--diff-filter=ACMR", base, "HEAD", "--", "*.py"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        selected = sorted(set(result.stdout.splitlines()) & files.keys())
-    errors = [
-        f"{path}: {files[path]['loc']} physical lines exceeds {LIMIT}"
-        for path in selected
-        if files[path]["loc"] > LIMIT
-    ]
-    return {
-        "status": "FAIL" if errors else "PASS",
-        "scope": scope,
-        "source_count": len(selected),
-        "errors": errors,
-        "exit_code": 1 if errors else 0,
-    }
+    """Public architecture-gate facade for the multi-language LOC checker."""
+    return _run_source_loc_gate(root, scope, base)
 
 
 def _baseline(scan: dict[str, Any], root: Path) -> dict[str, Any]:
@@ -299,7 +276,7 @@ def _write_reports(report: dict[str, Any], json_path: Path, markdown_path: Path)
         f"- Source commit: `{report['source_commit']}`",
         f"- LOC scope: `{report['loc_gate']['scope']}`",
         f"- Checked source count: {report['loc_gate']['source_count']}",
-        f"- Files over 500 lines in current inventory: {report['over_limit_python_count']}",
+        f"- First-party source files over 500 lines: {report['over_limit_source_count']}",
         f"- Dependency errors: {len(report['dependency_errors'])}",
         f"- Current cycles: {len(report['current_cycles'])}",
         f"- Result: **{status}**", "",
@@ -383,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
         "loc_passed": loc_gate["status"] == "PASS",
         "file_count_python": len(scan["files"]),
         "over_limit_python_count": sum(data["loc"] > LIMIT for data in scan["files"].values()),
+        "over_limit_source_count": loc_gate["over_limit_source_count"],
         "files": scan["files"],
         "dependency_errors": dependency_errors,
         "new_dependency_errors": new_dependency_errors,
@@ -395,7 +373,11 @@ def main(argv: list[str] | None = None) -> int:
     json_path = args.json_report if args.json_report.is_absolute() else root / args.json_report
     markdown_path = args.markdown_report if args.markdown_report.is_absolute() else root / args.markdown_report
     _write_reports(report, json_path, markdown_path)
-    print(f"{report['status']}: {report['file_count_python']} Python files; {report['over_limit_python_count']} over 500 lines")
+    print(
+        f"{report['status']}: {report['file_count_python']} Python files; "
+        f"{loc_gate['source_inventory_count']} first-party sources; "
+        f"{report['over_limit_source_count']} over 500 lines"
+    )
     if report["status"] == "FAIL":
         for category, problems in (
             ("LOC", loc_gate["errors"]),

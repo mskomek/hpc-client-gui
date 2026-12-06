@@ -14,17 +14,16 @@ class TerminalLifecycleMixin:
             self._send_input = getattr(ssh, "send_shell_input", None)
         if self._resize_pty is None:
             self._resize_pty = getattr(ssh, "resize_shell_pty", None)
-        # Subscribe to output with generation guard
+        # SSH ownership is independent of renderer generation. A WebView
+        # retry must not orphan a still-current transport subscription.
         subs = getattr(ssh, "_wx_output_subscribers", None)
-        if subs is not None and isinstance(subs, list):
-            gen = self._generation
-
-            def subscriber(data, _self=self, _gen=gen):
-                if _self._closed or _gen != _self._generation:
+        if isinstance(subs, list):
+            def subscriber(data):
+                if self._closed or self._subscriber is not subscriber:
                     return
                 try:
                     import wx as _wx
-                    _wx.CallAfter(_self._safe_deliver, _gen, data)
+                    _wx.CallAfter(self._deliver_owned_output, subscriber, data)
                 except Exception:
                     pass
 
@@ -35,6 +34,10 @@ class TerminalLifecycleMixin:
         self._update_status("connected")
         self._update_identity(ssh)
 
+    def _deliver_owned_output(self, owner, data):
+        if not self._closed and self._subscriber is owner:
+            self.hpc_write(data)
+
     def _safe_deliver(self, gen, data):
         """Deliver output only if generation matches (stale output rejection)."""
         if self._closed or gen != self._generation:
@@ -42,43 +45,57 @@ class TerminalLifecycleMixin:
         self.hpc_write(data)
 
     def set_ssh(self, new_ssh):
-        # Detach old subscriber
+        if self._closed:
+            return
         if self._subscriber is not None and self._subscribers_list is not None:
             try:
                 self._subscribers_list.remove(self._subscriber)
-            except Exception:
+            except (ValueError, AttributeError):
                 pass
-            self._subscriber = None
-            self._subscribers_list = None
-        # Increment generation to reject any in-flight stale callbacks
+        self._subscriber = None
+        self._subscribers_list = None
         self._generation += 1
+        # Queued output and paste belong to the previous connection.
+        self._pending.clear()
+        self._pending_bytes = 0
+        self._pending_paste.clear()
+        self._pending_paste_bytes = 0
+        self._stop_fragment_ack_timer()
+        self._stop_fragment_response_timer()
+        self._gtk_queue.reset()
+        self._gtk_screen_snapshot = None
+        self._gtk_query_pending = False
+        self._gtk_query_seq = None
+        self._gtk_query_stale = False
+        self._write_failure_shown = False
         self._ssh = new_ssh
-        try:
-            self._terminal_ssh = new_ssh
-        except Exception:
-            pass
+        self._terminal_ssh = new_ssh
+        self._send_input = getattr(new_ssh, "send_shell_input", None)
+        self._resize_pty = getattr(new_ssh, "resize_shell_pty", None)
+        compat = getattr(self, "_terminal_model", None)
+        if compat is not None:
+            compat._send_input = self._send_input
+            compat._resize_pty = self._resize_pty
+        if self._ready and self._is_parity:
+            self._run_js(
+                f"window.hpcSetSessionGeneration && window.hpcSetSessionGeneration({self._generation});"
+            )
         if new_ssh is not None:
-            self._send_input = getattr(new_ssh, "send_shell_input", self._send_input)
-            self._resize_pty = getattr(new_ssh, "resize_shell_pty", self._resize_pty)
             self._attach_ssh(new_ssh)
+            # The new PTY needs the current geometry even if the screen has
+            # not changed since the old session's last fit notification.
+            if self._last_resize is not None and callable(self._resize_pty):
+                try:
+                    self._resize_pty(*self._last_resize)
+                except Exception as error:
+                    self._last_resize_failed = self._last_resize
+                    self._last_resize_error = type(error).__name__
+                else:
+                    self._last_resize_failed = None
+                    self._last_resize_error = ""
         else:
-            self._send_input = None
-            self._resize_pty = None
-            # The compat model is not the xterm input path, but it must not
-            # retain a stale send callback to a dead transport either.
-            try:
-                compat = getattr(self, "_terminal_model", None)
-                if compat is not None:
-                    compat._send_input = None
-                    compat._resize_pty = None
-            except Exception:
-                pass
             self._update_status("disconnected")
-            self._identity_text = ""
-            try:
-                self._identity_label.SetLabel("")
-            except Exception:
-                pass
+            self._update_identity(None)
 
     def close(self):
         """Release Python state without double-destroying parent-owned children.
@@ -92,6 +109,11 @@ class TerminalLifecycleMixin:
         parent_teardown = bool(getattr(self, "_native_parent_teardown", False))
         webview = self._webview
         self._closed = True
+        self._ssh = self._terminal_ssh = None
+        self._send_input = self._resize_pty = None
+        compat = getattr(self, "_terminal_model", None)
+        if compat is not None:
+            compat._send_input = compat._resize_pty = None
         self._webview = None
         self._is_parity = False
         self._native_retry_scheduled = False
@@ -124,9 +146,12 @@ class TerminalLifecycleMixin:
             except Exception:
                 pass
         self._stop_fragment_ack_timer()
+        self._stop_fragment_response_timer()
         self._gtk_queue.reset()
         self._gtk_screen_snapshot = None
         self._gtk_query_pending = False
+        self._gtk_query_seq = None
+        self._gtk_query_stale = False
         self._gtk_send_scheduled = False
         # Unsubscribe
         if self._subscriber is not None and self._subscribers_list is not None:

@@ -213,15 +213,26 @@ def test_wx_tree_group_click_refresh_copy_and_normal_view(tmp_path, wx_app, engl
     log_file.write_text(original, encoding="utf-8")
     parent = wx.Frame(None, title="logs-groups-test", size=(900, 600))
     parent.Show()
+    parent.SetSize((900, 600))
+    assert _pump_until(
+        lambda: parent.GetClientSize().width >= 800
+        and parent.GetClientSize().height >= 500
+    )
     host = build_logs_panel(parent, model=WxLogsModel(log_file))
+    host.SetSize(parent.GetClientSize())
     host.Show()
-    parent.Layout()
+    host.Layout()
     controls = host._wx_logs_controls
     tree = controls["grouped"]
 
     assert _pump_until(lambda: controls["text"].GetValue() == original)
     _checkbox_event(wx, controls["collapse_repeats"])
     assert tree.IsShown()
+    host.Layout()
+    assert _pump_until(
+        lambda: tree.GetClientSize().width >= 100
+        and tree.GetClientSize().height >= 100
+    )
     tree_root = tree.GetRootItem()
     item, cookie = tree.GetFirstChild(tree_root)
     assert item.IsOk()
@@ -240,13 +251,43 @@ def test_wx_tree_group_click_refresh_copy_and_normal_view(tmp_path, wx_app, engl
 
     bounds = tree.GetBoundingRect(item, True)
     rect = bounds[0] if isinstance(bounds, tuple) else bounds
-    click = wx.MouseEvent(wx.wxEVT_LEFT_DOWN)
-    click.SetId(tree.GetId())
-    click.SetEventObject(tree)
-    click.SetPosition(wx.Point(rect.x + max(2, rect.width // 2), rect.y + rect.height // 2))
-    tree.GetEventHandler().ProcessEvent(click)
-    wx.Yield()
-    assert tree.IsExpanded(item)
+    click_position = None
+    native_hits = []
+    for fraction in (0.5, 0.75, 0.9, 0.25):
+        candidate = wx.Point(
+            rect.x + min(max(1, rect.width - 1), int(rect.width * fraction)),
+            rect.y + rect.height // 2,
+        )
+        hit_item, hit_flags = tree.HitTest(candidate)
+        native_hits.append(
+            (
+                candidate.x,
+                candidate.y,
+                tree.GetItemText(hit_item) if hit_item.IsOk() else "",
+                int(hit_flags),
+                hit_item == item,
+            )
+        )
+        if hit_item == item and not (hit_flags & wx.TREE_HITTEST_ONITEMBUTTON):
+            click_position = candidate
+            break
+    assert click_position is not None, (
+        f"no native label hit point for grouped item {tree.GetItemText(item)!r}: "
+        f"rect={rect!r} frame={parent.GetClientSize()!r} host={host.GetClientSize()!r} "
+        f"tree={tree.GetClientSize()!r} hits={native_hits!r}"
+    )
+    click_event = wx.MouseEvent(wx.wxEVT_LEFT_DOWN)
+    click_event.SetPosition(click_position)
+    processed = tree.GetEventHandler().ProcessEvent(click_event)
+    selection = tree.GetSelection()
+    selected_text = tree.GetItemText(selection) if selection.IsOk() else ""
+    assert processed and selection == item and _pump_until(
+        lambda: tree.IsExpanded(item), timeout_s=2.0
+    ), (
+        f"group click event did not select and expand its target: processed={processed!r} "
+        f"selected={selected_text!r} target={tree.GetItemText(item)!r} "
+        f"position={click_position!r} hits={native_hits!r}"
+    )
 
     child, child_cookie = tree.GetFirstChild(item)
     visible_lines = []

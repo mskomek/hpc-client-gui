@@ -263,6 +263,13 @@ def save_profile(
     # Never carry stale master-derived fields unless explicitly set by secret_patch.
     # collected may have been produced without those fields (dialog pops them).
     prof = merge_profile_patch(existing, patch, remove_keys=remove_keys)
+    # Explicit provider clears differ from an omitted field (inherit).
+    for field in ("provider_template", "system_template_source"):
+        if field in patch and patch[field] is None:
+            prof.pop(field, None)
+    system = prof.get("system")
+    if isinstance(system, dict) and "provider_template" in system and system["provider_template"] is None:
+        prof["system"] = {key: value for key, value in system.items() if key != "provider_template"}
 
     # Enforce only one authoritative scheme.
     if "password_keychain_ref" in prof:

@@ -34,6 +34,8 @@ def _asset_tree(root: Path) -> None:
     files = [
         "hpc-client-gui.ico",
         "terminal/wx_index.html",
+        "terminal/wx_session.js",
+        "terminal/wx_diagnostics.js",
         "terminal/wx_bridge.js",
         "terminal/xterm.js",
         "terminal/index.html",

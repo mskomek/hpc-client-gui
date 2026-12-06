@@ -94,6 +94,7 @@ class ConnectionDialogTemplateMixin:
         self._provider_origin = "plugin" if provenance and structured else ("local" if structured else None)
         self._template_action_taken = True
         system = normalize_system_settings(template)
+        self._selected_system_settings = deepcopy(system)
         self.system_name_ctrl.SetValue(system["name"])
         self.scratch_dir_ctrl.SetValue(system["scratch_dir"])
         self.home_dir_ctrl.SetValue(system["home_dir"])

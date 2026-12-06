@@ -42,6 +42,16 @@ class TerminalBridgeMixin:
                 # Block external navigation / popup
                 event.Veto()
                 return
+            # GTK sends bridge commands as same-document #hpc= fragment
+            # navigations. Keep readiness only for those fragments on this
+            # terminal document; reset it for any real document navigation.
+            fragment = url.partition("#")[2]
+            document_url = url.partition("#")[0]
+            base_url = getattr(self, "_gtk_base_url", "")
+            fragment_command = fragment.startswith("hpc=") and document_url == base_url
+            if not fragment_command:
+                self._ready = False
+                self._page_loaded = False
         except Exception:
             try:
                 event.Veto()
@@ -190,6 +200,9 @@ class TerminalBridgeMixin:
         if self._closed:
             return
         try:
+            source = event.GetEventObject() if hasattr(event, "GetEventObject") else None
+            if source is not None and source is not self._webview:
+                return
             raw = ""
             # wx API varies: GetString / GetMessage / GetValue
             if hasattr(event, "GetString"):
@@ -221,24 +234,46 @@ class TerminalBridgeMixin:
             if not isinstance(msg, dict):
                 return
             mtype = msg.get("type")
+            if mtype == "terminal-diagnostics":
+                self._accept_terminal_diagnostics(msg)
+                return
+            if mtype == "native-screen-response":
+                self._accept_native_snapshot(msg)
+                return
             if mtype == "bridge-ack":
                 self._fragment_acknowledged(msg.get("seq"))
                 return
             if mtype == "bridge-response":
-                current = self._gtk_queue.inflight
-                if (current is not None and current.method == "hpcGetScreenState"
-                        and msg.get("seq") == current.seq):
+                if (self._gtk_query_pending
+                        and type(msg.get("seq")) is int
+                        and msg.get("seq") == self._gtk_query_seq
+                        and msg.get("generation") == self._generation):
                     value = msg.get("value")
-                    self._gtk_screen_snapshot = value if isinstance(value, dict) else None
+                    stale = getattr(self, "_gtk_query_stale", False)
+                    self._gtk_screen_snapshot = (
+                        value if isinstance(value, dict) and not stale else None
+                    )
+                    self._stop_fragment_response_timer()
                     self._gtk_query_pending = False
+                    self._gtk_query_seq = None
+                    self._gtk_query_stale = False
                 return
             if mtype == "ready":
                 self._on_bridge_ready()
             elif mtype == "input":
+                generation = msg.get("sessionGeneration")
+                if type(generation) is not int or generation != self._generation:
+                    return
+                generation = msg.get("pasteGeneration")
+                if generation is not None and (type(generation) is not int or generation != self._generation):
+                    return
                 data = msg.get("data") or ""
                 # Single bridge must not log terminal input — do not log data
                 self._handle_input(data)
             elif mtype == "resize":
+                generation = msg.get("sessionGeneration")
+                if type(generation) is not int or generation != self._generation:
+                    return
                 cols = int(msg.get("cols") or 0)
                 rows = int(msg.get("rows") or 0)
                 pw = int(msg.get("pixelWidth") or 0)
@@ -248,27 +283,33 @@ class TerminalBridgeMixin:
             pass
 
     def _on_bridge_ready(self):
-        if self._closed or self._ready:
+        if self._closed:
             return
+        first_ready = not self._ready
         self._webview_failure_stage = "ready"
         self._ready = True
-        # A replacement made it: retired controllers have been silent since
-        # their own readiness timeout, so they are quiescent and safe to
-        # destroy now (never destroy a possibly in-flight controller).
-        retired, self._retired_webviews = self._retired_webviews, []
-        for dead in retired:
+        self._run_js(
+            f"window.hpcSetSessionGeneration && window.hpcSetSessionGeneration({self._generation});"
+        )
+        if first_ready:
+            # A replacement made it: retired controllers have been silent
+            # since their readiness timeout, so they are safe to destroy.
+            retired, self._retired_webviews = self._retired_webviews, []
+            for dead in retired:
+                try:
+                    dead.Destroy()
+                except Exception:
+                    pass
             try:
-                dead.Destroy()
+                if self._readiness_timer and self._readiness_timer.IsRunning():
+                    self._readiness_timer.Stop()
             except Exception:
                 pass
-        try:
-            if self._readiness_timer and self._readiness_timer.IsRunning():
-                self._readiness_timer.Stop()
-        except Exception:
-            pass
-        self._flush_pending()
-        self._flush_pending_paste()
-        # Initial fit after ready
+            self._flush_pending()
+            self._flush_pending_paste()
+        # Every loaded document gets its session owner and initial fit. A
+        # renderer reload resets the JavaScript generation to null even when
+        # the native panel remains ready.
         self._schedule_fit()
 
     def _on_readiness_timeout(self, _evt=None):

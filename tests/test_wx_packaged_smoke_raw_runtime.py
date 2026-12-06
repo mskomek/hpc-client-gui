@@ -67,6 +67,9 @@ def test_finalized_raw_sidecar_matches_parent_summary(tmp_path, monkeypatch):
         sys.path.insert(0, scripts)
     import wx_packaged_smoke as runner
 
+    monkeypatch.setattr(runner, "ROOT", tmp_path)
+    monkeypatch.setattr(runner, "source_fingerprint", lambda _root: "a" * 64)
+
     payload = {
         "schema": "wx-packaged-runtime/1",
         "result": "PASS",
@@ -83,7 +86,9 @@ def test_finalized_raw_sidecar_matches_parent_summary(tmp_path, monkeypatch):
         },
     }
     payload["checks"].update(pty_resize="PENDING", clean_shutdown="PENDING")
-    artifact = tmp_path / "stub.py"
+    artifact_dir = tmp_path / "dist" / "hpc-client-gui"
+    artifact_dir.mkdir(parents=True)
+    artifact = artifact_dir / "hpc-client-gui"
     artifact.write_text(
         "import json, os\nfrom pathlib import Path\n"
         "Path(os.environ['HPC_GUI_PACKAGED_SMOKE_OUTPUT']).write_text("
@@ -110,12 +115,16 @@ def test_finalized_raw_sidecar_matches_parent_summary(tmp_path, monkeypatch):
         runner, "_start_loopback_ssh",
         lambda _output: (FakeRoot(), FakeServer(), "user", "password"),
     )
+    monkeypatch.setattr(
+        runner, "_artifact_command", lambda *_args: [sys.executable, str(artifact)]
+    )
     output = tmp_path / "result.json"
-    evidence = runner.run_packaged_smoke(artifact, "windows", output)
+    evidence = runner.run_packaged_smoke(artifact, "linux", output)
     raw = json.loads(output.with_suffix(".runtime.json").read_text(encoding="utf-8"))
 
-    assert evidence["result"] == "PASS"
-    assert raw["result"] == evidence["result"]
+    assert evidence["result"] == "FAIL"  # External test stubs cannot become release evidence.
+    assert evidence["checks"]["artifact_integrity"] == "FAIL"
+    assert raw["result"] == "PASS"  # Runtime behavior itself completed successfully.
     assert raw["checks"]["pty_resize"] == evidence["checks"]["pty_resize"] == "PASS"
     assert raw["checks"]["clean_shutdown"] == evidence["checks"]["clean_shutdown"] == "PASS"
     assert raw["observation"]["pty_resize_observed"] == [123, 45]

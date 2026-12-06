@@ -5,7 +5,7 @@ Bu dosya, HPC Client GUI'nin "ürün" gibi paketlenip sahada kullanılmasında e
 ## 1) Windows / Ortam
 
 - [ ] Windows 10/11 (x64)
-- [ ] Python/PySide6 sürümü sabit (paketleme yapılıyorsa tek exe)
+- [ ] Python/wxPython sürümü sabit (paketleme yapılıyorsa tek exe)
 - [ ] Antivirus/EDR politikaları: `vcxsrv.exe` ve `plink.exe` ilk çalıştırmada engellenmiyor
 
 ## 2) VcXsrv (X11)

@@ -12,6 +12,7 @@ from hpc_gui.wx_shell_jobs import _jobs_callbacks
 from hpc_gui.wx_shell_events import _logs_callbacks
 from hpc_gui.wx_shell_terminal import _run_shell_in_terminal
 from hpc_gui.wx_shell_teardown import build_shell_close_handler
+from hpc_gui.wx_shell_notebook import bind_notebook_page_resize
 from hpc_gui.core.i18n import current_language, set_language, t
 from hpc_gui.wx_shell_window_support import (
     _make_tray, _restore_main_window_state, _save_main_window_state,
@@ -23,7 +24,7 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     try:
         import wx
     except ImportError as exc:
-        raise RuntimeError("wxPython is not installed; use the default Qt runtime") from exc
+        raise RuntimeError("wxPython is not installed") from exc
     if app is None:
         app = wx.GetApp()
         if app is None:
@@ -35,6 +36,9 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     default_size, min_size = shell_sizes(wx)
     frame = wx.Frame(None, title=f"{t('app.title')} {__version__}", size=default_size)
     frame._wx_app = app
+    from hpc_gui.wx_product_icon import apply_product_icon
+
+    apply_product_icon(frame)
     # Spec §3: recommended 1440×900 default, 1280×760 minimum; usable at ~1100×700 without clipping
     frame.SetMinSize(wx.Size(*min_size))
     panel = wx.Panel(frame)
@@ -136,6 +140,10 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
             value = str(getattr(state, "value", state))
 
             def apply_status():
+                if lifecycle.shutdown_started or controller.state != state:
+                    return
+                if session_state.get("session") is not None and controller.session is not session_state["session"]:
+                    return
                 session_state["connection_status"] = value
                 _update_shell_status_text(frame, session_state)
 
@@ -151,7 +159,6 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     try:
         _conn_model = getattr(connection_panel, "_wx_connection_model", None)
         if _conn_model is not None:
-            _conn_model._session_invalidated_hook = _conn["on_disconnected"]
             install_connection_switch_guard(
                 wx, connection_panel, session_state, _conn["on_disconnected"]
             )
@@ -175,13 +182,13 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
 
         def mount_terminal():
             nonlocal terminal_mounted
-            if (terminal_mounted or terminal_page.IsBeingDeleted()
+            if (terminal_mounted or lifecycle.shutdown_started or terminal_page.IsBeingDeleted()
                     or not terminal_page.IsShownOnScreen()):
                 return
             live_session = session_state.get("session") or {}
             live_ssh = live_session.get("ssh") if isinstance(live_session, dict) else None
             real_panel = _build_terminal_panel(
-                terminal_page, ssh=live_ssh or _term_ssh, lifecycle=lifecycle
+                terminal_page, ssh=live_ssh, lifecycle=lifecycle
             )
             terminal_mounted = True
             terminal_sizer.Add(real_panel, 1, wx.EXPAND)
@@ -339,7 +346,7 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     from hpc_gui.wx_shell_plugins import bind_plugin_menu
     bind_plugin_menu(
         wx, frame, session_state, notebook, page_controls, plugins_menu,
-        sep_plugins_bottom, act_plugin_updates, editor_panel, refresh_labels,
+        sep_plugins_bottom, act_plugin_updates, editor_panel, refresh_labels, lifecycle=lifecycle,
     )
 
     from hpc_gui.wx_shell_window_events import create_window_event_state
@@ -351,6 +358,9 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
 
     session_state["run_shell_in_terminal"] = lambda paths: _run_shell_in_terminal(
         session_state, frame, lifecycle, paths
+    )
+    session_state["run_shell_in_terminal_owned"] = lambda paths, owner, generation: _run_shell_in_terminal(
+        session_state, frame, lifecycle, paths, expected_owner=owner, expected_generation=generation
     )
 
     def destroy_tray():
@@ -449,8 +459,14 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     frame._wx_shell_accel_ids = _wx_shell_accel_ids
     frame._wx_shell_accel_spec = _wx_shell_accel_spec
 
+    from hpc_gui.wx_shortcuts import refresh_shell_accelerators
+    frame._wx_shell_refresh_shortcuts = lambda: refresh_shell_accelerators(
+        wx, frame, _wx_shell_accel_ids, _wx_shell_accel_spec, _make_command_handler,
+    )
+
     frame.Bind(wx.EVT_CLOSE, close)
     frame._wx_shell_close = close
     _restore_main_window_state(wx, frame, notebook)
     refresh_labels()
+    bind_notebook_page_resize(wx, frame, notebook)
     return frame, lifecycle, session_state

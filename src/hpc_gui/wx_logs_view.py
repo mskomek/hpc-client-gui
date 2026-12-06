@@ -8,6 +8,7 @@ from threading import Thread
 from hpc_gui.core.i18n import subscribe_language_change, t, unsubscribe_language_change
 from hpc_gui.core.logging import log_path as default_log_path
 from hpc_gui.wx_host import make_host
+from hpc_gui.wx_view_support import bind_owner_destroy, call_after_if_alive
 from hpc_gui.wx_logs import LogDisplayEntry, WxLogsModel, group_repeated_ssh_commands
 
 
@@ -193,9 +194,15 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
         def worker():
             try:
                 result = model.refresh()
-                wx.CallAfter(_refresh_done, result, None)
+                call_after_if_alive(
+                    wx, host, _refresh_done, result, None,
+                    alive=lambda: _alive["value"],
+                )
             except Exception as exc:
-                wx.CallAfter(_refresh_done, None, exc)
+                call_after_if_alive(
+                    wx, host, _refresh_done, None, exc,
+                    alive=lambda: _alive["value"],
+                )
         Thread(target=worker, daemon=True).start()
 
     def copy_all(_event=None) -> None:
@@ -243,9 +250,15 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
         def worker():
             try:
                 bundle_path = model.export_bundle(destination)
-                wx.CallAfter(_export_done, bundle_path, None)
+                call_after_if_alive(
+                    wx, host, _export_done, bundle_path, None,
+                    alive=lambda: _alive["value"],
+                )
             except Exception as exc:
-                wx.CallAfter(_export_done, None, exc)
+                call_after_if_alive(
+                    wx, host, _export_done, None, exc,
+                    alive=lambda: _alive["value"],
+                )
         Thread(target=worker, daemon=True).start()
 
     def _export_done(bundle_path=None, error: Exception | None = None) -> None:
@@ -268,6 +281,8 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
     grouped.Bind(wx.EVT_LEFT_DOWN, _on_group_click)
 
     def refresh_labels(_language=None):
+        if not _alive["value"]:
+            return
         host.set_host_title(t("tabs.logs"))
         title_label.SetLabel(t("logs.title"))
         btn_copy.SetLabel(t("logs.copy"))
@@ -293,8 +308,13 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
         except Exception:
             pass
 
+    def dispose_owner():
+        _alive["value"] = False
+        unsubscribe_language_change(refresh_labels)
+
     subscribe_language_change(refresh_labels)
     host.bind_host_close(_on_host_close)
+    bind_owner_destroy(wx, host, dispose_owner)
 
     # Expose for tests / shell introspection
     host._wx_logs_controls = {
@@ -310,6 +330,7 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
     }
     host._wx_logs_model = model
     host._wx_logs_refresh = refresh
+    host._wx_logs_refresh_labels = refresh_labels
     host._wx_logs_open_folder = open_logs_folder
     host._wx_logs_toggle_group = _toggle_group
 

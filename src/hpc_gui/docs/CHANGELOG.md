@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Linux packaging
+- V2 publishes the x86_64 AppImage as its only Linux package; DEB and Flatpak
+  release and automatic-update support are retired.
+- Linux distribution compatibility checks remain in scope independently of
+  the published package format.
+
 ## v1.5.9
 
 The W61.2 freeze reference is the Windows AMD64 onedir executable with SHA-256

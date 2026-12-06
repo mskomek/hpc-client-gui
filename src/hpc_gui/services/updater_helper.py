@@ -13,7 +13,6 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from hpc_gui.services.deb_installer import build_packagekit_command, probe_packagekit
 from typing import Callable
 
 APP_ID = "io.github.mskomek.HpcClientGui"
@@ -29,7 +28,6 @@ class HelperConfig:
     current_pid: int
     version: str
     architecture: str = ""
-    flatpak_scope: str = "user"
     source_bundle: Path | None = None
     mount_point: Path | None = None
 
@@ -43,7 +41,6 @@ class HelperConfig:
             current_pid=int(data["current_pid"]),
             version=str(data["version"]),
             architecture=str(data.get("architecture") or ""),
-            flatpak_scope=str(data.get("flatpak_scope") or "user"),
             source_bundle=Path(data["source_bundle"]).resolve() if data.get("source_bundle") else None,
             mount_point=Path(data["mount_point"]).resolve() if data.get("mount_point") else None,
         )
@@ -142,62 +139,6 @@ def _run_checked(command: list[str], runner: Runner) -> subprocess.CompletedProc
         detail = (result.stderr or result.stdout or "command failed").strip()[-1000:]
         raise RuntimeError(detail)
     return result
-
-
-def install_deb(config: HelperConfig, progress: Progress, runner=subprocess.run, popen=subprocess.Popen) -> None:
-    if config.package.suffix.lower() != ".deb" or not config.package.is_file():
-        raise RuntimeError("Verified DEB package is missing.")
-    try:
-        capability = probe_packagekit(runner)
-        if not capability.local_install:
-            raise RuntimeError(capability.reason)
-        progress(None, "Requesting administrator permission...")
-        _run_checked(build_packagekit_command(config.package), runner)
-        progress(None, "Verifying installed version...")
-        result = _run_checked(
-            ["dpkg-query", "-W", "-f=${Version}", "hpc-client-gui"], runner
-        )
-        _run_checked(
-            ["dpkg", "--compare-versions", result.stdout.strip(), "ge", config.version], runner
-        )
-    except Exception:
-        try:
-            popen([str(config.target)], close_fds=True)
-        except OSError:
-            pass
-        raise
-    progress(100, "Starting application...")
-    popen([str(config.target)], close_fds=True)
-
-
-def flatpak_command(config: HelperConfig, host_spawn: bool) -> list[str]:
-    prefix = ["flatpak-spawn", "--host"] if host_spawn else []
-    scope = "--user" if config.flatpak_scope == "user" else "--system"
-    if config.package.is_file():
-        return prefix + [
-            "flatpak", "install", scope, "--reinstall", "-y", str(config.package)
-        ]
-    return prefix + ["flatpak", "update", scope, "-y", APP_ID]
-
-
-def install_flatpak(config: HelperConfig, progress: Progress, runner=subprocess.run, popen=subprocess.Popen) -> None:
-    host_spawn = bool(os.environ.get("FLATPAK_ID"))
-    if host_spawn and not shutil.which("flatpak-spawn"):
-        raise RuntimeError("Flatpak host update handoff is unavailable.")
-    prefix = ["flatpak-spawn", "--host"] if host_spawn else []
-    try:
-        progress(None, "Updating application with Flatpak...")
-        _run_checked(flatpak_command(config, host_spawn), runner)
-        progress(None, "Verifying installation...")
-        _run_checked(prefix + ["flatpak", "info", APP_ID], runner)
-    except Exception:
-        try:
-            popen(prefix + ["flatpak", "run", APP_ID], close_fds=True)
-        except OSError:
-            pass
-        raise
-    progress(100, "Starting application...")
-    popen(prefix + ["flatpak", "run", APP_ID], close_fds=True)
 
 
 def _copy_tree(source: Path, target: Path, progress: Progress) -> None:
@@ -300,8 +241,6 @@ def perform_update(config: HelperConfig, progress: Progress, runner=subprocess.r
     wait_for_process(config.current_pid)
     installers = {
         "linux-appimage": lambda: install_appimage(config, guarded, popen),
-        "linux-deb": lambda: install_deb(config, guarded, runner, popen),
-        "linux-flatpak": lambda: install_flatpak(config, guarded, runner, popen),
         "macos-bundle": lambda: install_macos(config, guarded, runner, popen),
     }
     try:
@@ -313,84 +252,119 @@ def perform_update(config: HelperConfig, progress: Progress, runner=subprocess.r
 
 
 def run_helper(config_path: Path) -> int:
+    """Run the independent updater with a wx-owned modal event loop."""
+    from threading import Lock, Thread
+
+    import wx
+
     from hpc_gui.core.i18n import load_saved_language, system_default_language, t
-    from PySide6.QtCore import QObject, QThread, Qt, Signal
-    from PySide6.QtWidgets import QApplication, QDialog, QLabel, QProgressBar, QVBoxLayout
 
     load_saved_language(system_default_language())
-    _application = QApplication.instance() or QApplication([])
-    dialog = QDialog()
-    dialog.setWindowTitle(t("updates.helper_title"))
-    dialog.setFixedSize(480, 250)
-    dialog.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
-    layout = QVBoxLayout(dialog)
-    title = QLabel(t("updates.helper_title").upper())
-    title.setStyleSheet("font-size: 28px; font-weight: bold;")
-    title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    status = QLabel(t("updates.helper_preparing"))
-    status.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    bar = QProgressBar()
-    bar.setRange(0, 100)
-    bar.setValue(0)
-    bar.setTextVisible(True)
-    layout.addStretch()
-    layout.addWidget(title)
-    layout.addWidget(
-        QLabel(t("updates.helper_updating"), alignment=Qt.AlignmentFlag.AlignCenter)
-    )
-    layout.addStretch()
-    layout.addWidget(status)
-    layout.addWidget(bar)
-    layout.addStretch()
+    _application = wx.GetApp() or wx.App(False)
+    dialog = wx.Dialog(None, title=t("updates.helper_title"), size=(480, 250),
+                       style=wx.CAPTION)
+    panel = wx.Panel(dialog)
+    layout = wx.BoxSizer(wx.VERTICAL)
+    title = wx.StaticText(panel, label=t("updates.helper_title").upper())
+    font = title.GetFont()
+    font.SetPointSize(20)
+    font.MakeBold()
+    title.SetFont(font)
+    status = wx.StaticText(panel, label=t("updates.helper_preparing"),
+                           style=wx.ALIGN_CENTER)
+    bar = wx.Gauge(panel, range=100)
+    percent = wx.StaticText(panel, label="0%", style=wx.ALIGN_CENTER)
+    layout.AddStretchSpacer()
+    layout.Add(title, 0, wx.ALIGN_CENTER | wx.ALL, 8)
+    layout.Add(wx.StaticText(panel, label=t("updates.helper_updating")),
+               0, wx.ALIGN_CENTER | wx.ALL, 4)
+    layout.Add(status, 0, wx.EXPAND | wx.ALL, 8)
+    layout.Add(bar, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 20)
+    layout.Add(percent, 0, wx.ALIGN_CENTER | wx.ALL, 4)
+    layout.AddStretchSpacer()
+    panel.SetSizer(layout)
+    outer = wx.BoxSizer(wx.VERTICAL)
+    outer.Add(panel, 1, wx.EXPAND)
+    dialog.SetSizer(outer)
+    dialog.Centre()
 
-    class Worker(QObject):
-        changed = Signal(object, str)
-        done = Signal()
-        failed = Signal(str)
+    # The worker owns no wx objects. A bounded latest-progress slot avoids
+    # flooding the native event queue during large file copies.
+    lock = Lock()
+    state = {"progress": None, "finished": False, "error": None}
 
-        def run(self):
-            try:
-                perform_update(HelperConfig.load(config_path), self.changed.emit)
-            except Exception as exc:
-                self.failed.emit(str(exc))
+    def publish(value, message):
+        with lock:
+            state["progress"] = (value, message)
+
+    def work():
+        try:
+            perform_update(HelperConfig.load(config_path), publish)
+        except Exception as exc:
+            with lock:
+                state["error"] = str(exc)
+        finally:
+            with lock:
+                state["finished"] = True
+
+    worker = Thread(target=work, name="updater-install")
+    timer = wx.Timer(dialog)
+
+    def refresh(_event):
+        with lock:
+            progress = state["progress"]
+            finished = state["finished"]
+            error = state["error"]
+        if progress is not None:
+            value, message = progress
+            status.SetLabel(_localized_progress_text(message, t))
+            if value is None:
+                bar.Pulse()
+                percent.SetLabel("")
             else:
-                self.done.emit()
+                bar.SetValue(max(0, min(100, int(value))))
+                percent.SetLabel(f"{bar.GetValue()}%")
+        if finished:
+            timer.Stop()
+            if error is not None:
+                status.SetLabel(t("updates.helper_failed"))
+                wx.MessageBox(t("updates.helper_failed_detail").format(error=error),
+                              t("updates.helper_title"), wx.OK | wx.ICON_ERROR, dialog)
+                dialog.EndModal(wx.ID_CANCEL)
+            else:
+                dialog.EndModal(wx.ID_OK)
 
-    worker = Worker()
-    thread = QThread()
-    worker.moveToThread(thread)
-    thread.started.connect(worker.run)
-    def update_progress(value, message: str) -> None:
-        status.setText(_localized_progress_text(message, t))
-        if value is None:
-            bar.setRange(0, 0)
-        else:
-            bar.setRange(0, 100)
-            bar.setValue(value)
+    def prevent_close(event):
+        # The installer may be replacing files. Never abandon it mid-update.
+        if event.CanVeto():
+            event.Veto()
 
-    worker.changed.connect(update_progress)
-    worker.done.connect(dialog.accept)
-    def show_failure(message: str) -> None:
-        from PySide6.QtWidgets import QMessageBox
-
-        status.setText(t("updates.helper_failed"))
-        bar.setRange(0, 100)
-        QMessageBox.critical(
-            dialog,
-            t("updates.helper_title"),
-            t("updates.helper_failed_detail").format(error=message),
-        )
-        dialog.reject()
-
-    worker.failed.connect(show_failure)
-    worker.done.connect(thread.quit)
-    worker.failed.connect(thread.quit)
-    dialog.show()
-    config_path.with_suffix(".ready").write_text("ready", encoding="ascii")
-    thread.start()
-    result = dialog.exec()
-    thread.wait()
-    return 0 if result else 1
+    dialog.Bind(wx.EVT_TIMER, refresh, timer)
+    dialog.Bind(wx.EVT_CLOSE, prevent_close)
+    started = False
+    try:
+        # Preserve the handoff contract: signal readiness before waiting for
+        # the parent application to exit, but only after UI construction.
+        config_path.with_suffix(".ready").write_text("ready", encoding="ascii")
+        worker.start()
+        started = True
+        timer.Start(50)
+        result = dialog.ShowModal()
+        return 0 if result == wx.ID_OK else 1
+    finally:
+        timer.Stop()
+        if started:
+            worker.join()
+        dialog.Destroy()
+        # Destroy() may defer native top-level deletion until idle. This
+        # independent helper has no outer MainLoop after ShowModal returns.
+        _application.ProcessPendingEvents()
+        # The idle-processing API belongs to the event loop, not wx.App.
+        # A temporary loop restores the previous native loop on exit.
+        cleanup_loop = wx.GUIEventLoop()
+        with wx.EventLoopActivator(cleanup_loop):
+            cleanup_loop.ProcessIdle()
+            _application.ProcessPendingEvents()
 
 
 def _localized_progress_text(message: str, translate) -> str:
@@ -404,7 +378,6 @@ def _localized_progress_text(message: str, translate) -> str:
         "Restoring previous version...": "helper_restoring",
         "Requesting administrator permission...": "helper_admin_permission",
         "Verifying installed version...": "helper_verifying_version",
-        "Updating application with Flatpak...": "helper_updating_flatpak",
         "Verifying installation...": "helper_verifying_installation",
         "Mounting update image...": "helper_mounting_image",
     }

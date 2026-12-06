@@ -27,6 +27,7 @@ except ImportError:
     _WX_AVAILABLE = False
 
 from hpc_gui.core.i18n import subscribe_language_change, t
+from hpc_gui.wx_terminal_diagnostics import TerminalDiagnosticsMixin
 from hpc_gui.wx_terminal_webview_io import TerminalIOMixin as _TerminalIOMixin
 from hpc_gui.wx_terminal_webview_lifecycle import TerminalLifecycleMixin as _TerminalLifecycleMixin
 from hpc_gui.wx_terminal_webview_bridge import TerminalBridgeMixin as _TerminalBridgeMixin
@@ -68,7 +69,7 @@ def _is_webview_available() -> bool:
         return False
 
 
-class WxTerminalWebViewPanel(_TerminalBridgeMixin, _TerminalLifecycleMixin, TerminalFragmentTransportMixin, _TerminalIOMixin, wx.Panel if _WX_AVAILABLE else object):  # type: ignore
+class WxTerminalWebViewPanel(TerminalDiagnosticsMixin, _TerminalBridgeMixin, _TerminalLifecycleMixin, TerminalFragmentTransportMixin, _TerminalIOMixin, wx.Panel if _WX_AVAILABLE else object):  # type: ignore
     """Real xterm.js terminal hosted in wx.html2.WebView.
 
     Single structured JSON bridge:
@@ -451,7 +452,6 @@ class WxTerminalWebViewPanel(_TerminalBridgeMixin, _TerminalLifecycleMixin, Term
             pass
 
 
-
 def build_terminal_panel(parent, *, model=None, ssh=None, send_input=None, resize_pty=None, lifecycle=None):
     """Compatibility entry point for WebView terminal composition."""
     from hpc_gui.wx_terminal_webview_composition import build_terminal_panel as compose
@@ -468,7 +468,8 @@ def build_terminal_panel(parent, *, model=None, ssh=None, send_input=None, resiz
     )
 
 
-def show_terminal(parent=None, send_input=None, resize_pty=None, *, ssh=None, lifecycle=None) -> int:
+def show_terminal(parent=None, send_input=None, resize_pty=None, *, ssh=None, lifecycle=None,
+                  session_owner=None, session_generation=None) -> int:
     """Compatibility entry point for the detached WebView terminal window."""
     from hpc_gui.wx_terminal_webview_composition import show_terminal as show
 
@@ -478,6 +479,8 @@ def show_terminal(parent=None, send_input=None, resize_pty=None, *, ssh=None, li
         resize_pty,
         ssh=ssh,
         lifecycle=lifecycle,
+        session_owner=session_owner,
+        session_generation=session_generation,
         panel_type=WxTerminalWebViewPanel,
         is_available=_is_webview_available,
     )

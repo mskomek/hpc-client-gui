@@ -27,6 +27,9 @@ class TerminalCommand:
     @property
     def size_bytes(self) -> int:
         payload = self.arg if isinstance(self.arg, str) else ""
+        if self.method == "hpcPasteOwned" and isinstance(self.arg, dict):
+            text = self.arg.get("text")
+            payload = text if isinstance(text, str) else ""
         return len(payload.encode("utf-8", errors="replace")) + _COMMAND_OVERHEAD_BYTES
 
 
@@ -52,6 +55,11 @@ class TerminalFragmentQueue:
     @property
     def queued_bytes(self) -> int:
         return self._bytes
+
+    @property
+    def last_sequence(self) -> int:
+        """Return the sequence number assigned to the most recent enqueue."""
+        return self._next_seq
 
     def enqueue(self, method: str, arg: object = None) -> bool:
         accepted = True

@@ -5,6 +5,8 @@ from pathlib import Path
 from hpc_gui.wx_shell_file_transfer import _cancel_transfer_sessions
 from hpc_gui.wx_shell_files import _remote_files_callbacks
 from hpc_gui.wx_shell_window_support import _update_shell_status_text
+from hpc_gui.wx_shell_quota import clear_shell_quota, start_shell_quota
+from hpc_gui.wx_terminal import close_session_terminals
 
 
 def _connection_callbacks(session_state, parent, lifecycle):
@@ -12,10 +14,40 @@ def _connection_callbacks(session_state, parent, lifecycle):
 
     profiles = load_profiles()
 
+    def unregister_session_cleanup(session=None):
+        registration = session_state.get("_ssh_cleanup_registration")
+        if not isinstance(registration, tuple) or len(registration) != 2:
+            return
+        owner, cleanup = registration
+        if session is not None and owner is not session:
+            return
+        if lifecycle is not None:
+            lifecycle.unregister_cleanup(cleanup)
+        session_state.pop("_ssh_cleanup_registration", None)
+
     def on_connected(session):
+        if getattr(lifecycle, "shutdown_started", False):
+            from hpc_gui.services.connection_controller import close_session
+            if session is not session_state.get("session"):
+                close_session(session)
+            return
+        previous = session_state.get("session")
+        previous_generation = session_state.get("generation", 0)
+        unregister_session_cleanup()
+        if isinstance(previous, dict) and previous is not session:
+            from hpc_gui.services.connection_controller import close_session
+
+            close_session(previous)
         session_state["session"] = session
         session_state["connection_status"] = "connected"
         session_state["generation"] = session_state.get("generation", 0) + 1
+        if isinstance(previous, dict):
+            close_session_terminals(
+                parent,
+                previous.get("ssh"),
+                session_owner=previous,
+                session_generation=previous_generation,
+            )
         profile = session.get("profile") if isinstance(session, dict) else None
         remote_directories = {"home_dir": "", "scratch_dir": ""}
         if isinstance(profile, dict):
@@ -36,14 +68,15 @@ def _connection_callbacks(session_state, parent, lifecycle):
             target = Path(local_start_dir).expanduser()
             if target.is_dir():
                 try:
-                    local_panel._wx_local_model.navigate(target)
-                    local_panel._wx_local_controls["path"].SetValue(str(target.resolve()))
+                    local_panel._wx_local_navigate(target)
                     local_panel._wx_local_refresh()
                 except (OSError, RuntimeError):
                     pass
         ssh = session.get("ssh") if isinstance(session, dict) else None
-        if ssh is not None and callable(getattr(ssh, "close", None)):
-            lifecycle.register_cleanup(ssh.close, worker_safe=True)
+        if lifecycle is not None and ssh is not None and callable(getattr(ssh, "close", None)):
+            cleanup = ssh.close
+            lifecycle.register_cleanup(cleanup, worker_safe=True)
+            session_state["_ssh_cleanup_registration"] = (session, cleanup)
         # keep embedded terminal in sync with new ssh
         try:
             panel = session_state.get("_embedded_terminal_panel")
@@ -84,6 +117,10 @@ def _connection_callbacks(session_state, parent, lifecycle):
                 dirs_panel._wx_dirs_rebind(session_state)
         except Exception:
             pass
+        import wx
+
+        start_shell_quota(session_state, session, lifecycle, lambda callback: wx.CallAfter(callback),
+                          lambda: _update_shell_status_text(parent, session_state))
         # W55 A1 (HPC-W10-GJ2-030): the shell status bar is the canonical
         # connection indicator; reflect the new session immediately.
         _update_shell_status_text(parent, session_state)
@@ -95,15 +132,27 @@ def _connection_callbacks(session_state, parent, lifecycle):
             pass
 
     def on_disconnected(session):
+        if session is None or session_state.get("session") is not session:
+            return
+        unregister_session_cleanup(session)
+        disconnected_generation = session_state.get("generation", 0)
         # Graceful/transport-loss teardown (CONN-004/TODO-007): drop the dead
         # session from the canonical model and mint a fresh generation so
         # every domain re-resolves to "no session". Jobs/remote/transfers/
         # editor callbacks resolve the session live, so they gate
         # truthfully once it is None; the terminal write path is
         # neutralized explicitly so input cannot reach a dead transport.
+        clear_shell_quota(session_state)
         session_state["session"] = None
         session_state["connection_status"] = "disconnected"
         session_state["generation"] = session_state.get("generation", 0) + 1
+        if isinstance(session, dict):
+            close_session_terminals(
+                parent,
+                session.get("ssh"),
+                session_owner=session,
+                session_generation=disconnected_generation,
+            )
         try:
             panel = session_state.get("_embedded_terminal_panel")
             if panel is not None and hasattr(panel, "_wx_terminal_set_ssh"):

@@ -1,12 +1,17 @@
 """Private wx remote-file listing component."""
 
 from pathlib import PurePosixPath
+from hpc_gui.wx_view_support import set_column_label
 from hpc_gui.core.i18n import current_language, t
 from hpc_gui.services.files_base import RemoteEntry
 from hpc_gui.services.file_filter_registry import FileFilter
 from hpc_gui.services.remote_entry_format import natural_sort_key as _shared_natural_sort_key
 from hpc_gui.wx_remote_files_support import _format_mtime, _fmt_size, _type_label
 from hpc_gui.wx_file_list_style import alternate_row_colour
+from hpc_gui.wx_file_dragdrop import (
+    begin_remote_file_drag,
+    install_local_file_drop,
+)
 from hpc_gui.wx_file_type_icons import file_type_icon_index, install_file_type_icons
 
 
@@ -40,6 +45,7 @@ def install_listing(view):
     path_label = view.path_label
     render_for_tab = view.render_for_tab
     tabs = view.tabs
+    state = view.state
     wx = view.wx
 
     def _filter_label(filt):
@@ -137,6 +143,8 @@ def install_listing(view):
         path.SetValue(tstate["path"])
 
     def refresh_labels(_language=None):
+        if state.get("closed"):
+            return
         host.set_host_title(t("tabs.ftp"))
         try:
             btn_new_folder.SetLabel(t("dirs.new_folder"))
@@ -153,10 +161,10 @@ def install_listing(view):
             pass
         for te in tabs:
             try:
-                te["listing"].SetColumn(0, t("dirs.col_name"))
-                te["listing"].SetColumn(1, t("dirs.col_size"))
-                te["listing"].SetColumn(2, t("dirs.col_type"))
-                te["listing"].SetColumn(3, t("dirs.col_mtime"))
+                set_column_label(te["listing"], 0, t("dirs.col_name"))
+                set_column_label(te["listing"], 1, t("dirs.col_size"))
+                set_column_label(te["listing"], 2, t("dirs.col_type"))
+                set_column_label(te["listing"], 3, t("dirs.col_mtime"))
                 btn_back.SetLabel(t("dirs.back"))
                 btn_forward.SetLabel(t("dirs.forward"))
                 btn_up.SetLabel(t("dirs.up"))
@@ -283,6 +291,23 @@ def install_listing(view):
         }
         next_tab_id[0] += 1
         tabs.append(tab_entry)
+
+        listing.Bind(
+            wx.EVT_LIST_BEGIN_DRAG,
+            lambda event: begin_remote_file_drag(wx, listing, tab_entry["entries"], event),
+        )
+        if callable(operation):
+            def upload_dropped_files(paths, destination):
+                operation("upload", paths, destination)
+
+            def target_directory():
+                return (active_tab_state() or {}).get("path")
+            install_local_file_drop(
+                wx, listing, target_directory, upload_dropped_files
+            )
+            install_local_file_drop(
+                wx, tab_panel, target_directory, upload_dropped_files
+            )
 
         def _on_filter_changed(evt):
             sel = filter_nb.GetSelection()

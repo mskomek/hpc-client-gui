@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 from pathlib import Path
+from threading import Event
 from typing import Callable, Optional, Tuple
 
 import paramiko
@@ -41,6 +42,7 @@ from hpc_gui.ssh.sftp_channels import (
 )
 from hpc_gui.ssh.retry import retry_connection
 from hpc_gui.ssh.command_runner import run_ssh_command
+from hpc_gui.ssh.bounded_command import run_bounded_ssh_command
 from hpc_gui.ssh.shell_session import InteractiveShellSession
 from hpc_gui.ssh.text import decode_remote_text as _decode_remote_text
 
@@ -172,6 +174,7 @@ class SSHClientWrapper:
             lambda: self._connect_once(info, shell_size=shell_size),
             attempts=get_ssh_connection_attempts(),
             on_retry=self.log,
+            is_cancelled=getattr(self, "_connection_cancelled", None),
             non_retryable=(
                 HostKeyChangedError,
                 HostKeyRejectedError,
@@ -231,11 +234,15 @@ class SSHClientWrapper:
             self._jump_connection = jump_connection
             try:
                 sock = jump_connection.open()
+                # The bastion may have just created the known-hosts store.
+                # Reload before target verification/save to retain both keys.
+                if known_hosts_path.exists():
+                    self.client.load_host_keys(str(known_hosts_path))
                 self.log(
                     f"SSH: connecting target through jump ({info.host}:{info.port})"
                 )
             except Exception:
-                self._jump_connection = None
+                self._discard_partial_client()
                 raise
         connection_kwargs = ({"sock": sock} if sock is not None else {})
 
@@ -459,6 +466,12 @@ class SSHClientWrapper:
     def supports_transfer_sftp_channels(self) -> bool:
         """Probe whether the active connection can create isolated channels."""
         return self._sftp_channels.supports_transfer_sftp_channels()
+
+    def run_quota(
+        self, command: str, timeout: float, max_output: int, cancel_event: Event | None = None
+    ) -> str:
+        """Capture a reviewed quota command on a dedicated bounded channel."""
+        return run_bounded_ssh_command(self.client, command, timeout, max_output, cancel_event)
 
     def run(
         self,

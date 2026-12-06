@@ -47,12 +47,16 @@ def test_native_webview_parent_close_returns_mainloop():
         panel = WxTerminalWebViewPanel(frame)
         print(f"NATIVE_STAGE: exit_policy_after={exit_policy()}", flush=True)
         print("NATIVE_STAGE: constructed", flush=True)
-        assert panel._webview is not None, "native WebView unavailable"
         root = wx.BoxSizer(wx.VERTICAL)
         root.Add(panel, 1, wx.EXPAND)
         frame.SetSizer(root)
         frame.Layout()
         app.SetTopWindow(frame)
+        wx.Yield()  # Windows mounts WebView2 from a queued CallAfter.
+        assert panel._webview is not None, (
+            f"native WebView unavailable: stage={panel._webview_failure_stage!r}, "
+            f"detail={panel._webview_failure_detail!r}"
+        )
 
         def observe_destroy(event):
             try:
@@ -177,12 +181,16 @@ def test_native_webview_direct_destroy_exits_mainloop():
         panel = WxTerminalWebViewPanel(frame)
         getter = getattr(app, "GetExitOnFrameDelete", None)
         print(f"NATIVE_STAGE: exit_policy_direct={getter() if callable(getter) else 'not-exposed'}", flush=True)
-        assert panel._webview is not None, "native WebView unavailable"
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(panel, 1, wx.EXPAND)
         frame.SetSizer(sizer)
         frame.Layout()
         app.SetTopWindow(frame)
+        wx.Yield()  # Windows mounts WebView2 from a queued CallAfter.
+        assert panel._webview is not None, (
+            f"native WebView unavailable: stage={panel._webview_failure_stage!r}, "
+            f"detail={panel._webview_failure_detail!r}"
+        )
         frame.Show()
 
         def destroy_now():
@@ -346,12 +354,16 @@ def test_native_webview_explicit_close_contract():
         app.SetExitOnFrameDelete(True)
         frame = wx.Frame(None, title="terminal-explicit-close-control")
         panel = WxTerminalWebViewPanel(frame)
-        assert panel._webview is not None
         root = wx.BoxSizer(wx.VERTICAL)
         root.Add(panel, 1, wx.EXPAND)
         frame.SetSizer(root)
         frame.Layout()
         app.SetTopWindow(frame)
+        wx.Yield()  # Windows mounts WebView2 from a queued CallAfter.
+        assert panel._webview is not None, (
+            f"native WebView unavailable: stage={panel._webview_failure_stage!r}, "
+            f"detail={panel._webview_failure_detail!r}"
+        )
 
         def on_close(event):
             print(

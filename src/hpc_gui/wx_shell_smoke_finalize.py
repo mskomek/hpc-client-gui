@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from hpc_gui.wx_shell_smoke_input_focus import read_terminal_diagnostics
+
 
 def _frame_destroyed(wx, frame) -> bool:
     """Fail-closed proof that wx removed and deleted the native frame.
@@ -46,14 +48,12 @@ def finish_packaged_smoke(state, checks, error, output_path, app, wx, frame, ses
         diagnostic = state.setdefault("input_diagnostic", {})
         diagnostic["bridge_input_chars"] = state["bridge_input_chars"]
         diagnostic["ssh_input_chars"] = state["ssh_input_chars"]
-        raw_events = panel._run_js_readback(
-            "JSON.stringify(window.__hpcSmokeInputEvents || null)"
-        )
-        if raw_events:
-            try:
-                diagnostic["dom_input_events"] = json.loads(raw_events)
-            except json.JSONDecodeError:
-                diagnostic["dom_input_events"] = "invalid JSON"
+        try:
+            result = read_terminal_diagnostics(panel, wx)
+            diagnostic["dom_input_events"] = result["inputEvents"] if result else None
+            diagnostic["dom_input_events_readback"] = "observed" if result else "unavailable"
+        except Exception as exc:
+            diagnostic["dom_input_events_readback"] = type(exc).__name__
     payload = {
         "schema": "wx-packaged-runtime/1",
         "result": state["result"],
@@ -66,6 +66,7 @@ def finish_packaged_smoke(state, checks, error, output_path, app, wx, frame, ses
         "queue_count": state.get("queue_count"),
         "queue_text": state.get("queue_text"),
         "observation": state["observation"],
+        "reconnect_evidence": state.get("reconnect_evidence"),
     }
     try:
         payload["wx_app_name"] = app.GetAppName()

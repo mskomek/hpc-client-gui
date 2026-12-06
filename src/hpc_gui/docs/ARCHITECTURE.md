@@ -2,7 +2,7 @@
 
 ## Overview
 
-This repository is a **PySide6 desktop application** for SSH/SFTP + Slurm HPC
+This repository is a **wxPython desktop application** for SSH/SFTP + Slurm HPC
 workflows on Windows and Linux. TRUBA is a supported/example environment, not
 the only deployment target.
 
@@ -14,14 +14,14 @@ High-level product behavior:
 - observe queue/accounting state
 - inspect diagnostics and logs
 - optionally launch X11-backed programs through platform-specific helpers
-- render the interactive SSH PTY with local xterm.js assets in Qt WebEngine
+- render the interactive SSH PTY with local xterm.js assets in wx WebView
 
 The GUI and CLI are separate entry points. The GUI owns presentation and
-background workers; the CLI remains independent from Qt WebEngine startup.
+background workers; the CLI remains independent from GUI startup.
 
 ## Main Code Areas
 
-### `src/hpc_gui/ui/`
+### `src/hpc_gui/wx_*.py`
 Responsibilities:
 - windows, dialogs, widgets
 - user interaction
@@ -49,7 +49,7 @@ Responsibilities:
 ### Terminal boundary
 
 `services/terminal_bridge.py` exposes the existing Paramiko interactive shell
-to `ui/widgets/terminal_widget.py`. The local xterm.js page owns VT rendering,
+to the wx terminal view. The local xterm.js page owns VT rendering,
 selection, keyboard semantics, and bounded scrollback. Python does not parse
 ANSI/VT sequences on the embedded-terminal path.
 
@@ -93,4 +93,8 @@ release output belongs under ignored `dist/` paths and is not source content.
 - If logic can be tested outside a widget, prefer moving it out of the widget.
 - Keep user-visible strings in the language layer where practical.
 - Keep external command execution easy to reason about.
-- Keep test seams available for fake file/Slurm layers, as already seen in `tests/test_editor_flow.py`.
+- Keep test seams available for fake file/Slurm layers in the services and wx views.
+
+The former PySide6 interface and its compatibility tests are preserved under
+`legacy_qt/` and `tests_legacy_qt/`. They are not imported by the production
+application or required by default tests and release builds.

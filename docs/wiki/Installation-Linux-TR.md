@@ -2,16 +2,14 @@
 
 > English: [[Installation-Linux]]
 
-Linux sürümleri **x86_64** hedefler ve AppImage ile `.deb` paketi olarak
-yayımlanır. Flatpak isteğe bağlıdır ve standart sürüm setinin parçası
-değildir. ARM64 derlemesi yoktur.
+Linux sürümleri **x86_64** hedefler ve yalnızca AppImage olarak yayımlanır.
+ARM64 derlemesi yoktur.
 
 ## Çıktı dosya adları
 
 1.5.9 sürümü için sürüm araçları şunları üretir:
 
 - `hpc-client-gui-1.5.9-x86_64.AppImage`
-- `hpc-client-gui_1.5.9_amd64.deb`
 
 Her dosya, eşleşen bir `.sha256` dosyasıyla birlikte yayımlanır.
 
@@ -32,11 +30,10 @@ chmod +x hpc-client-gui-1.5.9-x86_64.AppImage
 
 AppImage kurulum gerektirmeden çalışır.
 
-## Debian paketi
-
-```bash
-sudo apt install ./hpc-client-gui_1.5.9_amd64.deb
-```
+Önceki `.deb` ve Flatpak kurulumları artık uygulama tarafından
+güncellenmez. AppImage dosyasını indirip elle geçiş yapın; eski paketi uygun
+olduğunuzda dağıtımınızın paket yöneticisiyle kaldırın. Uygulama verileriniz
+`~/.truba_slurm_gui` dizininde kalır.
 
 ## wxWidgets sistem kitaplıkları
 

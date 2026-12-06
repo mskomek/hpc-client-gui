@@ -1,7 +1,7 @@
 """Terminal input/output and buffer-query operations for the wx WebView panel."""
 
-import json
 import sys
+from time import monotonic
 
 from hpc_gui.wx_terminal_url_bridge import parse_terminal_call
 
@@ -51,10 +51,13 @@ class TerminalIOMixin:
             return
         cols = max(1, int(cols))
         rows = max(1, int(rows))
+        size = (cols, rows)
         # Deduplicate same size
-        if self._last_resize == (cols, rows):
+        failed_size = getattr(self, "_last_resize_failed", None)
+        if self._last_resize == size and failed_size != size:
             return
-        self._last_resize = (cols, rows)
+        self._last_resize = size
+        self._invalidate_native_snapshot()
         try:
             self._dimensions_label.SetLabel(f"{cols}\u00d7{rows}")
         except Exception:
@@ -65,8 +68,12 @@ class TerminalIOMixin:
         if cb is not None:
             try:
                 cb(cols, rows)
-            except Exception:
-                pass
+            except Exception as error:
+                self._last_resize_failed = size
+                self._last_resize_error = type(error).__name__
+            else:
+                self._last_resize_failed = None
+                self._last_resize_error = ""
 
     def _on_size(self, evt):
         if self._closed:
@@ -105,21 +112,22 @@ class TerminalIOMixin:
 
     def _run_js(self, code: str):
         if self._closed or not self._is_parity or self._webview is None:
-            return
+            return False
         if sys.platform.startswith("linux"):
             command = parse_terminal_call(code)
             if command is not None:
-                self._fragment_enqueue(*command)
-            return
+                return self._fragment_enqueue(*command)
+            return False
         try:
             # Fire-and-forget calls must not synchronously back up WebView2's
             # renderer queue while wx is pumping a burst of terminal output.
             if hasattr(self._webview, "RunScriptAsync"):
                 self._webview.RunScriptAsync(code)
-            elif hasattr(self._webview, "RunScript"):
-                self._webview.RunScript(code)
+            else:
+                return False
+            return True
         except Exception:
-            pass
+            return False
 
     def hpc_write(self, data: str):
         """Write raw terminal bytes/text to xterm without transformation."""
@@ -129,6 +137,7 @@ class TerminalIOMixin:
             data = str(data or "")
         if not data:
             return
+        self._invalidate_native_snapshot()
         # Preserve carriage return, ESC, control chars, ANSI — no line splitting, no normalization
         if not self._ready or not self._is_parity or self._webview is None:
             # Buffer until ready, bounded
@@ -190,6 +199,7 @@ class TerminalIOMixin:
     def hpc_clear(self):
         if self._closed:
             return
+        self._invalidate_native_snapshot()
         if not self._ready or not self._is_parity or self._webview is None:
             # Clear pending as well
             self._pending.clear()
@@ -255,6 +265,8 @@ class TerminalIOMixin:
         """
         if self._closed or not text:
             return False
+        if len(text.encode("utf-8", errors="replace")) > MAX_PENDING_PASTE_BYTES:
+            return False
         if not self._ready or not self._is_parity or self._webview is None:
             if not self._is_parity or self._webview is None:
                 return False
@@ -265,8 +277,8 @@ class TerminalIOMixin:
             self._pending_paste_bytes += nb
             return True
         try:
-            self._run_js(f"window.hpcPaste && window.hpcPaste({_safe_json_dumps(text)});")
-            return True
+            payload = {"text": text, "generation": self._generation}
+            return self._run_js(f"window.hpcPasteOwned && window.hpcPasteOwned({_safe_json_dumps(payload)});") is not False
         except Exception:
             return False
 
@@ -336,55 +348,66 @@ class TerminalIOMixin:
 
     # ---------- Buffer query helpers (test seam) ----------
 
-    def _run_js_readback(self, js: str) -> str | None:
-        """Return wx WebView's synchronous JavaScript result for readback helpers."""
+    def _invalidate_native_snapshot(self):
+        self._native_snapshot = None
+        self._native_snapshot_pending = None
+
+    def _native_get_snapshot(self):
         if self._closed or not self._ready or not self._is_parity or self._webview is None:
             return None
-        if sys.platform.startswith("linux"):
-            return None
-        try:
-            result = self._webview.RunScript(js)
-        except Exception:
-            return None
-        if isinstance(result, tuple) and len(result) >= 2:
-            ok, value = result[0], result[1]
-            return str(value) if ok and value is not None else None
-        return result if isinstance(result, str) else None
+        generation = self._generation
+        snapshot = getattr(self, "_native_snapshot", None)
+        if snapshot is not None and snapshot[0] == generation:
+            return snapshot
+        pending = getattr(self, "_native_snapshot_pending", None)
+        now = monotonic()
+        if pending is None or pending[0] != generation or now >= pending[2]:
+            seq = getattr(self, "_native_snapshot_seq", 0) + 1
+            self._native_snapshot_seq = seq
+            self._native_snapshot_pending = (generation, seq, now + 2.0)
+            if self._run_js(f"window.hpcRequestScreenState && window.hpcRequestScreenState({seq});") is False:
+                self._native_snapshot_pending = None
+        return None
+
+    def _accept_native_snapshot(self, message):
+        pending = getattr(self, "_native_snapshot_pending", None)
+        if (pending is None or pending[0] != self._generation
+                or type(message.get("request")) is not int or message["request"] != pending[1]):
+            return
+        self._native_snapshot_pending = None
+        value, text = message.get("value"), message.get("bufferText")
+        if isinstance(value, dict) and isinstance(text, str):
+            self._native_snapshot = (self._generation, value, text)
 
     def hpc_get_line_text(self, row: int) -> str | None:
-        """Read a single line from xterm buffer via JS helper."""
+        """Return a line from the current asynchronous renderer snapshot."""
         if sys.platform.startswith("linux"):
             state = self._gtk_get_snapshot()
             lines = state.get("lines", []) if state else []
             if 0 <= int(row) < len(lines) and isinstance(lines[int(row)], dict):
                 return lines[int(row)].get("text")
             return None
-        js = f"window.hpcGetLineText && window.hpcGetLineText({int(row)})"
-        return self._run_js_readback(js)
+        snapshot = self._native_get_snapshot()
+        lines = snapshot[2].split("\n") if snapshot else []
+        return lines[int(row)] if 0 <= int(row) < len(lines) else None
 
     def hpc_get_buffer_text(self) -> str | None:
-        """Read all visible+scrollback lines from xterm buffer."""
+        """Return the rendered buffer, or None while a snapshot is pending."""
         if sys.platform.startswith("linux"):
             state = self._gtk_get_snapshot()
             if state is None:
                 return None
-            return "\n".join(
-                line.get("text", "") for line in state.get("lines", [])
-                if isinstance(line, dict)
-            )
-        js = "window.hpcGetBufferText && window.hpcGetBufferText()"
-        return self._run_js_readback(js)
+            return "\n".join(line.get("text", "") for line in state.get("lines", [])
+                             if isinstance(line, dict))
+        snapshot = self._native_get_snapshot()
+        return snapshot[2] if snapshot else None
 
     def hpc_get_screen_state(self) -> dict | None:
-        """Read full screen state (cursor, buffer type, lines) from xterm."""
+        """Poll current screen state without blocking the GUI thread."""
         if sys.platform.startswith("linux"):
             return self._gtk_get_snapshot()
-        js = "JSON.stringify(window.hpcGetScreenState && window.hpcGetScreenState())"
-        result = self._run_js_readback(js)
-        try:
-            return json.loads(result) if result else None
-        except Exception:
-            return None
+        snapshot = self._native_get_snapshot()
+        return snapshot[1] if snapshot else None
 
     # ---------- SSH attach / lifecycle ----------
 

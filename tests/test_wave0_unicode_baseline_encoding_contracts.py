@@ -47,11 +47,14 @@ class TestEncodingBoundaryInventory:
 
     @pytest.mark.audit
     def test_files_ssh_uses_utf8(self):
-        """services/files_ssh.py should use UTF-8 for SFTP text operations."""
-        ssh_files = ROOT / "src" / "hpc_gui" / "services" / "files_ssh.py"
-        if ssh_files.is_file():
-            content = ssh_files.read_text(encoding="utf-8")
-            assert "utf-8" in content.lower(), "SFTP backend should use UTF-8"
+        """The extracted SSH text mixin decodes and encodes through UTF-8."""
+        backend = ROOT / "src" / "hpc_gui" / "services" / "files_ssh.py"
+        text_access = ROOT / "src" / "hpc_gui" / "services" / "files_ssh_text.py"
+        assert "SSHTextMixin" in backend.read_text(encoding="utf-8")
+        content = text_access.read_text(encoding="utf-8")
+        assert 'bytes(data).decode("utf-8", errors=errors)' in content
+        assert 'errors="replace"' in content and 'errors="strict"' in content
+        assert 'text.encode("utf-8")' in content
 
     @pytest.mark.audit
     def test_shell_session_uses_utf8_decoder(self):

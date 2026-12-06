@@ -26,8 +26,8 @@ Yalnızca önbellekte olanı kullanmak ve hiçbir şey indirmemek için:
 ```
 
 `-Offline`, eksik girdileri indirme yerine hata sayar. Linux derleme görüntüsü,
-AppImage aracı, derleme sanal ortamı ya da Flatpak çalışma zamanı ve SDK'sı
-önbellekte yoksa betik onları getirmek yerine başarısız olur.
+AppImage aracı veya derleme sanal ortamı önbellekte yoksa betik onları
+getirmek yerine başarısız olur.
 
 ## Derleme girdileri ve çıktıları nerede durur
 
@@ -48,16 +48,14 @@ AppImage aracı, derleme sanal ortamı ya da Flatpak çalışma zamanı ve SDK's
 
 ## Linux paketleme
 
-`scripts/release_linux.py`, Linux sürüm girdilerini doğrular ve Linux
-çıktılarını üretir:
+`scripts/release_linux.py`, Linux sürüm girdilerini doğrular ve Linux AppImage
+çıktısını üretir:
 
 - `hpc-client-gui-<version>-x86_64.AppImage`
-- `hpc-client-gui_<version>_amd64.deb`
 
 Paketlemeden önce doğrular: AppImage `.desktop` girdisinde `Exec=` ve `Name=`
 satırlarını taşıyan bir `[Desktop Entry]` bölümü bulunmalı, `AppRun`
-başlatıcısı var olmalı ve bir shebang ile başlamalı, `.deb` control dosyası
-gerekli alanlarını ve sürüm yer tutucusunu taşımalıdır. Hatalı bir girdi,
+başlatıcısı var olmalı ve bir shebang ile başlamalıdır. Hatalı bir girdi,
 bozuk üst veriyi yayımlamak yerine derlemeyi başarısız kılar.
 
 ## Sağlama toplamları
