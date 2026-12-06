@@ -157,7 +157,9 @@ def probe(root):
                 return original_ready()
 
             panel._on_bridge_ready = record_bridge_ready
-            panel._load_terminal_page()
+            # LoadURL of the already-loaded file URL is a no-op on GTK WebKit.
+            # Exercise an actual renderer document reload on each backend.
+            panel._webview.Reload()
             assert wait_until_ready(wx, lambda: bool(ready_messages), 25), (
                 "reloaded terminal document did not send a bridge-ready message"
             )
