@@ -149,6 +149,12 @@ def probe(root):
                 f"{b''.join(server.shell_input_chunks)!r}"
             )
             panel.hpc_write("\x1b[?2004l")
+            assert wait_until_ready(
+                wx,
+                lambda: panel._gtk_queue.inflight is None
+                and not panel._gtk_queue._queued,
+                5,
+            ), "terminal bridge queue did not drain before renderer reload"
             ready_messages = []
             original_ready = panel._on_bridge_ready
 
