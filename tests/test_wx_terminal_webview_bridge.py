@@ -145,8 +145,10 @@ def test_wx_terminal_external_navigation_blocked():
 @pytest.mark.audit
 def test_wx_terminal_single_bridge_and_no_splitlines():
     src = pathlib.Path("src/hpc_gui/wx_terminal_webview.py").read_text(encoding="utf-8")
-    # One handler
-    assert 'AddScriptMessageHandler("hpc")' in src or "AddScriptMessageHandler('hpc')" in src or 'AddScriptMessageHandler("hpc")' in src
+    handler_src = pathlib.Path("src/hpc_gui/wx_terminal_webview_message_handler.py").read_text(encoding="utf-8")
+    assert "register_terminal_message_handler" in src
+    assert '("hpc", "wx_msg")' in handler_src
+    assert "AddScriptMessageHandler(name)" in handler_src
     # No splitlines in webview path
     # The only splitlines in the file should be in comments or not in hpc_write
     # Ensure hpc_write does not contain splitlines

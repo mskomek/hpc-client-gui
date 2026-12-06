@@ -1,19 +1,18 @@
 (() => {
   "use strict";
-  const terminal = new Terminal({
-    convertEol: false,
-    scrollback: 2000,
-    cursorBlink: true,
-    fontFamily: "Cascadia Code, Consolas, 'Courier New', monospace",
-    fontSize: 14,
-    allowTransparency: false,
-  });
-  const fit = new FitAddon.FitAddon();
-  terminal.loadAddon(fit);
-  const el = document.getElementById("terminal");
-  terminal.open(el);
+  function createDocumentIdentity() {
+    try {
+      const bytes = new Uint8Array(16);
+      window.crypto.getRandomValues(bytes);
+      return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
+    } catch (e) {
+      return Array.from({length: 16}, () => Math.floor(Math.random() * 256)
+        .toString(16).padStart(2, "0")).join("");
+    }
+  }
+  const documentIdentity = createDocumentIdentity();
   function postToPython(msg) {
-    const data = JSON.stringify(msg);
+    const data = JSON.stringify({...msg, documentId: documentIdentity});
     try {
       if (window.hpc && window.hpc.postMessage) {
         window.hpc.postMessage(data);
@@ -40,6 +39,20 @@
       }
     } catch (e) {}
   }
+  postToPython({type: "document-start"});
+  const terminal = new Terminal({
+    convertEol: false,
+    scrollback: 2000,
+    cursorBlink: true,
+    fontFamily: "Cascadia Code, Consolas, 'Courier New', monospace",
+    fontSize: 14,
+    allowTransparency: false,
+  });
+  const fit = new FitAddon.FitAddon();
+  terminal.loadAddon(fit);
+  const el = document.getElementById("terminal");
+  terminal.open(el);
+  postToPython({type: "xterm-opened"});
   window.hpcWrite = (data) => {
     try {
       terminal.write(data);
@@ -401,6 +414,7 @@
     try {
       fit.fit();
     } catch (e) {}
+    postToPython({type: "fit-ready"});
     postToPython({ type: "ready" });
     // Also trigger initial resize so Python knows cols/rows
     try {

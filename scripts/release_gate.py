@@ -53,8 +53,10 @@ from pathlib import Path
 
 try:
     from release_artifact_identity import acceptance_workflow_run_violations, release_input_violations
+    from final_acceptance_schema import validate_final_acceptance_schema
 except ImportError:  # pragma: no cover - imported as scripts.release_gate
     from scripts.release_artifact_identity import acceptance_workflow_run_violations, release_input_violations
+    from scripts.final_acceptance_schema import validate_final_acceptance_schema
 
 MACOS_MODES = ("signed", "unsigned")
 
@@ -199,6 +201,7 @@ def evaluate_acceptance_result(data: object) -> list[str]:
     violations: list[str] = []
     if not isinstance(data, dict):
         return ["acceptance result must be a JSON object"]
+    violations.extend(validate_final_acceptance_schema(data))
 
     # --- 001: machine-readable verdict present and PASS ---
     verdict = _first_present(data, "verdict", "mandatory_verdict", "acceptance_verdict")

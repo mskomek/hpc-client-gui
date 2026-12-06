@@ -1,6 +1,7 @@
 """SSH attachment and teardown behavior for the wx WebView terminal panel."""
 
 from hpc_gui.core.i18n import t, unsubscribe_language_change
+from hpc_gui.wx_terminal_webview_telemetry import record_webview_event
 
 
 class TerminalLifecycleMixin:
@@ -108,6 +109,9 @@ class TerminalLifecycleMixin:
             return
         parent_teardown = bool(getattr(self, "_native_parent_teardown", False))
         webview = self._webview
+        record_webview_event(self, "panel-close", reason="parent-teardown" if parent_teardown else "close")
+        if webview is not None:
+            record_webview_event(self, "webview-destroy", controller_id=id(webview))
         self._closed = True
         self._ssh = self._terminal_ssh = None
         self._send_input = self._resize_pty = None
@@ -143,6 +147,13 @@ class TerminalLifecycleMixin:
         if retry is not None:
             try:
                 retry.Stop()
+            except Exception:
+                pass
+        watchdog = getattr(self, "_navigation_watchdog", None)
+        self._navigation_watchdog = None
+        if watchdog is not None:
+            try:
+                watchdog.Stop()
             except Exception:
                 pass
         self._stop_fragment_ack_timer()

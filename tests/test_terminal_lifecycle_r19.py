@@ -16,10 +16,25 @@ from hpc_gui.wx_terminal_webview_io import TerminalIOMixin
 from hpc_gui.wx_terminal_webview_lifecycle import TerminalLifecycleMixin
 
 
+# R29 document identity: every renderer message names the document that sent
+# it, and only the active document's messages are routed.
+DOCUMENT_ID = "0123456789abcdef0123456789abcdef"
+
+
+def _ready_document():
+    return {
+        "_navigation_pending": False,
+        "_active_document_id": DOCUMENT_ID,
+        "_pending_document_id": None,
+        "_record_webview_event": lambda *_args, **_fields: None,
+    }
+
+
 def _deliver_input(panel, payload, source):
     event = SimpleNamespace(
         GetEventObject=lambda: source,
-        GetString=lambda: json.dumps({"type": "input", "data": "fixture", **payload}),
+        GetString=lambda: json.dumps({"type": "input", "data": "fixture",
+                                     "documentId": DOCUMENT_ID, **payload}),
     )
     TerminalBridgeMixin._on_script_message(panel, event)
 
@@ -30,6 +45,7 @@ def _deliver_resize(panel, payload, source):
         GetString=lambda: json.dumps(
             {
                 "type": "resize",
+                "documentId": DOCUMENT_ID,
                 "cols": 120,
                 "rows": 40,
                 **payload,
@@ -42,6 +58,7 @@ def _deliver_resize(panel, payload, source):
 def test_every_input_channel_requires_current_session_generation():
     source = object()
     panel = SimpleNamespace(
+        **_ready_document(),
         _closed=False,
         _generation=8,
         _webview=source,
@@ -66,6 +83,7 @@ def test_every_input_channel_requires_current_session_generation():
 def test_resize_requires_current_session_generation():
     source = object()
     panel = SimpleNamespace(
+        **_ready_document(),
         _closed=False,
         _generation=8,
         _webview=source,
@@ -180,6 +198,7 @@ def test_late_fragment_snapshot_from_previous_generation_is_ignored():
     queue.enqueue("hpcGetScreenState")
     command = queue.start_next()
     panel = SimpleNamespace(
+        **_ready_document(),
         _closed=False,
         _generation=9,
         _webview=object(),
@@ -196,6 +215,7 @@ def test_late_fragment_snapshot_from_previous_generation_is_ignored():
             GetString=lambda: json.dumps(
                 {
                     "type": "bridge-response",
+                    "documentId": DOCUMENT_ID,
                     "seq": command.seq,
                     "generation": generation,
                     "value": {"lines": []},
@@ -219,6 +239,7 @@ def test_fragment_screen_response_is_accepted_after_command_ack():
 
     source = object()
     panel = SimpleNamespace(
+        **_ready_document(),
         _closed=False,
         _generation=9,
         _webview=source,
@@ -232,6 +253,7 @@ def test_fragment_screen_response_is_accepted_after_command_ack():
         GetEventObject=lambda: source,
         GetString=lambda: json.dumps({
             "type": "bridge-response",
+                    "documentId": DOCUMENT_ID,
             "seq": command.seq,
             "generation": 9,
             "value": {"lines": [{"text": "echo result"}]},

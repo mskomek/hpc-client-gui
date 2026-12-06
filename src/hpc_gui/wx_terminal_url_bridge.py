@@ -76,6 +76,7 @@ def encode_terminal_fragment(
     *,
     channel: str | None = None,
     session_generation: int | None = None,
+    attempt: int | None = None,
 ) -> str:
     """Encode a whitelisted action in a fragment, never query/path/network."""
     if type(seq) is not int or seq < 1 or method not in _ALLOWED:
@@ -87,6 +88,12 @@ def encode_terminal_fragment(
         if type(session_generation) is not int or not 0 <= session_generation <= 9007199254740991:
             raise ValueError("invalid terminal session generation")
         payload["generation"] = session_generation
+    if attempt is not None:
+        # A distinct value per native load keeps every resend a same-document
+        # fragment navigation: WebKit reloads the page for the identical URL.
+        if type(attempt) is not int or not 0 <= attempt <= 9007199254740991:
+            raise ValueError("invalid terminal bridge attempt")
+        payload["attempt"] = attempt
     if channel is not None:
         if not re.fullmatch(r"[0-9a-f]{32}", channel):
             raise ValueError("invalid terminal bridge channel")

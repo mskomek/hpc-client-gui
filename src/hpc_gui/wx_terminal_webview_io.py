@@ -2,6 +2,7 @@
 
 import sys
 from time import monotonic
+from hpc_gui.wx_terminal_webview_telemetry import record_webview_event
 
 from hpc_gui.wx_terminal_url_bridge import parse_terminal_call
 
@@ -217,11 +218,14 @@ class TerminalIOMixin:
         if self._closed or not self._is_parity or self._webview is None:
             return
         try:
-            self._run_js("window.hpcFocus && window.hpcFocus();")
+            # WebKit on macOS only grants the DOM a key window after the
+            # native controller becomes first responder. Focus the native
+            # WebView before asking xterm to focus its hidden textarea.
+            self._webview.SetFocus()
         except Exception:
             pass
         try:
-            self._webview.SetFocus()
+            self._run_js("window.hpcFocus && window.hpcFocus();")
         except Exception:
             pass
 
@@ -365,6 +369,7 @@ class TerminalIOMixin:
             seq = getattr(self, "_native_snapshot_seq", 0) + 1
             self._native_snapshot_seq = seq
             self._native_snapshot_pending = (generation, seq, now + 2.0)
+            record_webview_event(self, "snapshot-request", request=seq, transport="native")
             if self._run_js(f"window.hpcRequestScreenState && window.hpcRequestScreenState({seq});") is False:
                 self._native_snapshot_pending = None
         return None
@@ -375,6 +380,7 @@ class TerminalIOMixin:
                 or type(message.get("request")) is not int or message["request"] != pending[1]):
             return
         self._native_snapshot_pending = None
+        record_webview_event(self, "snapshot-response-accepted", request=message["request"], transport="native")
         value, text = message.get("value"), message.get("bufferText")
         if isinstance(value, dict) and isinstance(text, str):
             self._native_snapshot = (self._generation, value, text)

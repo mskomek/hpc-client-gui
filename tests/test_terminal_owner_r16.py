@@ -111,11 +111,15 @@ def test_clipboard_reports_paste_acceptance(accepted):
 
 def test_late_owned_paste_and_retired_controller_are_rejected():
     current, retired = object(), object()
+    document_id = "fedcba9876543210fedcba9876543210"
     panel = SimpleNamespace(_closed=False, _generation=7, _webview=current,
-                            _handle_input=Mock())
+                            _handle_input=Mock(), _navigation_pending=False,
+                            _active_document_id=document_id, _pending_document_id=None,
+                            _record_webview_event=lambda *_args, **_fields: None)
     def deliver(source, generation):
         event = SimpleNamespace(GetEventObject=lambda: source,
-            GetString=lambda: json.dumps({"type": "input", "data": "fixture", "sessionGeneration": 7, "pasteGeneration": generation}))
+            GetString=lambda: json.dumps({"type": "input", "data": "fixture", "documentId": document_id,
+                                 "sessionGeneration": 7, "pasteGeneration": generation}))
         TerminalBridgeMixin._on_script_message(panel, event)
     deliver(current, 6)
     deliver(retired, 7)

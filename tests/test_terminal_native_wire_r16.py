@@ -129,7 +129,8 @@ def probe(root):
                     f"gtk_queued={[(item.seq, item.method) for item in panel._gtk_queue._queued]!r}; "
                     f"gtk_snapshot_lines={len(snapshot.get('lines', [])) if isinstance(snapshot, dict) else None}; "
                     f"gtk_snapshot_has_marker={marker in repr(snapshot) if snapshot is not None else None}; "
-                    f"buffer_tail={buffer[-200:]!r}"
+                    f"buffer_tail={buffer[-200:]!r}; "
+                    f"lifecycle={panel.webview_lifecycle_telemetry()!r}"
                 )
             print("STAGE: readback", flush=True)
             bracketed_payload = "R28-BRACKETED-PASTE"
@@ -167,7 +168,8 @@ def probe(root):
             # Exercise an actual renderer document reload on each backend.
             panel._webview.Reload()
             assert wait_until_ready(wx, lambda: bool(ready_messages), 25), (
-                "reloaded terminal document did not send a bridge-ready message"
+                "reloaded terminal document did not send a bridge-ready message; "
+                f"lifecycle={panel.webview_lifecycle_telemetry()!r}"
             )
             prior_resize_count = len(server.resize_sizes)
             prior_geometry = (

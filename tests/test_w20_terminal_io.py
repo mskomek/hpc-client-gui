@@ -135,6 +135,7 @@ frame = wx.Frame(None, size=(900, 600))
 panel = WxTerminalWebViewPanel(frame, ssh=FailSSH())
 panel._ready = True
 panel._is_parity = True
+panel._active_document_id = "a" * 32
 
 class FakeEvent:
     def GetString(self):
@@ -142,6 +143,7 @@ class FakeEvent:
             "type": "input",
             "data": "echo via bridge",
             "sessionGeneration": panel._generation,
+            "documentId": panel._active_document_id,
         })
 
 panel._on_script_message(FakeEvent())

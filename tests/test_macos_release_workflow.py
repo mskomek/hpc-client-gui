@@ -327,3 +327,15 @@ def test_release_notes_are_generated_from_the_changelog():
         block = _job_block(job)
         assert "RELEASE_NOTES.md" in block
         assert "src/hpc_gui/docs/CHANGELOG.md" in block
+
+
+@pytest.mark.release
+@pytest.mark.semantic
+def test_acceptance_upload_hashes_candidate_bound_manual_evidence_files():
+    job = _job_block("submit-final-v2-acceptance")
+    assert "manual_evidence_run_id" in TEXT
+    assert "final-v2-manual-evidence-${{ needs.validate-release-version.outputs.version }}" in job
+    assert "run-id: ${{ inputs.manual_evidence_run_id }}" in job
+    assert "--evidence-root manual-evidence" in job
+    validator = _job_block("validate-release-version")
+    assert "acceptance mode requires a manual_evidence_run_id" in validator

@@ -43,7 +43,15 @@ def test_distro_runner_executes_appimage_in_clean_image(distro: str, image: str)
     assert command[0] == "docker"
     assert image in command
     assert "APPIMAGE_EXTRACT_AND_RUN=1" in command
-    for marker in ("check help usage", "check version hpc-client-gui", "check doctor config_dir"):
+    for marker in (
+        "check help usage",
+        "check version hpc-client-gui",
+        "check doctor config_dir",
+        "check wx-webkit",
+        "check terminal-assets",
+        "check no-loaded-qt",
+        "ldd \"$binary\"",
+    ):
         assert marker in smoke._CONTAINER_SMOKE
     assert command[command.index("--volume") + 1].endswith(":/tmp/hpc-client-gui.AppImage:ro")
     assert smoke.container_command(Path("/tmp/app.AppImage"), distro, "podman")[0] == "podman"

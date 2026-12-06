@@ -34,6 +34,36 @@ def _request_launch_services_activation() -> str:
     return "LaunchServices.open"
 
 
+def macos_input_capabilities() -> dict[str, bool | str | None]:
+    """Read macOS accessibility, event-posting, and input-monitoring grants."""
+    if sys.platform != "darwin":
+        return {"available": False}
+    try:
+        app_services = ctypes.CDLL(
+            "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices"
+        )
+        core_graphics = ctypes.CDLL(
+            "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
+        )
+        probes = (
+            (app_services, "AXIsProcessTrusted", "accessibility_trusted"),
+            (core_graphics, "CGPreflightPostEventAccess", "post_event_access"),
+            (core_graphics, "CGPreflightListenEventAccess", "listen_event_access"),
+        )
+        result: dict[str, bool | str | None] = {"available": True}
+        for library, symbol, name in probes:
+            try:
+                probe = getattr(library, symbol)
+                probe.argtypes = ()
+                probe.restype = ctypes.c_bool
+                result[name] = bool(probe())
+            except Exception:
+                result[name] = None
+        return result
+    except Exception as exc:
+        return {"available": False, "error": type(exc).__name__}
+
+
 def _ensure_regular_activation_policy(objc, application) -> dict[str, int]:
     """Make the packaged GUI eligible for foreground activation."""
     policy = int(
@@ -142,7 +172,16 @@ def send_macos_smoke_text(frame, panel, wx_module, text: str, *, timeout_s: floa
         "foreground_request_accepted": accepted,
         "foreground_matches_frame": False,
         "foreground_method": method,
+        "desktop_input_capabilities": macos_input_capabilities(),
     }
+    capabilities = diagnostic["desktop_input_capabilities"]
+    if capabilities.get("available") is True:
+        post_access = capabilities.get("post_event_access")
+        diagnostic["native_input_environment"] = (
+            "PASS" if post_access is True
+            else "BLOCKED_ENV" if post_access is False
+            else "UNVERIFIED"
+        )
     if request_error:
         diagnostic["foreground_request_error"] = request_error
     if activation_policy is not None:

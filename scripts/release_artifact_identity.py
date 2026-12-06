@@ -12,6 +12,12 @@ from pathlib import Path
 VERSION_RE = re.compile(r"^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$")
 SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 COMMIT_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+PACKAGE_FILES = {
+    "windows": "hpc-client-gui_windows_onedir.zip",
+    "linux": None,
+    "macos_arm64": "hpc-client-gui_macos_arm64.dmg",
+    "macos_x86_64": "hpc-client-gui_macos_x86_64.dmg",
+}
 
 
 def package_set_identity(manifest: object) -> dict[str, str]:
@@ -27,12 +33,15 @@ def package_set_identity(manifest: object) -> dict[str, str]:
     commit = manifest.get("main_commit")
     if not isinstance(commit, str) or not COMMIT_RE.fullmatch(commit):
         raise ValueError("release manifest main_commit must be a full Git SHA")
+    package_input_fingerprint = manifest.get("package_input_fingerprint")
+    if not isinstance(package_input_fingerprint, str) or not SHA256_RE.fullmatch(package_input_fingerprint):
+        raise ValueError("release manifest package_input_fingerprint must be a SHA-256")
 
     required = (
-        "hpc-client-gui_windows_onedir.zip",
+        PACKAGE_FILES["windows"],
         f"hpc-client-gui-{version}-x86_64.AppImage",
-        "hpc-client-gui_macos_arm64.dmg",
-        "hpc-client-gui_macos_x86_64.dmg",
+        PACKAGE_FILES["macos_arm64"],
+        PACKAGE_FILES["macos_x86_64"],
     )
     artifacts = manifest.get("artifacts")
     if not isinstance(artifacts, list):
@@ -63,14 +72,52 @@ def package_set_identity(manifest: object) -> dict[str, str]:
     identity = {
         "release": release,
         "main_commit": commit.lower(),
+        "package_input_fingerprint": package_input_fingerprint.lower(),
         "artifacts": hashes,
     }
     encoded = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    package_hashes = {item["file"]: item["sha256"] for item in hashes}
     return {
         "release_version": version,
         "candidate_commit": commit.lower(),
+        "package_input_fingerprint": package_input_fingerprint.lower(),
         "package_set_sha256": hashlib.sha256(encoded).hexdigest(),
+        "platform_packages": {
+            "windows": {"file": required[0], "sha256": package_hashes[required[0]]},
+            "linux": {"file": required[1], "sha256": package_hashes[required[1]]},
+            "macos_arm64": {"file": required[2], "sha256": package_hashes[required[2]]},
+            "macos_x86_64": {"file": required[3], "sha256": package_hashes[required[3]]},
+        },
     }
+
+
+def package_bytes_violations(package_root: Path, identity: dict[str, object]) -> list[str]:
+    """Compare the downloaded candidate package bytes with the release manifest."""
+    packages = identity.get("platform_packages")
+    if not isinstance(packages, dict):
+        return ["release package identity has no platform package inventory"]
+    errors: list[str] = []
+    for platform_name in ("windows", "linux", "macos_arm64", "macos_x86_64"):
+        entry = packages.get(platform_name)
+        if not isinstance(entry, dict):
+            errors.append(f"release package identity missing platform: {platform_name}")
+            continue
+        name, expected = entry.get("file"), entry.get("sha256")
+        if not isinstance(name, str) or not isinstance(expected, str):
+            errors.append(f"release package identity malformed for platform: {platform_name}")
+            continue
+        matches = [path for path in package_root.rglob(name) if path.is_file()]
+        if len(matches) != 1:
+            errors.append(f"candidate package bytes missing or duplicated: {name}")
+            continue
+        hasher = hashlib.sha256()
+        with matches[0].open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                hasher.update(chunk)
+        digest = hasher.hexdigest()
+        if digest != expected:
+            errors.append(f"candidate package SHA-256 does not match manifest: {name}")
+    return errors
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -106,6 +153,9 @@ def acceptance_identity_violations(
         errors.append("release manifest version does not match the workflow version")
     if identity["candidate_commit"] != expected_commit.lower():
         errors.append("release manifest commit does not match the workflow source commit")
+    input_fingerprint = acceptance.get("package_input_fingerprint")
+    if not isinstance(input_fingerprint, str) or input_fingerprint.lower() != identity["package_input_fingerprint"]:
+        errors.append("acceptance package-input fingerprint does not match the release manifest")
     if acceptance.get("release_version") != expected_version:
         errors.append("acceptance release_version does not match the workflow version")
     accepted_commit = acceptance.get("candidate_commit")
@@ -124,6 +174,8 @@ def acceptance_identity_violations(
         actual = acceptance.get(key)
         if not isinstance(actual, str) or actual.lower() != expected_hash:
             errors.append(f"acceptance {label} SHA-256 does not match the release package set")
+    if acceptance.get("platform_packages") != identity["platform_packages"]:
+        errors.append("acceptance platform package hashes do not match the release package manifest")
     return errors
 
 

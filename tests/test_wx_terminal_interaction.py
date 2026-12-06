@@ -66,6 +66,7 @@ def test_input_chain_through_script_message_handler():
 
     class MockScriptEvent:
         def __init__(self, payload):
+            payload.setdefault("documentId", panel._active_document_id)
             self._payload = _json.dumps(payload)
         def GetString(self): return self._payload
         def GetMessage(self): return self._payload
@@ -122,6 +123,7 @@ def test_paste_chain_through_bridge():
                 "type": "input",
                 "data": data,
                 "sessionGeneration": generation,
+                "documentId": panel._active_document_id,
             })
         def GetString(self): return self._d
         def GetMessage(self): return self._d

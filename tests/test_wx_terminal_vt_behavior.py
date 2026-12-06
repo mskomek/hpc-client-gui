@@ -212,6 +212,7 @@ def test_unicode_input_output_roundtrip():
                 "type": "input",
                 "data": d,
                 "sessionGeneration": panel._generation,
+                "documentId": panel._active_document_id,
             })
         def GetString(self): return self._d
         def GetMessage(self): return self._d

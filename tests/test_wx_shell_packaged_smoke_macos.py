@@ -182,6 +182,40 @@ def test_macos_input_can_be_sent_after_click_when_dom_focus_readback_is_unavaila
     assert diagnostic["webview_dom_focus_readback"] == "not-confirmed"
 
 
+def test_macos_smoke_reports_native_input_environment(monkeypatch):
+    frame = _Frame(active=True)
+    panel = _Panel()
+    wx = _Wx(frame)
+    monkeypatch.setattr(
+        smoke_macos,
+        "request_macos_application_activation",
+        lambda: (True, "LaunchServices.open", None, {"before": 0, "after": 0}),
+    )
+    monkeypatch.setattr(
+        smoke_macos,
+        "macos_input_capabilities",
+        lambda: {
+            "available": True,
+            "accessibility_trusted": False,
+            "post_event_access": False,
+            "listen_event_access": False,
+        },
+    )
+    monkeypatch.setattr(
+        smoke_macos,
+        "wait_for_xterm_dom_focus",
+        lambda *_args: {"insideTerminal": True},
+    )
+
+    sent, error, diagnostic = smoke_macos.send_macos_smoke_text(
+        frame, panel, wx, "echo PACKAGED-PTY", timeout_s=0
+    )
+
+    assert sent and error is None
+    assert diagnostic["native_input_environment"] == "BLOCKED_ENV"
+    assert diagnostic["desktop_input_capabilities"]["listen_event_access"] is False
+
+
 def test_macos_input_fails_when_terminal_focus_click_cannot_be_sent(monkeypatch):
     frame = _Frame(active=True)
     panel = _Panel()

@@ -28,6 +28,10 @@ on:
         description: "Exact Release Build run covered by acceptance; required with acceptance_run_id"
         required: false
         type: string
+      manual_evidence_run_id:
+        description: "Actions run containing final-v2-manual-evidence-<version>; required for acceptance mode"
+        required: false
+        type: string
       acceptance_json:
         description: "Sanitized FINAL_ACCEPTANCE JSON only; never include credentials, tokens, or raw logs"
         required: false
@@ -68,6 +72,7 @@ jobs:
           PUBLISH_REQUESTED: ${{ inputs.publish }}
           ACCEPTANCE_RUN_ID: ${{ inputs.acceptance_run_id }}
           CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          MANUAL_EVIDENCE_RUN_ID: ${{ inputs.manual_evidence_run_id }}
           ACCEPTANCE_JSON: ${{ inputs.acceptance_json }}
         run: |
           python - <<'PY'
@@ -102,6 +107,9 @@ jobs:
                   raise SystemExit(1)
               if not re.fullmatch(r"[1-9][0-9]*", candidate_run_id) or not acceptance_json:
                   print("acceptance mode requires candidate_run_id and sanitized acceptance_json", file=sys.stderr)
+                  raise SystemExit(1)
+              if not re.fullmatch(r"[1-9][0-9]*", os.environ.get("MANUAL_EVIDENCE_RUN_ID", "")):
+                  print("acceptance mode requires a manual_evidence_run_id with the evidence bundle", file=sys.stderr)
                   raise SystemExit(1)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"version={version}\nworkflow_mode={workflow_mode}\n")
@@ -729,9 +737,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          MANUAL_EVIDENCE_RUN_ID: ${{ inputs.manual_evidence_run_id }}
         run: |
           gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${CANDIDATE_RUN_ID}" > candidate-run.json
           gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${CANDIDATE_RUN_ID}/jobs?per_page=100" > candidate-jobs.json
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${MANUAL_EVIDENCE_RUN_ID}" > manual-evidence-run.json
       - name: Download candidate release manifest
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -740,20 +750,90 @@ jobs:
           run-id: ${{ inputs.candidate_run_id }}
           repository: ${{ github.repository }}
           github-token: ${{ github.token }}
+      - name: Download candidate Linux package bytes
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hpc-client-gui-linux-${{ needs.validate-release-version.outputs.version }}
+          path: candidate-packages/linux
+          run-id: ${{ inputs.candidate_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+      - name: Download candidate Windows package bytes
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hpc-client-gui-${{ needs.validate-release-version.outputs.version }}
+          path: candidate-packages/windows
+          run-id: ${{ inputs.candidate_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+      - name: Download candidate macOS arm64 package bytes
+        if: ${{ inputs.macos_mode == 'unsigned' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hpc-client-gui-macos-arm64-candidate-${{ needs.validate-release-version.outputs.version }}
+          path: candidate-packages/macos_arm64
+          run-id: ${{ inputs.candidate_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+      - name: Download signed macOS arm64 package bytes
+        if: ${{ inputs.macos_mode == 'signed' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hpc-client-gui-macos-arm64-signed-${{ needs.validate-release-version.outputs.version }}
+          path: candidate-packages/macos_arm64
+          run-id: ${{ inputs.candidate_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+      - name: Download candidate macOS x86_64 package bytes
+        if: ${{ inputs.macos_mode == 'unsigned' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hpc-client-gui-macos-x86_64-candidate-${{ needs.validate-release-version.outputs.version }}
+          path: candidate-packages/macos_x86_64
+          run-id: ${{ inputs.candidate_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+      - name: Download signed macOS x86_64 package bytes
+        if: ${{ inputs.macos_mode == 'signed' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hpc-client-gui-macos-x86_64-signed-${{ needs.validate-release-version.outputs.version }}
+          path: candidate-packages/macos_x86_64
+          run-id: ${{ inputs.candidate_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+      - name: Download exact manual acceptance evidence bytes
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: final-v2-manual-evidence-${{ needs.validate-release-version.outputs.version }}
+          path: manual-evidence
+          run-id: ${{ inputs.manual_evidence_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
       - name: Validate acceptance against candidate packages and source
         env:
           FINAL_ACCEPTANCE_JSON: ${{ inputs.acceptance_json }}
           RELEASE_VERSION: ${{ needs.validate-release-version.outputs.version }}
           CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          MANUAL_EVIDENCE_RUN_ID: ${{ inputs.manual_evidence_run_id }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          MACOS_MODE: ${{ inputs.macos_mode }}
         run: |
           python scripts/prepare_release_acceptance_artifact.py \
             --manifest candidate-metadata/MANIFEST.json \
             --candidate-run candidate-run.json \
             --candidate-jobs candidate-jobs.json \
+            --manual-evidence-run manual-evidence-run.json \
             --version "$RELEASE_VERSION" \
             --commit "$GITHUB_SHA" \
             --candidate-run-id "$CANDIDATE_RUN_ID" \
+            --manual-evidence-run-id "$MANUAL_EVIDENCE_RUN_ID" \
             --acceptance-run-id "$GITHUB_RUN_ID" \
+            --package-root candidate-packages \
+            --evidence-root manual-evidence \
+            --macos-mode "$MACOS_MODE" \
+            --submitted-by "$GITHUB_ACTOR" \
+            --default-branch "$DEFAULT_BRANCH" \
             --output final-acceptance/FINAL_ACCEPTANCE.json
       - name: Upload validated acceptance artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

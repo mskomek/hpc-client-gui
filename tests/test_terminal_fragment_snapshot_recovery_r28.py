@@ -31,6 +31,9 @@ class FakeWebView:
         self.urls.append(url)
 
 
+DOCUMENT_ID = "00112233445566778899aabbccddeeff"
+
+
 class PanelHarness(TerminalFragmentTransportMixin, TerminalBridgeMixin):
     pass
 
@@ -50,6 +53,9 @@ def _panel(monkeypatch):
     )
     panel._gtk_ack_timer = FakeTimer()
     panel._gtk_response_timer = FakeTimer()
+    # R29: replies are routed only from the active renderer document.
+    panel._init_webview_telemetry()
+    panel._active_document_id = DOCUMENT_ID
     return panel
 
 
@@ -58,6 +64,7 @@ def _deliver(panel, seq, value, generation=3):
         GetEventObject=lambda: panel._webview,
         GetString=lambda: json.dumps({
             "type": "bridge-response",
+            "documentId": DOCUMENT_ID,
             "seq": seq,
             "generation": generation,
             "value": value,

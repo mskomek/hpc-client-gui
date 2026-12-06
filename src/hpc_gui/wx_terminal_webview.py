@@ -31,6 +31,7 @@ from hpc_gui.wx_terminal_diagnostics import TerminalDiagnosticsMixin
 from hpc_gui.wx_terminal_webview_io import TerminalIOMixin as _TerminalIOMixin
 from hpc_gui.wx_terminal_webview_lifecycle import TerminalLifecycleMixin as _TerminalLifecycleMixin
 from hpc_gui.wx_terminal_webview_bridge import TerminalBridgeMixin as _TerminalBridgeMixin
+from hpc_gui.wx_terminal_webview_message_handler import register_terminal_message_handler
 from hpc_gui.wx_terminal_webview_support import (
     DEFAULT_FONT_SIZE,
     MAX_PENDING_PASTE_BYTES as MAX_PENDING_PASTE_BYTES,
@@ -120,6 +121,7 @@ class WxTerminalWebViewPanel(TerminalDiagnosticsMixin, _TerminalBridgeMixin, _Te
         self._resize_timer = None
         self._readiness_timer = None
         self._webview = None
+        self._init_webview_telemetry()
         self._init_fragment_transport(_wx_index_path().as_uri())
         self._is_parity = False
         self._diagnostic_text = ""
@@ -331,13 +333,10 @@ class WxTerminalWebViewPanel(TerminalDiagnosticsMixin, _TerminalBridgeMixin, _Te
             pass
 
         # Single structured bridge handler
-        try:
-            self._webview.AddScriptMessageHandler("hpc")
-        except Exception:
-            try:
-                self._webview.AddScriptMessageHandler("wx_msg")
-            except Exception:
-                pass
+        handler, registered = register_terminal_message_handler(self._webview)
+        self._record_webview_event(
+            "bridge-handler-registered", handler=handler, registered=registered
+        )
         self._webview.Bind(wx.html2.EVT_WEBVIEW_SCRIPT_MESSAGE_RECEIVED, self._on_script_message)
         self._webview.Bind(wx.html2.EVT_WEBVIEW_NAVIGATING, self._on_navigating)
         # Block popup/new-window

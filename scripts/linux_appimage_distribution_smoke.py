@@ -42,6 +42,23 @@ check() {
 check help usage --help
 check version hpc-client-gui version
 check doctor config_dir doctor environment
+check wx-webkit 'wx_webview_backend: webkit' doctor environment
+check wx-webview-available 'wx_webview_available: True' doctor environment
+check terminal-assets 'terminal_assets_missing: []' doctor environment
+check no-loaded-qt 'qt_modules_loaded: []' doctor environment
+runtime_dir=$(mktemp -d)
+trap 'rm -rf "$runtime_dir"' EXIT
+cd "$runtime_dir"
+"$artifact" --appimage-extract >/dev/null
+binary=squashfs-root/usr/bin/hpc-client-gui
+test -x "$binary"
+ldd "$binary" > runtime-dependencies.txt
+if grep -Fq 'not found' runtime-dependencies.txt; then
+    cat runtime-dependencies.txt >&2
+    printf 'AppImage has missing shared libraries on this distribution\n' >&2
+    exit 1
+fi
+printf 'PASS runtime-dependencies\n'
 """
 
 

@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 import pytest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -16,6 +17,17 @@ import generate_release_manifest as gen  # noqa: E402
 
 
 class ReleaseManifestTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._source_fingerprint_patch = patch.object(
+            gen, "source_fingerprint", return_value="a" * 64
+        )
+        cls._source_fingerprint_patch.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._source_fingerprint_patch.stop()
+
     def test_manifest_inventories_artifacts_with_hashes(self) -> None:
         import tempfile
 
