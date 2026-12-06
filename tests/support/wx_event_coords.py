@@ -3,14 +3,26 @@
 from __future__ import annotations
 
 
-def prepare_visible_frame(app, frame, wx_module):
-    """Map and lay out a test frame before synthesizing pointer coordinates."""
-    frame.SetSize(wx_module.Size(1100, 760))
+def prepare_visible_frame(app, frame, wx_module, *, frame_size=(1100, 760)):
+    """Map a test frame and wait for native size allocation to settle."""
+    frame.SetSize(wx_module.Size(*frame_size))
     frame.Show()
-    frame.Layout()
-    frame.SendSizeEvent()
-    app.ProcessPendingEvents()
-    wx_module.YieldIfNeeded()
+    previous_size = None
+    stable_size_rounds = 0
+    for _ in range(50):
+        frame.Layout()
+        frame.SendSizeEvent()
+        app.ProcessPendingEvents()
+        wx_module.YieldIfNeeded()
+        client_size = frame.GetClientSize()
+        if client_size == previous_size:
+            stable_size_rounds += 1
+        else:
+            stable_size_rounds = 0
+        previous_size = client_size
+        if frame.IsShownOnScreen() and stable_size_rounds >= 2:
+            break
+        wx_module.MilliSleep(10)
     frame.Layout()
     app.ProcessPendingEvents()
     return frame
