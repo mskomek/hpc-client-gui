@@ -132,6 +132,23 @@ def probe(root):
                     f"buffer_tail={buffer[-200:]!r}"
                 )
             print("STAGE: readback", flush=True)
+            bracketed_payload = "R28-BRACKETED-PASTE"
+            panel.hpc_write("\x1b[?2004h")
+            wx.MilliSleep(200)
+            wx.Yield()
+            assert panel.hpc_paste(bracketed_payload)
+            expected_bracketed_input = (
+                b"\x1b[200~" + bracketed_payload.encode("ascii") + b"\x1b[201~"
+            )
+            assert wait_until_ready(
+                wx,
+                lambda: expected_bracketed_input in b"".join(server.shell_input_chunks),
+                8,
+            ), (
+                "xterm did not wrap paste while bracketed-paste mode was enabled: "
+                f"{b''.join(server.shell_input_chunks)!r}"
+            )
+            panel.hpc_write("\x1b[?2004l")
             prior_resize_count = len(server.resize_sizes)
             prior_geometry = (
                 server.resize_sizes[-1][:2]
@@ -147,7 +164,11 @@ def probe(root):
 
             panel._handle_resize = record_resize_message
             prior_fragment_sequence = panel._gtk_queue.last_sequence
-            frame.SetClientSize((1120, 640))
+            prior_client_size = frame.GetClientSize()
+            frame.SetClientSize((
+                prior_client_size.width + 160,
+                prior_client_size.height + 80,
+            ))
             frame.Layout()
             assert wait_until_ready(
                 wx,

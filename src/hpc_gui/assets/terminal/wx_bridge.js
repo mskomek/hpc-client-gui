@@ -195,15 +195,17 @@
   };
 
   window.hpcFit = () => {
-    try {
-      fit.fit();
-      window.hpcSession.postResize(postToPython, {
-        cols: terminal.cols,
-        rows: terminal.rows,
-        pixelWidth: terminal.element ? terminal.element.clientWidth : 0,
-        pixelHeight: terminal.element ? terminal.element.clientHeight : 0,
-      });
-    } catch (e) {}
+    window.requestAnimationFrame(() => {
+      try {
+        fit.fit();
+        window.hpcSession.postResize(postToPython, {
+          cols: terminal.cols,
+          rows: terminal.rows,
+          pixelWidth: terminal.element ? terminal.element.clientWidth : 0,
+          pixelHeight: terminal.element ? terminal.element.clientHeight : 0,
+        });
+      } catch (e) {}
+    });
   };
 
   // Clipboard shortcuts use the native clipboard through the existing bridge.

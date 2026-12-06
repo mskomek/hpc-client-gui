@@ -1,4 +1,8 @@
 from pathlib import Path
+import os
+import sys
+
+import pytest
 
 from hpc_gui.wx_terminal_clipboard import (
     CLIPBOARD_COPY_PREFIX,
@@ -64,3 +68,55 @@ def test_webview_bridge_registers_windows_and_macos_clipboard_shortcuts():
     assert "attachCustomKeyEventHandler" in bridge
     assert "event.ctrlKey" in bridge and "event.metaKey" in bridge
     assert "clipboardCopyPrefix" in bridge and "clipboardPasteRequest" in bridge
+
+
+@pytest.mark.gui
+@pytest.mark.wx
+@pytest.mark.skipif(
+    sys.platform != "linux" or os.environ.get("HPC_GUI_TEST_XVFB_ISOLATED") != "1",
+    reason="native clipboard probe requires the isolated Linux Xvfb display",
+)
+def test_native_clipboard_copy_and_paste_roundtrip(wx_app):
+    import wx
+
+    from support.wx_clipboard import read_clipboard_text
+
+    class Panel:
+        def __init__(self):
+            self.pasted = []
+
+        def _handle_input(self, data):
+            return True
+
+        def hpc_paste(self, data):
+            self.pasted.append(data)
+            return True
+
+    def write_clipboard_text(value):
+        opened = False
+        suppress = wx.LogNull()
+        try:
+            opened = bool(wx.TheClipboard.Open())
+            assert opened, "isolated Xvfb clipboard did not open"
+            assert wx.TheClipboard.SetData(wx.TextDataObject(value))
+        finally:
+            if opened:
+                wx.TheClipboard.Close()
+            del suppress
+
+    original = None
+    try:
+        original = read_clipboard_text()
+    except AssertionError:
+        pass
+
+    panel = Panel()
+    install_terminal_clipboard_shortcuts(panel, wx)
+    marker = "R28-NATIVE-CLIPBOARD"
+    try:
+        assert panel._handle_input(CLIPBOARD_COPY_PREFIX + marker)
+        assert read_clipboard_text() == marker
+        assert panel._handle_input(CLIPBOARD_PASTE_REQUEST)
+        assert panel.pasted == [marker]
+    finally:
+        write_clipboard_text(original or "")

@@ -48,7 +48,7 @@ FEATURE_EVIDENCE = {
         "quota_monitor.py",
         "wx_connection_dialog.py",
         "test_wx_connection_profiles.py; test_quota_monitor.py; test_quota_runtime.py; test_session_quota_r16.py; test_session_quota_r20.py; test_quota_real_ssh_r16.py; test_quota_bounded_wire_r16.py",
-        "Fail-closed consent/backend/scope/timeout behavior and provider lookup are tested; production quota commands run over disposable loopback SSH. The production allowlist includes NERSC, LUMI, CINECA, and Pawsey; a TRUBA quota backend is not implemented. No live provider endpoint is used or claimed, and live TRUBA validation remains BLOCKED_EXTERNAL.",
+        "Fail-closed consent/backend/scope/timeout behavior and provider lookup are tested; NERSC quota commands run over disposable loopback SSH. LUMI, CINECA, and Pawsey adapters remain parse-only until their identity-bound query contracts are verified. A TRUBA quota backend is not implemented. No live provider endpoint is used or claimed, and live TRUBA validation remains BLOCKED_EXTERNAL.",
     ),
     "GUI-CONN-005": Evidence("COVERED", "login_widget.py", "wx_connection.py", "test_linux_x11.py; test_macos_x11.py"),
     "GUI-TERM-001": Evidence(
@@ -100,8 +100,8 @@ FEATURE_EVIDENCE = {
         "COVERED",
         "jobs_outputs_widget.py",
         "wx_jobs.py; wx_remote_files_view.py",
-        "test_wx_jobs_files_outputs.py; test_wx_file_browser_tabs_remote_tabs.py; test_wx_remote_file_actions_behavior.py",
-        "The Jobs Files tab composes the shared remote browser and rejects stale job results.",
+        "test_wx_jobs_files_outputs.py; test_wx_file_browser_tabs_remote_tabs.py; test_wx_remote_file_actions_behavior.py; test_wx_jobs_files_session_replacement.py",
+        "The Jobs Files tab composes the shared remote browser and rejects stale job results, including late listings after session replacement.",
     ),
     "GUI-JOBS-010": Evidence(
         "PARTIAL",
