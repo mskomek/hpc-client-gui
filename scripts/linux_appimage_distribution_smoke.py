@@ -20,9 +20,37 @@ DISTRIBUTIONS = {
 }
 
 
+# The AppImage bundles GTK3/WebKitGTK but, per the AppImage excludelist, not the
+# host graphics stack (X11 XCB, Wayland client, libglvnd GL/EGL, DRM). Every
+# desktop provides these; bare server images do not. Install only that baseline
+# so the wx/WebKit and ldd checks below exercise the bundle, not the image.
+HOST_GRAPHICS_BASELINE = {
+    "ubuntu": (
+        "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq"
+        " --no-install-recommends libxcb1 libwayland-client0 libwayland-cursor0"
+        " libwayland-egl1 libwayland-server0 libgl1 libegl1 libdrm2"
+    ),
+    "fedora": (
+        "dnf -y -q install libxcb libwayland-client libwayland-cursor libwayland-egl"
+        " libwayland-server libglvnd-glx libglvnd-egl libdrm"
+    ),
+    "opensuse": (
+        "zypper -n -q install --no-recommends libxcb1 libwayland-client0"
+        " libwayland-cursor0 libwayland-egl1 libwayland-server0 libglvnd libdrm2"
+    ),
+}
+
+
 _CONTAINER_SMOKE = r"""
 set -eu
 artifact="$1"
+baseline="$2"
+sh -eu -c "$baseline" >/tmp/host-graphics-baseline.log 2>&1 || {
+    cat /tmp/host-graphics-baseline.log >&2
+    printf 'Host graphics baseline installation failed\n' >&2
+    exit 1
+}
+printf 'PASS host-graphics-baseline\n'
 check() {
     label="$1"
     expected="$2"
@@ -113,6 +141,7 @@ def container_command(artifact: Path, distro: str, runtime: str = "docker") -> l
         "--volume", mount,
         image, "sh", "-eu", "-c", _CONTAINER_SMOKE,
         "appimage-distro-smoke", "/tmp/hpc-client-gui.AppImage",
+        HOST_GRAPHICS_BASELINE[distro],
     ]
 
 

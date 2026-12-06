@@ -54,4 +54,11 @@ def test_distro_runner_executes_appimage_in_clean_image(distro: str, image: str)
     ):
         assert marker in smoke._CONTAINER_SMOKE
     assert command[command.index("--volume") + 1].endswith(":/tmp/hpc-client-gui.AppImage:ro")
+    # Only the AppImage-excluded host graphics libraries are provisioned; the
+    # bundled GTK/WebKit stack must not be installed from the distribution.
+    baseline = command[-1]
+    assert baseline == smoke.HOST_GRAPHICS_BASELINE[distro]
+    assert "xcb" in baseline and "wayland-client" in baseline
+    assert not any(name in baseline for name in ("gtk", "webkit", "python", "wx"))
+    assert smoke._CONTAINER_SMOKE.index("host-graphics-baseline") < smoke._CONTAINER_SMOKE.index("check help")
     assert smoke.container_command(Path("/tmp/app.AppImage"), distro, "podman")[0] == "podman"
