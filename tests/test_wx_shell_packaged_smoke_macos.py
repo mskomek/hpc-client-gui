@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from pathlib import Path
+from types import SimpleNamespace
+
 import pytest
 
 from hpc_gui import wx_shell_smoke_input_macos as smoke_macos
@@ -135,3 +138,78 @@ def test_macos_failed_activation_policy_change_is_rejected(monkeypatch):
 
     with pytest.raises(RuntimeError, match="could not become regular"):
         smoke_macos._ensure_regular_activation_policy(object(), object())
+
+
+def test_macos_github_actions_activation_uses_launch_services(monkeypatch):
+    bundle = Path("/tmp/HPC Client GUI.app")
+    calls = []
+
+    monkeypatch.setattr(smoke_macos, "_macos_application_bundle", lambda: bundle)
+    monkeypatch.setattr(
+        smoke_macos.subprocess,
+        "run",
+        lambda *args, **kwargs: calls.append((args, kwargs)) or SimpleNamespace(returncode=0),
+    )
+
+    method = smoke_macos._request_launch_services_activation()
+
+    assert method == "LaunchServices.open"
+    assert calls == [
+        ((["/usr/bin/open", "-a", str(bundle)],), {
+            "check": False,
+            "capture_output": True,
+            "text": True,
+            "timeout": 10,
+        })
+    ]
+
+
+def test_macos_github_actions_requests_launch_services_for_current_app(monkeypatch):
+    calls = []
+
+    class _ObjC:
+        @staticmethod
+        def objc_getClass(_name):
+            return 1
+
+        @staticmethod
+        def sel_registerName(_name):
+            return 1
+
+    objc = _ObjC()
+
+    def send(_objc, _receiver, selector, _result_type, argument_types=(), arguments=()):
+        calls.append(selector)
+        if selector == "sharedApplication":
+            return 2
+        if selector == "activationPolicy":
+            return 0
+        raise AssertionError(f"unexpected selector: {selector}")
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setattr(smoke_macos.ctypes, "CDLL", lambda _path: objc)
+    monkeypatch.setattr(smoke_macos, "_send_message", send)
+    monkeypatch.setattr(
+        smoke_macos,
+        "_request_launch_services_activation",
+        lambda: "LaunchServices.open",
+    )
+
+    accepted, method, error, policy = smoke_macos.request_macos_application_activation()
+
+    assert accepted and error is None
+    assert method == "LaunchServices.open"
+    assert policy == {"before": 0, "after": 0}
+    assert calls == ["sharedApplication", "activationPolicy"]
+
+
+def test_macos_launch_services_activation_failure_is_reported(monkeypatch):
+    monkeypatch.setattr(smoke_macos, "_macos_application_bundle", lambda: Path("/tmp/App.app"))
+    monkeypatch.setattr(
+        smoke_macos.subprocess,
+        "run",
+        lambda *_args, **_kwargs: SimpleNamespace(returncode=1),
+    )
+
+    with pytest.raises(RuntimeError, match="Launch Services activation failed"):
+        smoke_macos._request_launch_services_activation()

@@ -3,9 +3,34 @@
 from __future__ import annotations
 
 import ctypes
+import os
+import subprocess
+import sys
 import time
+from pathlib import Path
 
 from hpc_gui.wx_shell_smoke_input_events import send_smoke_text
+
+
+def _macos_application_bundle() -> Path:
+    executable = Path(sys.executable).resolve()
+    for parent in executable.parents:
+        if parent.suffix.lower() == ".app":
+            return parent
+    raise RuntimeError("packaged macOS application bundle is unavailable")
+
+
+def _request_launch_services_activation() -> str:
+    result = subprocess.run(
+        ["/usr/bin/open", "-a", str(_macos_application_bundle())],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    if result.returncode:
+        raise RuntimeError(f"Launch Services activation failed ({result.returncode})")
+    return "LaunchServices.open"
 
 
 def _ensure_regular_activation_policy(objc, application) -> dict[str, int]:
@@ -48,27 +73,30 @@ def request_macos_application_activation() -> tuple[
         if not application:
             raise RuntimeError("NSApplication instance is unavailable")
         activation_policy = _ensure_regular_activation_policy(objc, application)
-        activate_selector = objc.sel_registerName(b"activate")
-        responds = _send_message(
-            objc,
-            application,
-            "respondsToSelector:",
-            ctypes.c_bool,
-            (ctypes.c_void_p,),
-            (activate_selector,),
-        )
-        if responds:
-            _send_message(objc, application, "activate", None)
+        if os.environ.get("GITHUB_ACTIONS", "").lower() == "true":
+            method = _request_launch_services_activation()
         else:
-            method = "NSApplication.activateIgnoringOtherApps"
-            _send_message(
+            activate_selector = objc.sel_registerName(b"activate")
+            responds = _send_message(
                 objc,
                 application,
-                "activateIgnoringOtherApps:",
-                None,
-                (ctypes.c_bool,),
-                (True,),
+                "respondsToSelector:",
+                ctypes.c_bool,
+                (ctypes.c_void_p,),
+                (activate_selector,),
             )
+            if responds:
+                _send_message(objc, application, "activate", None)
+            else:
+                method = "NSApplication.activateIgnoringOtherApps"
+                _send_message(
+                    objc,
+                    application,
+                    "activateIgnoringOtherApps:",
+                    None,
+                    (ctypes.c_bool,),
+                    (True,),
+                )
         return True, method, None, activation_policy
     except Exception as exc:
         return False, method, f"{type(exc).__name__}: {exc}", activation_policy
