@@ -51,6 +51,11 @@ import re
 import sys
 from pathlib import Path
 
+try:
+    from release_artifact_identity import acceptance_workflow_run_violations, release_input_violations
+except ImportError:  # pragma: no cover - imported as scripts.release_gate
+    from scripts.release_artifact_identity import acceptance_workflow_run_violations, release_input_violations
+
 MACOS_MODES = ("signed", "unsigned")
 
 BUILD_JOBS = (
@@ -74,6 +79,13 @@ TESTED_SHA_ENV_VAR = "GATE_TESTED_SHA256"
 PUBLISHING_SHA_ENV_VAR = "GATE_PUBLISHING_SHA256"
 PLUGIN_FREEZE_ENV_VAR = "GATE_PLUGIN_FREEZE"
 PLUGIN_COMMIT_ENV_VAR = "GATE_PLUGIN_COMMIT"
+RELEASE_MANIFEST_ENV_VAR = "GATE_RELEASE_MANIFEST"
+RELEASE_VERSION_ENV_VAR = "GATE_RELEASE_VERSION"
+RELEASE_COMMIT_ENV_VAR = "GATE_RELEASE_COMMIT"
+ACCEPTANCE_RUN_ID_ENV_VAR = "GATE_ACCEPTANCE_RUN_ID"
+ACCEPTANCE_CANDIDATE_RUN_ID_ENV_VAR = "GATE_CANDIDATE_RUN_ID"
+ACCEPTANCE_RUN_ENV_VAR = "GATE_ACCEPTANCE_RUN"
+ACCEPTANCE_RUN_JOBS_ENV_VAR = "GATE_ACCEPTANCE_RUN_JOBS"
 
 # RELEASE-GATE-005: every domain must be represented in the gate result.
 REQUIRED_EVIDENCE_DOMAINS = (
@@ -420,6 +432,28 @@ def main(argv: list[str] | None = None) -> int:
         acceptance, load_errors = load_acceptance_result(acceptance_path)
     violations = list(evaluate_gate(mode, results))
     violations.extend(load_errors)
+    manifest_path = os.environ.get(RELEASE_MANIFEST_ENV_VAR, "").strip()
+    release_version = os.environ.get(RELEASE_VERSION_ENV_VAR, "").strip()
+    release_commit = os.environ.get(RELEASE_COMMIT_ENV_VAR, "").strip()
+    acceptance_run_id = os.environ.get(ACCEPTANCE_RUN_ID_ENV_VAR, "").strip()
+    candidate_run_id = os.environ.get(ACCEPTANCE_CANDIDATE_RUN_ID_ENV_VAR, "").strip()
+    violations.extend(release_input_violations(
+        acceptance, manifest_path=manifest_path, expected_version=release_version,
+        expected_commit=release_commit,
+        expected_acceptance_run_id=acceptance_run_id or None,
+        expected_candidate_run_id=candidate_run_id or None,
+    ))
+    acceptance_run_path = os.environ.get(ACCEPTANCE_RUN_ENV_VAR, "").strip()
+    acceptance_jobs_path = os.environ.get(ACCEPTANCE_RUN_JOBS_ENV_VAR, "").strip()
+    try:
+        run = json.loads(Path(acceptance_run_path).read_text(encoding="utf-8")) if acceptance_run_path else None
+        jobs = json.loads(Path(acceptance_jobs_path).read_text(encoding="utf-8")) if acceptance_jobs_path else None
+    except (OSError, json.JSONDecodeError) as exc:
+        violations.append(f"acceptance workflow run metadata is unreadable: {exc}")
+    else:
+        violations.extend(acceptance_workflow_run_violations(
+            run, jobs, expected_run_id=acceptance_run_id, expected_commit=release_commit,
+        ))
     if acceptance is not None:
         violations.extend(evaluate_acceptance_result(acceptance))
         # Cross-check env overrides against the filed identities (drift fails closed).
