@@ -180,15 +180,14 @@ def send_macos_smoke_text(frame, panel, wx_module, text: str, *, timeout_s: floa
         diagnostic["terminal_focus_click"] = "sent" if clicked else "failed"
         if click_error:
             diagnostic["terminal_focus_click_error"] = click_error
-        if clicked:
-            panel.hpc_focus()
-            focus = wait_for_xterm_dom_focus(panel, wx_module)
+        if not clicked:
+            return False, "keyboard_input:terminal_focus_click_failed", diagnostic
+        panel.hpc_focus()
+        focus = wait_for_xterm_dom_focus(panel, wx_module)
     diagnostic["webview_dom_focus"] = focus
     diagnostic["webview_dom_focus_readback"] = (
         "confirmed" if focus is not None else "not-confirmed"
     )
-    if focus is None:
-        return False, "keyboard_input:terminal_dom_focus_not_confirmed", diagnostic
     if not frame.IsActive():
         diagnostic["foreground_matches_frame"] = False
         return False, "keyboard_input:foreground_lost_before_input", diagnostic
