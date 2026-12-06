@@ -98,6 +98,7 @@ def test_reconnect_publishes_new_generation_to_ready_renderer():
             self._gtk_query_pending = False
             self._gtk_query_seq = None
             self._stop_fragment_ack_timer = Mock()
+            self._stop_fragment_response_timer = Mock()
             self._write_failure_shown = False
             self._last_resize = None
             self._run_js = Mock(return_value=True)
@@ -186,6 +187,7 @@ def test_late_fragment_snapshot_from_previous_generation_is_ignored():
         _gtk_screen_snapshot=None,
         _gtk_query_pending=True,
         _gtk_query_seq=command.seq,
+        _stop_fragment_response_timer=lambda: None,
     )
 
     def deliver(generation):
@@ -224,6 +226,7 @@ def test_fragment_screen_response_is_accepted_after_command_ack():
         _gtk_screen_snapshot=None,
         _gtk_query_pending=True,
         _gtk_query_seq=command.seq,
+        _stop_fragment_response_timer=lambda: None,
     )
     event = SimpleNamespace(
         GetEventObject=lambda: source,
