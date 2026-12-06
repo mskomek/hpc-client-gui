@@ -61,6 +61,7 @@ class TerminalLifecycleMixin:
         self._pending_paste.clear()
         self._pending_paste_bytes = 0
         self._stop_fragment_ack_timer()
+        self._stop_fragment_response_timer()
         self._gtk_queue.reset()
         self._gtk_screen_snapshot = None
         self._gtk_query_pending = False
@@ -144,6 +145,7 @@ class TerminalLifecycleMixin:
             except Exception:
                 pass
         self._stop_fragment_ack_timer()
+        self._stop_fragment_response_timer()
         self._gtk_queue.reset()
         self._gtk_screen_snapshot = None
         self._gtk_query_pending = False

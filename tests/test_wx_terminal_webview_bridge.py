@@ -193,6 +193,7 @@ def test_wx_terminal_close_releases_native_webview():
     panel._resize_timer = None
     panel._gtk_ack_timer = None
     panel._stop_fragment_ack_timer = lambda: None
+    panel._stop_fragment_response_timer = lambda: None
     panel._gtk_queue = type("Queue", (), {"reset": lambda self: None})()
     panel._gtk_screen_snapshot = None
     panel._gtk_query_pending = False

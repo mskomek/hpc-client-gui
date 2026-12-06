@@ -13,6 +13,7 @@ from hpc_gui.wx_terminal_url_bridge import encode_terminal_fragment
 from hpc_gui.wx_terminal_fragment_queue import TerminalFragmentQueue
 
 ACK_TIMEOUT_MS = 5000
+SCREEN_RESPONSE_TIMEOUT_MS = 2000
 
 
 class TerminalFragmentTransportMixin:
@@ -27,6 +28,9 @@ class TerminalFragmentTransportMixin:
         self._gtk_ack_timer = None
         self._gtk_ack_timer_seq = None
         self._gtk_ack_deadline = 0.0
+        self._gtk_response_timer = None
+        self._gtk_response_timer_seq = None
+        self._gtk_response_deadline = 0.0
         self._gtk_screen_snapshot = None
         self._gtk_query_pending = False
         self._gtk_query_seq = None
@@ -35,11 +39,18 @@ class TerminalFragmentTransportMixin:
         if self._gtk_fragment_transport and wx is not None:
             self._gtk_ack_timer = wx.Timer(self)
             self.Bind(wx.EVT_TIMER, self._on_fragment_ack_timeout, self._gtk_ack_timer)
+            self._gtk_response_timer = wx.Timer(self)
+            self.Bind(
+                wx.EVT_TIMER,
+                self._on_fragment_response_timeout,
+                self._gtk_response_timer,
+            )
 
     def _fragment_enqueue(self, method, arg=None):
         if self._closed or self._webview is None:
             return False
         if method in {"hpcWrite", "hpcClear"}:
+            self._stop_fragment_response_timer()
             self._gtk_screen_snapshot = None
             self._gtk_query_pending = False
             self._gtk_query_seq = None
@@ -84,6 +95,7 @@ class TerminalFragmentTransportMixin:
             )
             self._webview.LoadURL(self._gtk_base_url + fragment)
         except Exception:
+            self._stop_fragment_response_timer()
             self._gtk_screen_snapshot = None
             self._gtk_query_pending = False
             self._gtk_query_seq = None
@@ -103,6 +115,40 @@ class TerminalFragmentTransportMixin:
                 self._gtk_ack_timer.Stop()
         except Exception:
             pass
+
+    def _start_fragment_response_timer(self, seq):
+        if self._gtk_response_timer is None:
+            return
+        self._gtk_response_timer_seq = seq
+        self._gtk_response_deadline = (
+            time.monotonic() + SCREEN_RESPONSE_TIMEOUT_MS / 1000
+        )
+        self._gtk_response_timer.Start(SCREEN_RESPONSE_TIMEOUT_MS, oneShot=True)
+
+    def _stop_fragment_response_timer(self):
+        self._gtk_response_timer_seq = None
+        self._gtk_response_deadline = 0.0
+        try:
+            if self._gtk_response_timer and self._gtk_response_timer.IsRunning():
+                self._gtk_response_timer.Stop()
+        except Exception:
+            pass
+
+    def _on_fragment_response_timeout(self, _event=None):
+        if self._closed or self._webview is None:
+            return
+        seq = self._gtk_response_timer_seq
+        if (seq is None or not self._gtk_query_pending
+                or self._gtk_query_seq != seq):
+            self._stop_fragment_response_timer()
+            return
+        remaining = int((self._gtk_response_deadline - time.monotonic()) * 1000)
+        if remaining > 0:
+            self._gtk_response_timer.Start(remaining, oneShot=True)
+            return
+        self._stop_fragment_response_timer()
+        self._gtk_query_pending = False
+        self._gtk_query_seq = None
 
     def _on_fragment_ack_timeout(self, _event=None):
         if self._closed or self._webview is None:
@@ -129,9 +175,13 @@ class TerminalFragmentTransportMixin:
             self._send_next_fragment()
 
     def _fragment_acknowledged(self, seq):
+        current = self._gtk_queue.inflight
         if not self._gtk_queue.acknowledge(seq):
             return False
         self._stop_fragment_ack_timer()
+        if (current is not None and current.method == "hpcGetScreenState"
+                and self._gtk_query_pending and self._gtk_query_seq == seq):
+            self._start_fragment_response_timer(seq)
         self._send_next_fragment()
         return True
 
