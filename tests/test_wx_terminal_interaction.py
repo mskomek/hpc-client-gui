@@ -25,10 +25,15 @@ def test_embedded_connect_to_ssh_via_shell_path():
     ssh2 = FakeSSH()
     ssh2.sent = []
     ssh2.resizes = []
+    # A real FitAddon resize may land during the ready wait; set_ssh must
+    # replay exactly that geometry to the new PTY, and nothing else.
+    replayed = panel._last_resize
     panel.set_ssh(ssh2)
     assert panel._ssh is ssh2
     assert len(ssh2._wx_output_subscribers) == 1
     assert panel._status_label.GetLabel()
+    expected = [replayed] if replayed is not None else []
+    assert ssh2.resizes == expected, f"attach replay {ssh2.resizes} != {expected}"
 
     panel._ready = True
     panel._is_parity = True
@@ -36,7 +41,10 @@ def test_embedded_connect_to_ssh_via_shell_path():
     assert ssh2.sent[-1] == "\\x03", f"input not forwarded: {ssh2.sent}"
 
     panel._handle_resize(120, 40, 960, 600)
-    assert ssh2.resizes == [(120, 40)]
+    if replayed != (120, 40):
+        expected.append((120, 40))
+    assert ssh2.resizes == expected, f"resize {ssh2.resizes} != {expected}"
+    assert panel._last_resize == (120, 40)
 
     sub = ssh2._wx_output_subscribers[0]
     writes = []
