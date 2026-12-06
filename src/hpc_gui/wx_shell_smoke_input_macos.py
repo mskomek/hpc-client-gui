@@ -9,6 +9,7 @@ import sys
 import time
 from pathlib import Path
 
+from hpc_gui.wx_shell_smoke_input_focus import wait_for_xterm_dom_focus
 from hpc_gui.wx_shell_smoke_input_events import send_smoke_text
 
 
@@ -113,6 +114,27 @@ def _send_message(objc, receiver, selector_name, result_type, argument_types=(),
     return function_type(address)(receiver, selector, *arguments)
 
 
+def _click_terminal_to_focus(panel, wx_module):
+    webview = getattr(panel, "_webview", None)
+    if webview is None:
+        return False, "webview_unavailable"
+    try:
+        size = webview.GetClientSize()
+        if size.width <= 0 or size.height <= 0:
+            return False, "webview_empty"
+        point = webview.ClientToScreen(wx_module.Point(size.width // 2, size.height // 2))
+        mouse = wx_module.UIActionSimulator()
+        if not mouse.MouseMove(point):
+            return False, "mouse_move_failed"
+        wx_module.Yield()
+        if not mouse.MouseClick(wx_module.MOUSE_BTN_LEFT):
+            return False, "mouse_click_failed"
+        wx_module.Yield()
+        return True, None
+    except Exception as exc:
+        return False, type(exc).__name__
+
+
 def send_macos_smoke_text(frame, panel, wx_module, text: str, *, timeout_s: float = 3.0):
     """Send simulated keys only after Cocoa activation and active-frame readback."""
     accepted, method, request_error, activation_policy = request_macos_application_activation()
@@ -152,6 +174,24 @@ def send_macos_smoke_text(frame, panel, wx_module, text: str, *, timeout_s: floa
 
     if not diagnostic["foreground_matches_frame"]:
         return False, "keyboard_input:foreground_not_confirmed", diagnostic
+    focus = wait_for_xterm_dom_focus(panel, wx_module)
+    if focus is None:
+        clicked, click_error = _click_terminal_to_focus(panel, wx_module)
+        diagnostic["terminal_focus_click"] = "sent" if clicked else "failed"
+        if click_error:
+            diagnostic["terminal_focus_click_error"] = click_error
+        if clicked:
+            panel.hpc_focus()
+            focus = wait_for_xterm_dom_focus(panel, wx_module)
+    diagnostic["webview_dom_focus"] = focus
+    diagnostic["webview_dom_focus_readback"] = (
+        "confirmed" if focus is not None else "not-confirmed"
+    )
+    if focus is None:
+        return False, "keyboard_input:terminal_dom_focus_not_confirmed", diagnostic
+    if not frame.IsActive():
+        diagnostic["foreground_matches_frame"] = False
+        return False, "keyboard_input:foreground_lost_before_input", diagnostic
     keyboard = wx_module.UIActionSimulator()
     sent = send_smoke_text(keyboard, wx_module, text)
     if not sent:

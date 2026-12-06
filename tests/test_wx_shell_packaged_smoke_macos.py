@@ -23,6 +23,7 @@ class _Frame:
 class _Panel:
     def __init__(self):
         self.focus_count = 0
+        self._webview = None
 
     def hpc_focus(self):
         self.focus_count += 1
@@ -31,9 +32,19 @@ class _Panel:
 class _Keyboard:
     def __init__(self):
         self.events = []
+        self.mouse_moves = []
+        self.mouse_clicks = []
 
     def Char(self, keycode, modifiers=0):
         self.events.append((keycode, modifiers))
+        return True
+
+    def MouseMove(self, point):
+        self.mouse_moves.append(point)
+        return True
+
+    def MouseClick(self, button):
+        self.mouse_clicks.append(button)
         return True
 
 
@@ -41,6 +52,7 @@ class _Wx:
     MOD_NONE = 0
     MOD_SHIFT = 1
     WXK_RETURN = 13
+    MOUSE_BTN_LEFT = 1
 
     def __init__(self, frame):
         self.frame = frame
@@ -57,6 +69,10 @@ class _Wx:
         self.simulator_created = True
         return self.keyboard
 
+    @staticmethod
+    def Point(x, y):
+        return SimpleNamespace(x=x, y=y)
+
 
 def test_macos_activation_and_active_frame_allow_input(monkeypatch):
     frame = _Frame(active=True)
@@ -67,6 +83,11 @@ def test_macos_activation_and_active_frame_allow_input(monkeypatch):
         "request_macos_application_activation",
         lambda: (True, "NSApplication.activate", None, {"before": 0, "after": 0}),
     )
+    monkeypatch.setattr(
+        smoke_macos,
+        "wait_for_xterm_dom_focus",
+        lambda _panel, _wx: {"insideTerminal": True},
+    )
 
     sent, error, diagnostic = smoke_macos.send_macos_smoke_text(
         frame, panel, wx, "echo PACKAGED-PTY", timeout_s=0
@@ -76,6 +97,7 @@ def test_macos_activation_and_active_frame_allow_input(monkeypatch):
     assert diagnostic["foreground_request_accepted"] is True
     assert diagnostic["activation_policy"] == {"before": 0, "after": 0}
     assert diagnostic["foreground_matches_frame"] is True
+    assert diagnostic["webview_dom_focus"] == {"insideTerminal": True}
     assert frame.raise_count == 1 and panel.focus_count == 1
     assert wx.simulator_created
     assert len(wx.keyboard.events) == len("echo PACKAGED-PTY") + 1
@@ -100,6 +122,63 @@ def test_macos_unverified_foreground_never_sends_input(monkeypatch, activation, 
     assert error == "keyboard_input:foreground_not_confirmed"
     assert not wx.simulator_created
     assert not diagnostic["foreground_matches_frame"]
+
+
+def test_macos_input_clicks_terminal_and_waits_for_dom_focus(monkeypatch):
+    frame = _Frame(active=True)
+    panel = _Panel()
+    panel._webview = SimpleNamespace(
+        GetClientSize=lambda: SimpleNamespace(width=100, height=60),
+        ClientToScreen=lambda point: SimpleNamespace(x=point.x + 10, y=point.y + 20),
+    )
+    wx = _Wx(frame)
+    focus_results = iter((None, {"insideTerminal": True}))
+    monkeypatch.setattr(
+        smoke_macos,
+        "request_macos_application_activation",
+        lambda: (True, "NSApplication.activate", None, {"before": 0, "after": 0}),
+    )
+    monkeypatch.setattr(
+        smoke_macos,
+        "wait_for_xterm_dom_focus",
+        lambda _panel, _wx: next(focus_results),
+    )
+
+    sent, error, diagnostic = smoke_macos.send_macos_smoke_text(
+        frame, panel, wx, "echo PACKAGED-PTY", timeout_s=0
+    )
+
+    assert sent and error is None
+    assert wx.keyboard.mouse_moves == [SimpleNamespace(x=60, y=50)]
+    assert wx.keyboard.mouse_clicks == [wx.MOUSE_BTN_LEFT]
+    assert diagnostic["terminal_focus_click"] == "sent"
+    assert diagnostic["webview_dom_focus_readback"] == "confirmed"
+    assert panel.focus_count == 2
+
+
+def test_macos_input_fails_closed_when_dom_focus_is_unconfirmed(monkeypatch):
+    frame = _Frame(active=True)
+    panel = _Panel()
+    panel._webview = SimpleNamespace(
+        GetClientSize=lambda: SimpleNamespace(width=100, height=60),
+        ClientToScreen=lambda point: point,
+    )
+    wx = _Wx(frame)
+    monkeypatch.setattr(
+        smoke_macos,
+        "request_macos_application_activation",
+        lambda: (True, "NSApplication.activate", None, {"before": 0, "after": 0}),
+    )
+    monkeypatch.setattr(smoke_macos, "wait_for_xterm_dom_focus", lambda *_args: None)
+
+    sent, error, diagnostic = smoke_macos.send_macos_smoke_text(
+        frame, panel, wx, "echo PACKAGED-PTY", timeout_s=0
+    )
+
+    assert not sent
+    assert error == "keyboard_input:terminal_dom_focus_not_confirmed"
+    assert not wx.keyboard.events
+    assert diagnostic["webview_dom_focus_readback"] == "not-confirmed"
 
 
 @pytest.mark.parametrize("policy,expected_after,changed", [(0, 0, False), (1, 0, True), (2, 0, True)])

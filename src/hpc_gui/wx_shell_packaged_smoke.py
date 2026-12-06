@@ -18,6 +18,7 @@ from hpc_gui.wx_shell_smoke_finalize import finish_packaged_smoke as _finish_pac
 from hpc_gui.wx_shell_smoke_readiness import observe_terminal_readiness
 from hpc_gui.wx_shell_smoke_input_focus import wx_focus_diagnostic
 from hpc_gui.wx_shell_smoke_input_events import send_smoke_text
+from hpc_gui.wx_shell_smoke_deadlines import begin_terminal_smoke_phase
 
 
 def _run_packaged_smoke(app, frame, session_state, output_path, lifecycle=None):
@@ -299,9 +300,9 @@ def _run_packaged_smoke(app, frame, session_state, output_path, lifecycle=None):
             if not input_sent:
                 finish("keyboard_input:SendInput returned a partial/failed event count")
                 return
-            state["phase"] = 1
-            state["keyboard_input_at"] = time.monotonic()
-            state["deadline"] = time.monotonic() + 12
+            phase_started = time.monotonic()
+            state["keyboard_input_at"] = phase_started
+            begin_terminal_smoke_phase(state, 1, now=phase_started)
             retry()
             return
         try:
@@ -362,15 +363,15 @@ def _run_packaged_smoke(app, frame, session_state, output_path, lifecycle=None):
                     return
                 panel.hpc_clear()
                 panel.hpc_write("PACKAGED-NORMAL\r\n")
-                state["phase"] = 2
+                begin_terminal_smoke_phase(state, 2, now=time.monotonic())
             elif state["phase"] == 2:
                 if screen and screen.get("bufferType") == "normal" and "PACKAGED-NORMAL" in buffer:
                     panel.hpc_write("\x1b[?1049h\x1b[2J\x1b[HPACKAGED-ALT\r\n")
-                    state["phase"] = 3
+                    begin_terminal_smoke_phase(state, 3, now=time.monotonic())
             elif state["phase"] == 3:
                 if screen and screen.get("bufferType") == "alternate" and "PACKAGED-ALT" in buffer:
                     panel.hpc_write("\x1b[?1049l")
-                    state["phase"] = 4
+                    begin_terminal_smoke_phase(state, 4, now=time.monotonic())
             elif state["phase"] == 4:
                 if screen and screen.get("bufferType") == "normal" and "PACKAGED-NORMAL" in buffer and "PACKAGED-ALT" not in buffer:
                     finish_terminal_acceptance_phase(
