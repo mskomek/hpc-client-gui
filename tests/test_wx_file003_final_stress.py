@@ -35,9 +35,12 @@ def test_stress_a_right_click_retarget(wx_app, monkeypatch):
     backend = MockRemoteFilesBackend()
     backend.entries.update({"/work/dir-a": True, "/work/c.txt": False, "/work/d.txt": False})
     frame = _remote_frame(wx_app, backend)
-    prepare_visible_frame(wx_app, frame, wx)
     listing = frame._wx_remote_controls["listing"]
     _pump(wx_app, lambda: listing.GetItemCount() >= 5)
+    # _remote_frame may populate the remaining rows after its initial map.
+    # Size the native list after the complete fixture is visible so GTK does
+    # not hit-test against a stale notebook allocation.
+    prepare_visible_frame(wx_app, frame, wx)
 
     observed = []
     original_visible_actions = view.visible_actions

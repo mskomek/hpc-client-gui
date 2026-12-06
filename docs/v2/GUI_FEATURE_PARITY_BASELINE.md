@@ -7,8 +7,10 @@ Adaptive layout and geometry rules: [GUI Adaptive Layout/DPI Contract](GUI_ADAPT
 | GUI-WORKSPACE-001 | wx primary notebook embeds Connection, Jobs, Directories, Files, Editor, Terminal and Logs | `src/hpc_gui/wx_shell.py`; focused wx shell tests | COVERED |
 | GUI-VISUAL-001 | Canonical Qt/wx screenshot pairs and structural parity evidence | `audit/GUI_VISUAL_PARITY_REPORT.json`; visual audit tests | PARTIAL |
 
-This is the authoritative inventory for a future wx adapter. It describes the
-current Qt surface only; it does not define a redesign or authorize wx code.
+This is the authoritative inventory of the legacy Qt surfaces and their
+current wxPython V2 counterparts. The implementation column records the
+current Qt behavior; the V2 status and evidence columns track the wxPython
+replacement without treating missing manual or platform evidence as covered.
 The inventory was reviewed against `MainWindow`, its six tabs, the top-right
 actions, dialogs, and widget context-menu implementations.
 
