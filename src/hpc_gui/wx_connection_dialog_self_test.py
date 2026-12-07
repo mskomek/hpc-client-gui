@@ -115,6 +115,9 @@ class ConnectionDialogSelfTestMixin:
                 sizer.Add(btns, 0, self._wx.EXPAND | self._wx.ALL, 12)
                 dlg.SetSizer(sizer)
                 dlg.Fit()
+                from hpc_gui.wx_view_support import refit_dialog_when_shown
+
+                refit_dialog_when_shown(self._wx, dlg)
                 try:
                     pwd_ctrl.SetFocus()
                 except Exception:

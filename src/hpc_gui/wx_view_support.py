@@ -116,3 +116,25 @@ def call_after_if_alive(wx, owner, callback, *args, alive=None):
     except RuntimeError:
         return False
     return True
+
+
+def refit_dialog_when_shown(wx, dialog):
+    """Centre a fitted dialog now and refit it once its modal loop is running.
+
+    GTK can report undersized native buttons until a dialog is realized, so a
+    Fit() made at construction may leave the buttons clipped and unusable.
+    """
+    def refit():
+        try:
+            if dialog and not dialog.IsBeingDeleted():
+                dialog.Layout()
+                dialog.Fit()
+                dialog.CentreOnParent()
+        except RuntimeError:
+            pass
+
+    try:
+        dialog.CentreOnParent()
+    except RuntimeError:
+        pass
+    call_after_if_alive(wx, None, refit)

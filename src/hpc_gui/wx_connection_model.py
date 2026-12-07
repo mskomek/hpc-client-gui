@@ -399,6 +399,9 @@ def build_master_ask_factory(host):
         sizer.Add(btns, 0, wx.EXPAND | wx.ALL, 12)
         dlg.SetSizer(sizer)
         dlg.Fit()
+        from hpc_gui.wx_view_support import refit_dialog_when_shown
+
+        refit_dialog_when_shown(wx, dlg)
         pwd_ctrl.SetFocus()
         result = dlg.ShowModal()
         pwd_val = pwd_ctrl.GetValue().strip()

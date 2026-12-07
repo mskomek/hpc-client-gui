@@ -104,10 +104,8 @@ class JobFilesController:
             self.show_selected_state(True)
             return
         self.show_selected_state(True)
-        try:
-            bindings.browser._wx_remote_controls["navigate"](workdir)
-            bindings.browser._wx_remote_controls["load"]()
-        except Exception as error:
+
+        def report_inline(error) -> None:
             # Selection and refresh drive this path without a user request; a
             # purged or missing work directory is routine on clusters, so
             # report it inline instead of raising a modal on every refresh.
@@ -115,3 +113,9 @@ class JobFilesController:
             bindings.workdir_label.SetLabel(
                 f"{t('jobs_outputs.workdir')}: {workdir} · {error}"
             )
+
+        try:
+            bindings.browser._wx_remote_controls["navigate"](workdir)
+            bindings.browser._wx_remote_controls["load"](on_error=report_inline)
+        except Exception as error:
+            report_inline(error)
