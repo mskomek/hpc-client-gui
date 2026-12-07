@@ -293,10 +293,13 @@ def test_shell_can_defer_terminal_panel_mount(monkeypatch):
 
     monkeypatch.setattr(webview, "_is_webview_available", lambda: False)
     app = wx.App.Get() or wx.App(False)
+    ssh = _fake_ssh()
+    activations = []
+    ssh.activate_shell_output = lambda: activations.append(len(ssh._wx_output_subscribers))
     frame, _, session = create_shell_frame(
         app,
         tray_factory=lambda _parent: None,
-        session_state={"session": {"ssh": _fake_ssh()}, "generation": 0},
+        session_state={"session": {"ssh": ssh}, "generation": 0},
         defer_terminal_webview=True,
     )
     try:
@@ -324,6 +327,9 @@ def test_shell_can_defer_terminal_panel_mount(monkeypatch):
         assert panel.GetParent() is page
         assert controls["panel"] is panel
         assert {"input", "output", "clear"} <= set(controls)
+        # A session connected before the first mount must have its held
+        # startup output released only after the panel subscribed.
+        assert activations == [1]
     finally:
         frame.Destroy()
         wx.Yield()

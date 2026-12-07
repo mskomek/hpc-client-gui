@@ -173,7 +173,7 @@ class ConnectionDialogProfileMixin:
             self.port_ctrl.SetFocus()
             return None
         if not (1 <= port <= 65535):
-            wx.MessageBox(t("login.err_port_numeric"), t("login.err_title"), wx.OK | wx.ICON_WARNING)
+            wx.MessageBox(t("login.err_port_range"), t("login.err_title"), wx.OK | wx.ICON_WARNING)
             self.port_ctrl.SetFocus()
             return None
         host = self.host_ctrl.GetValue().strip()

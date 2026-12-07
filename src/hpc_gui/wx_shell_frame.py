@@ -194,6 +194,12 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
             terminal_sizer.Add(real_panel, 1, wx.EXPAND)
             terminal_page.Layout()
             session_state["_embedded_terminal_panel"] = real_panel
+            # A session opened before this first mount skipped the connect
+            # path's activation; release its held startup output now that the
+            # panel has subscribed, or the shell stays silent.
+            activate_output = getattr(live_ssh, "activate_shell_output", None)
+            if callable(activate_output):
+                activate_output()
             controls = page_controls["NAV-TERMINAL"]
             term_controls = getattr(real_panel, "_wx_terminal_controls", {})
             controls.update(term_controls)

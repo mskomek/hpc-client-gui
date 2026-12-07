@@ -108,4 +108,10 @@ class JobFilesController:
             bindings.browser._wx_remote_controls["navigate"](workdir)
             bindings.browser._wx_remote_controls["load"]()
         except Exception as error:
-            bindings.wx.MessageBox(str(error), t("jobs_outputs.workdir"), bindings.wx.OK | bindings.wx.ICON_ERROR)
+            # Selection and refresh drive this path without a user request; a
+            # purged or missing work directory is routine on clusters, so
+            # report it inline instead of raising a modal on every refresh.
+            self.reset_browser()
+            bindings.workdir_label.SetLabel(
+                f"{t('jobs_outputs.workdir')}: {workdir} · {error}"
+            )

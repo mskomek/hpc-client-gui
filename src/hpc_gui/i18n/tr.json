@@ -57,6 +57,7 @@
     "master_save": "Kaydet",
     "master_unlock": "Kilidi aç",
     "err_port_numeric": "Port sayısal olmalı.",
+    "err_port_range": "Port 1 ile 65535 arasında olmalı.",
     "err_master_wrong": "Ana parola yanlış veya kayıtlı şifre çözülemedi.",
     "err_host_user_required": "Host ve kullanıcı adı gerekli.",
     "err_host_required": "Sunucu / IP gerekli. Kullanıcı adı ve şifre isteğe bağlıdır.",

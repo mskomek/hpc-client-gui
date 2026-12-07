@@ -57,6 +57,7 @@
     "master_save": "Save",
     "master_unlock": "Unlock",
     "err_port_numeric": "Port must be numeric.",
+    "err_port_range": "Port must be between 1 and 65535.",
     "err_master_wrong": "Master password is wrong or the saved password could not be decrypted.",
     "err_host_user_required": "Host and username are required.",
     "err_host_required": "Host / IP is required. Username and password are optional.",
