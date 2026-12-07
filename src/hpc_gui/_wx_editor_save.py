@@ -244,6 +244,10 @@ def save_document(ctx, mode="save", on_done=None) -> None:
                 except Exception:
                     pass
             model.controller.mark_saved(snapshot.content)
+            # Drop the unsaved "*" from the tab as soon as the save lands.
+            refresh_marker = ctx.get("update_dirty_marker")
+            if callable(refresh_marker):
+                refresh_marker()
             try:
                 if snapshot.is_local and snapshot.path:
                     state["disk_baseline"][snapshot.path] = _disk_baseline(snapshot.path)

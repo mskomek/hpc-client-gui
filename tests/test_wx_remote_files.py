@@ -92,6 +92,7 @@ def test_remote_view_runs_operations_off_the_wx_thread():
         "src/hpc_gui/wx_remote_files_interactions.py",
         "src/hpc_gui/wx_remote_files_actions.py",
         "src/hpc_gui/wx_remote_files_operations.py",
+        "src/hpc_gui/wx_upload_picker.py",
     )
     source = "\n".join(open(path, encoding="utf-8").read() for path in source_paths)
     assert "Thread(target=worker" in source
@@ -104,6 +105,7 @@ def test_remote_view_runs_operations_off_the_wx_thread():
     assert "PurePosixPath(selected[0]).parent / new_name" in source and "operation(action, operation_paths, destination)" in source
     assert 'action in {"rename", "copy", "move"}' in source and "dirs.destination" in source
     assert 'action == "download"' in source and "wx.DirDialog" in source
-    assert 'action == "upload"' in source and "wx.FileDialog" in source
+    assert 'action == "upload"' in source and "pick_upload_files(wx, host)" in source
+    assert "def pick_upload_files(wx, parent):" in source and "wx.FileDialog(" in source
     assert "EVT_KEY_DOWN" in source and "WXK_BACK" in source and "WXK_F2" in source
     assert 'action == "new_folder"' in source and "wx.TextEntryDialog" in source

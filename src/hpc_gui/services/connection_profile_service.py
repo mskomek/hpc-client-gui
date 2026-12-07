@@ -54,6 +54,16 @@ def load_profile_by_name(name: str) -> dict[str, Any] | None:
     return next((p for p in load_profiles() if p.get("name") == clean), None)
 
 
+def _notify_wrong_master(ask_master) -> None:
+    """Let the prompt say the previous encryption password was wrong."""
+    notify = getattr(ask_master, "notify_wrong", None)
+    if callable(notify):
+        try:
+            notify()
+        except Exception:
+            pass
+
+
 def _decrypt_saved_password(
     profile: dict[str, Any],
     ask_master: AskMasterCallback | None,
@@ -87,6 +97,7 @@ def _decrypt_saved_password(
         # Check if ask_master is wired to a cache that was cleared; second
         # call should prompt the user again. If second master is None or
         # same as first and still fails, we treat as wrong password.
+        _notify_wrong_master(ask_master)
         try:
             master2 = ask_master(False)
         except Exception:
@@ -408,6 +419,7 @@ def resolve_password_for_connect(
                 update_settings({"master_password_dpapi": ""})
             except Exception:
                 pass
+            _notify_wrong_master(ask_master)
             try:
                 master2 = ask_master(False)
             except Exception:

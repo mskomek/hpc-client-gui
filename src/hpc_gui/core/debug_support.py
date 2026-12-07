@@ -71,7 +71,9 @@ def log_startup_snapshot() -> None:
     if qt_v:
         log.info("qt=%s", qt_v)
 
-    # External helpers (best-effort)
+    # External helpers (best-effort). plink and VcXsrv are Windows-only.
+    if sys.platform != "win32":
+        return
     try:
         from hpc_gui.services.putty_manager import plink_path
 

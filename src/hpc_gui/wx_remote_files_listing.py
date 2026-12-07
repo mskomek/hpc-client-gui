@@ -48,9 +48,11 @@ def install_listing(view):
     state = view.state
     wx = view.wx
 
-    def _filter_label(filt):
+    def _filter_label(filt, fid=""):
         if filt is None:
-            return ""
+            # "all" and "other" are reserved ids with no registry entry.
+            translated = t(f"dirs.tab_{fid}") if fid else ""
+            return fid if not translated or translated.startswith("[") else translated
         if filt.source == "core":
             translated = t(f"dirs.tab_{filt.id}")
             if not translated.startswith("["):
@@ -92,7 +94,7 @@ def install_listing(view):
         filter_ids = _registry_filter_ids()
         tab_entry["filter_ids"] = filter_ids
         for fid in filter_ids:
-            filter_nb.AddPage(wx.Panel(filter_nb), _filter_label(file_filter_registry.get(fid)))
+            filter_nb.AddPage(wx.Panel(filter_nb), _filter_label(file_filter_registry.get(fid), fid))
         tab_entry["filter"] = old_filter if old_filter in filter_ids else "all"
         try:
             filter_nb.SetSelection(filter_ids.index(tab_entry["filter"]))
@@ -176,7 +178,7 @@ def install_listing(view):
                 if fb is not None:
                     for idx2, fid in enumerate(te.get("filter_ids", _registry_filter_ids())):
                         try:
-                            fb.SetPageText(idx2, _filter_label(file_filter_registry.get(fid)))
+                            fb.SetPageText(idx2, _filter_label(file_filter_registry.get(fid), fid))
                         except Exception:
                             pass
             except RuntimeError:
@@ -262,7 +264,7 @@ def install_listing(view):
         for fid in filter_ids:
             filt = file_filter_registry.get(fid)
             p = wx.Panel(filter_nb)
-            filter_nb.AddPage(p, _filter_label(filt) or fid)
+            filter_nb.AddPage(p, _filter_label(filt, fid) or fid)
 
         listing = wx.ListCtrl(tab_panel, style=wx.LC_REPORT | wx.LC_HRULES)
         image_list = install_file_type_icons(wx, listing)

@@ -32,7 +32,9 @@ def create_startup_notice(parent, title, text, *, allow_opt_out=False):
 
     install_optional_window_telemetry(dialog)
     layout = wx.BoxSizer(wx.VERTICAL)
-    content = wx.TextCtrl(dialog, value=text, style=wx.TE_MULTILINE | wx.TE_READONLY)
+    from hpc_gui.services.markdown_plaintext import markdown_to_plain
+
+    content = wx.TextCtrl(dialog, value=markdown_to_plain(text), style=wx.TE_MULTILINE | wx.TE_READONLY)
     content.SetInsertionPoint(0)
     layout.Add(content, 1, wx.EXPAND | wx.ALL, 12)
     row = wx.BoxSizer(wx.HORIZONTAL)

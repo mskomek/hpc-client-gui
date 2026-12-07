@@ -7,6 +7,16 @@ from hpc_gui.config.storage import (
 )
 from hpc_gui.core.i18n import t
 from hpc_gui.services.upload_plan import summarize_upload_plan
+from hpc_gui.wx_view_support import recentre_dialog_when_shown
+
+
+def preflight_summary_text(summary) -> str:
+    """Summary line with a singular form for a single file ("1 file")."""
+    key = "transfer.preflight_summary_one" if summary.files == 1 else "transfer.preflight_summary"
+    return t(key).format(
+        files=summary.files, folders=summary.folders,
+        steps=summary.steps, parallel=summary.parallel,
+    )
 
 
 def create_upload_preflight(parent, items, parallel_limit: int):
@@ -16,10 +26,7 @@ def create_upload_preflight(parent, items, parallel_limit: int):
     dialog = wx.Dialog(parent, title=t("transfer.preflight_title"),
                        style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
     root = wx.BoxSizer(wx.VERTICAL)
-    label = wx.StaticText(dialog, label=t("transfer.preflight_summary").format(
-        files=summary.files, folders=summary.folders,
-        steps=summary.steps, parallel=summary.parallel,
-    ))
+    label = wx.StaticText(dialog, label=preflight_summary_text(summary))
     label.Wrap(760)
     root.Add(label, 0, wx.ALL | wx.EXPAND, 12)
     listing = wx.ListCtrl(dialog, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
@@ -50,7 +57,8 @@ def create_upload_preflight(parent, items, parallel_limit: int):
     root.Add(buttons, 0, wx.ALL | wx.EXPAND, 12)
     dialog.SetSizer(root)
     dialog.SetSize((850, 480))
-    dialog.CentreOnParent()
+    # GTK ignores a position set before the dialog is realized (it opened at 0,0).
+    recentre_dialog_when_shown(wx, dialog)
     # Enter defaults to cancellation rather than a destructive transfer.
     cancel.SetDefault()
     dialog._wx_upload_preflight_controls = {

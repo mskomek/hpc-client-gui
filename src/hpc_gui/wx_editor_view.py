@@ -177,6 +177,7 @@ def _build_editor(parent, model: WxEditorModel | None, *, path: str, content: st
                               and not state["in_flight"] and not state["binary_refused"]))
 
     ctx["update_header_enabled"] = _update_header_enabled
+    ctx["update_dirty_marker"] = _update_dirty_marker
 
     def _wx_find_next() -> bool:
         return _find_next_leaf(editor, find_in, chk_match_case, status)

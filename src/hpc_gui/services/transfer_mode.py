@@ -260,6 +260,29 @@ def _download_file(files, remote_path: str, local_path: str, progress_cb=None, *
         method(remote_path, local_path)
 
 
+def _current_umask() -> int:
+    try:
+        with open("/proc/self/status", encoding="ascii") as status:
+            for line in status:
+                if line.startswith("Umask:"):
+                    return int(line.split()[1], 8)
+    except (OSError, ValueError, IndexError):
+        pass
+    mask = os.umask(0o022)
+    os.umask(mask)
+    return mask
+
+
+def _apply_default_file_mode(path: Path) -> None:
+    """Give a temp-created file the mode a plain open() would have produced."""
+    if os.name != "posix":
+        return
+    try:
+        os.chmod(path, 0o666 & ~_current_umask())
+    except OSError:
+        pass
+
+
 def _publish_download(source: Path, destination: Path, *, no_replace: bool) -> None:
     if no_replace:
         # Atomic create-if-absent on the same filesystem. Do not fall back
@@ -406,6 +429,8 @@ def download_with_mode(
             converted_path = Path(temp.name)
         try:
             _stream_utf8_lines(str(part_path), str(converted_path), os.linesep)
+            # tempfile creates 0600; a published download follows the umask.
+            _apply_default_file_mode(converted_path)
             _publish_download(converted_path, destination, no_replace=no_replace)
         finally:
             try:

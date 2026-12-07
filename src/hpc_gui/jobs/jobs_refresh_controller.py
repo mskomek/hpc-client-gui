@@ -12,6 +12,14 @@ from hpc_gui.jobs.job_rows import parse_job_row
 from hpc_gui.services.slurm_models import is_active_state
 
 
+def display_refresh_time(timestamp: str) -> str:
+    """Local wall-clock time for the "Updated" label; the raw UTC ISO stamp stays in state."""
+    try:
+        return datetime.fromisoformat(str(timestamp)).astimezone().strftime("%H:%M:%S")
+    except (TypeError, ValueError):
+        return str(timestamp or "")
+
+
 @dataclass
 class JobsRefreshBindings:
     list_jobs: Callable | None
@@ -132,10 +140,11 @@ class JobsRefreshController:
         state["jobs_refresh_stale"] = False
         try:
             key = "jobs.refresh_updated"
+            shown = display_refresh_time(machine.last_success_ts)
             label = (
-                f"{b.translate(key)}: {machine.last_success_ts}"
+                f"{b.translate(key)}: {shown}"
                 if self._has_key(key, b.translate)
-                else f"Updated: {machine.last_success_ts}"
+                else f"Updated: {shown}"
             )
             b.refresh_label.SetLabel(label)
         except Exception:

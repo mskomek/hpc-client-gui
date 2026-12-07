@@ -5,6 +5,7 @@ from hpc_gui.core.i18n import t
 from hpc_gui.wx_local_files_model import reveal_in_file_manager
 from hpc_gui.wx_local_open_with import open_local_with_program
 from hpc_gui.wx_clipboard import write_text
+from hpc_gui.wx_upload_picker import pick_upload_files
 
 def install_mutations(view):
     active_tab_state = view.active_tab_state
@@ -109,12 +110,9 @@ def install_mutations(view):
             if selected:
                 upload(tuple(str(item.path) for item in selected))
             else:
-                dialog = wx.FileDialog(host, t("ftp.upload_selected"), style=wx.FD_OPEN | wx.FD_MULTIPLE)
-                try:
-                    if dialog.ShowModal() == wx.ID_OK:
-                        upload(tuple(dialog.GetPaths()))
-                finally:
-                    dialog.Destroy()
+                paths = pick_upload_files(wx, host)
+                if paths:
+                    upload(paths)
             return
         if action == "new_folder":
             dialog = wx.TextEntryDialog(host, t("dirs.new_folder"), t("dirs.new_folder"))

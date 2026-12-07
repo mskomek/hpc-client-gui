@@ -158,6 +158,18 @@ def _transfer_checksum_requested() -> bool:
         return False
 
 
+def _is_shell_window(window) -> bool:
+    """True for the shell frame or any window inside it (e.g. a Directories pane)."""
+    if hasattr(window, "_wx_shell_controls"):
+        return True
+    try:
+        import wx
+
+        return hasattr(wx.GetTopLevelParent(window), "_wx_shell_controls")
+    except Exception:
+        return False
+
+
 def _start_file_transfers(session_state, lifecycle, items, *, on_progress=None, conflict_resolver=None, files_backend=None, parent=None):
     """Queue file-view transfers through the shared transfer lifecycle."""
     from hpc_gui.wx_transfer_workspace import create_transfer_progress
@@ -273,7 +285,7 @@ def _start_file_transfers(session_state, lifecycle, items, *, on_progress=None, 
             embedded = None
     if embedded and _embedded_alive(embedded):
         # Route shell's own file transfers to the embedded panel; keep detached path for external parents
-        if parent is not None and hasattr(parent, "_wx_shell_controls"):
+        if parent is not None and _is_shell_window(parent):
             transfer_window = embedded
             use_embedded = True
         elif parent is None:
@@ -325,6 +337,10 @@ def _start_file_transfers(session_state, lifecycle, items, *, on_progress=None, 
         sessions.discard(controller)
         if transfer_window:
             transfer_window._wx_transfer_finish(owner=controller)
+        # Show the transferred files in the shell's panes without a manual Refresh.
+        from hpc_gui.wx_shell_transfer_refresh import schedule_file_pane_refresh
+
+        schedule_file_pane_refresh(session_state)
 
     custom_resolver = conflict_resolver or session_state.get("conflict_resolver")
     controller = TransferSessionController(

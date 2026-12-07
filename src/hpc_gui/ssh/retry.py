@@ -21,6 +21,7 @@ def retry_connection(
     non_retryable: tuple[type[BaseException], ...] = (),
     delay_seconds: float = 1.0,
     is_cancelled: Callable[[], bool] | None = None,
+    describe: Callable[[BaseException], str] | None = None,
 ) -> T:
     """Retry a failed connection operation a bounded number of times."""
     limit = max(1, min(5, int(attempts)))
@@ -34,9 +35,15 @@ def retry_connection(
                 raise ConnectionAttemptCancelled("connection cancelled") from exc
             if attempt >= limit or isinstance(exc, non_retryable):
                 raise
+            reason = type(exc).__name__
+            if describe is not None:
+                try:
+                    reason = describe(exc) or reason
+                except Exception:
+                    pass
             on_retry(
                 f"SSH: connection attempt {attempt}/{limit} failed; "
-                f"retrying in {delay_seconds:g} second(s) ({type(exc).__name__})"
+                f"retrying in {delay_seconds:g} second(s) ({reason})"
             )
             time.sleep(delay_seconds)
             continue

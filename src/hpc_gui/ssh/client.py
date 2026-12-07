@@ -34,6 +34,7 @@ from hpc_gui.ssh.host_keys import (
     HostKeyRejectedError,  # noqa: F401 - compatibility re-export
     _KnownHostsPolicy,  # noqa: F401 - compatibility re-export
     configure_known_hosts,
+    host_key_retry_reason,
 )
 from hpc_gui.ssh.sftp_channels import (
     SFTPChannelManager,
@@ -175,6 +176,7 @@ class SSHClientWrapper:
             attempts=get_ssh_connection_attempts(),
             on_retry=self.log,
             is_cancelled=getattr(self, "_connection_cancelled", None),
+            describe=host_key_retry_reason,
             non_retryable=(
                 HostKeyChangedError,
                 HostKeyRejectedError,

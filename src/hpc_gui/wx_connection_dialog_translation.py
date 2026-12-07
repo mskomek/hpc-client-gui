@@ -3,11 +3,12 @@
 Keep translation keys with the widgets, never infer identity from display text.
 """
 from hpc_gui.core.i18n import t
+from hpc_gui.wx_view_support import mnemonic_safe
 
 
 class ConnectionDialogTranslationMixin:
     def _translated_label(self, constructor, parent, key, **kwargs):
-        widget = constructor(parent, label=t(key), **kwargs)
+        widget = constructor(parent, label=mnemonic_safe(t(key)), **kwargs)
         self._translation_bindings.append((widget, "SetLabel", key))
         return widget
 
@@ -22,7 +23,8 @@ class ConnectionDialogTranslationMixin:
 
     def _refresh_translated_controls(self):
         for widget, setter, key in self._translation_bindings:
-            getattr(widget, setter)(t(key))
+            text = t(key)
+            getattr(widget, setter)(mnemonic_safe(text) if setter == "SetLabel" else text)
             if widget in self._wrapped_translation_labels:
                 widget.Wrap(self._dip(360))
         for widget, keys in self._translation_choices:

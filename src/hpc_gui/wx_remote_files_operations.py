@@ -4,6 +4,7 @@ from pathlib import PurePosixPath
 from threading import Thread
 from hpc_gui.core.i18n import t
 from hpc_gui.wx_remote_files_support import _entry_name
+from hpc_gui.wx_upload_picker import pick_upload_files
 
 
 def install_operations(view):
@@ -223,14 +224,10 @@ def install_operations(view):
             finally:
                 dialog.Destroy()
         elif action == "upload":
-            dialog = wx.FileDialog(host, t("ftp.upload_selected"), style=wx.FD_OPEN | wx.FD_MULTIPLE)
-            try:
-                if dialog.ShowModal() != wx.ID_OK:
-                    return
-                operation_paths = tuple(dialog.GetPaths())
-                destination = target_dir or tstate["path"]
-            finally:
-                dialog.Destroy()
+            operation_paths = pick_upload_files(wx, host)
+            if not operation_paths:
+                return
+            destination = target_dir or tstate["path"]
         with lock:
             if state["closed"] or tstate.get("closed") or tstate.get("busy") or state.get("busy"):
                 return

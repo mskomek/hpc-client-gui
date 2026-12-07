@@ -234,8 +234,10 @@ class TerminalLifecycleMixin:
         """Update the identity label with user@host from SSH, if available."""
         identity = ""
         try:
-            user = getattr(ssh, "_username", None) or getattr(ssh, "username", None)
-            host = getattr(ssh, "_hostname", None) or getattr(ssh, "hostname", None) or getattr(ssh, "_host", None)
+            info = getattr(ssh, "info", None)  # SSHClientWrapper keeps SSHConnInfo here
+            user = getattr(ssh, "_username", None) or getattr(ssh, "username", None) or getattr(info, "username", None)
+            host = (getattr(ssh, "_hostname", None) or getattr(ssh, "hostname", None)
+                    or getattr(ssh, "_host", None) or getattr(info, "host", None))
             if user and host:
                 identity = f"{user}@{host}"
         except Exception:

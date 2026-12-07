@@ -115,6 +115,15 @@ class ConnectionDialogViewMixin:
         # Actually map: rb.when-needed = Ask when needed (default), rb.edit-only = Do not ask while connecting if secure system storage is available
         self.rb_prompt_edit_only = self._translated_label(wx.RadioButton, auth_box, "connection.password_no_prompt")
         self._translated_text(self.rb_prompt_edit_only, "SetToolTip", "connection.password_no_prompt_tip")
+        # "Do not ask" needs an account-bound store (Windows DPAPI or macOS
+        # Keychain); without one the option could only fail on save.
+        try:
+            from hpc_gui.core.secret_store import is_available, keychain_available
+
+            if not (is_available() or keychain_available()):
+                self.rb_prompt_edit_only.Hide()
+        except Exception:
+            pass
         # Layout radios vertically
         radio_sizer = wx.BoxSizer(wx.VERTICAL)
         radio_sizer.Add(self.rb_prompt_when_needed, 0, wx.BOTTOM, self._dip(4))

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from threading import RLock
+import time
 from typing import Any, Callable
 
 from hpc_gui.core.i18n import t, unsubscribe_language_change
@@ -280,7 +281,7 @@ class JobsWorkspaceLifecycle:
     def tick(self, event) -> None:
         bindings = self.bindings
         actions, state = bindings.actions, bindings.state
-        if bindings.auto_refresh.GetValue():
+        if bindings.auto_refresh.GetValue() and _auto_refresh_due(state):
             actions.refresh_jobs(event)
         try:
             if bindings.notebook.GetCurrentPage() is bindings.outputs_page:
@@ -302,6 +303,26 @@ class JobsWorkspaceLifecycle:
                     actions.refresh_outputs_tab(event)
         except Exception:
             pass
+
+
+def _auto_refresh_due(state: dict) -> bool:
+    """Throttle scheduler polling to the configured jobs refresh interval.
+
+    The workspace timer ticks every second for output following; querying
+    the scheduler on every tick would load the cluster's controller.
+    """
+    try:
+        from hpc_gui.config.storage import get_jobs_outputs_refresh_interval_seconds
+
+        interval = max(5, int(get_jobs_outputs_refresh_interval_seconds()))
+    except Exception:
+        interval = 15
+    now = time.monotonic()
+    last = state.get("_last_auto_jobs_refresh")
+    if last is not None and now - last < interval:
+        return False
+    state["_last_auto_jobs_refresh"] = now
+    return True
 
 
 def _is_same_window(left: Any, right: Any) -> bool:

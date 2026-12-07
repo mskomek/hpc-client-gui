@@ -68,6 +68,8 @@ def install_actions(view):
         if action == "undo":
             record = move_history.pop_last()
             if not record:
+                # Deletes are permanent; say so instead of silently ignoring Undo.
+                wx.MessageBox(t("dirs.nothing_to_undo"), t("dirs.undo"), wx.OK | wx.ICON_INFORMATION)
                 return
             inverse = tuple((moved, original) for original, moved in record.moves)
             def undo_done(error):

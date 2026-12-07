@@ -46,7 +46,10 @@ def test_menu_ownership():
         assert f't("menu.{key}")' in src
     assert "APP-UPDATE-CHECK" in src
     for key in ("browse_install", "manage_installed", "check_plugin_updates", "request_plugin"):
-        assert f'plugins_menu.Append(wx.ID_ANY, t("menu.{key}"))' in src
+        label = f't("menu.{key}")'
+        if key == "browse_install":
+            label = f'mnemonic_safe({label})'
+        assert f"plugins_menu.Append(wx.ID_ANY, {label})" in src
     assert 'act_logs = help_menu.Append(wx.ID_ANY, t("menu.send_logs"))' in src
     assert 'act_help = help_menu.Append(wx.ID_HELP, t("menu.help_center"))' in src
     assert 'help_items["about"] = act_about' in src

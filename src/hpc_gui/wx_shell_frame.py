@@ -14,6 +14,7 @@ from hpc_gui.wx_shell_terminal import _run_shell_in_terminal
 from hpc_gui.wx_shell_teardown import build_shell_close_handler
 from hpc_gui.wx_shell_notebook import bind_notebook_page_resize
 from hpc_gui.core.i18n import current_language, set_language, t
+from hpc_gui.wx_view_support import mnemonic_safe, notebook_page_label
 from hpc_gui.wx_shell_window_support import (
     _make_tray, _restore_main_window_state, _save_main_window_state,
     _update_shell_status_text,
@@ -63,7 +64,7 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     menubar.Append(menu_menu, t("menu.menu"))
     # --- Plugins ---
     plugins_menu = wx.Menu()
-    act_browse = plugins_menu.Append(wx.ID_ANY, t("menu.browse_install"))
+    act_browse = plugins_menu.Append(wx.ID_ANY, mnemonic_safe(t("menu.browse_install")))
     frame.Bind(wx.EVT_MENU, lambda _e: _dispatch("PLUGIN-BROWSE", frame, lifecycle, session_state), act_browse)
     act_manage = plugins_menu.Append(wx.ID_ANY, t("menu.manage_installed"))
     frame.Bind(wx.EVT_MENU, lambda _e: _dispatch("PLUGIN-MANAGE", frame, lifecycle, session_state), act_manage)
@@ -233,7 +234,7 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     _jobs = _jobs_callbacks(session_state, frame, lifecycle)
     jobs_panel = build_jobs_panel(notebook, **_jobs)
     session_state["_embedded_jobs_panel"] = jobs_panel
-    notebook.AddPage(jobs_panel, t("tabs.jobs_outputs"), False)
+    notebook.AddPage(jobs_panel, notebook_page_label(t("tabs.jobs_outputs")), False)
     page_controls["NAV-JOBS"] = {"page": jobs_panel}
 
     # Directories (splitter with two remote panes)
@@ -250,7 +251,8 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     install_shell_splitter_ratios(wx, directories_panel, session_state)
 
     # Script Editor
-    _editor_kwargs = {"action_factory": _editor_action_factory(session_state)}
+    from hpc_gui.wx_shell_editor_open import editor_open_callback
+    _editor_kwargs = {"action_factory": _editor_action_factory(session_state), "on_open": editor_open_callback(session_state)}
     editor_panel = build_editor_panel(notebook, **_editor_kwargs)
     session_state["_embedded_editor_panel"] = editor_panel
     notebook.AddPage(editor_panel, t("tabs.editor"), False)
@@ -287,7 +289,7 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
             if act_exit:
                 menubar.SetLabel(act_exit.GetId(), t("menu.exit"))
             if act_browse:
-                menubar.SetLabel(act_browse.GetId(), t("menu.browse_install"))
+                menubar.SetLabel(act_browse.GetId(), mnemonic_safe(t("menu.browse_install")))
             if act_manage:
                 menubar.SetLabel(act_manage.GetId(), t("menu.manage_installed"))
             if act_plugin_updates:
@@ -316,7 +318,7 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
         except Exception:
             pass
         for index, title_key in enumerate(("tabs.login", "help.section_terminal", "tabs.jobs_outputs", "tabs.directories", "tabs.ftp", "tabs.editor", "tabs.logs")):
-            notebook.SetPageText(index, t(title_key))
+            notebook.SetPageText(index, notebook_page_label(t(title_key)))
         for command, item in command_items:
             try:
                 menu.SetLabel(item.GetId(), command.label())

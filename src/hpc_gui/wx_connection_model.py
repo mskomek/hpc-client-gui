@@ -342,6 +342,7 @@ class WxConnectionModel:
 def build_master_ask_factory(host):
     """Return an ``ask_master(confirm)`` promoter bound to ``host``."""
     cache: dict[str, str] = {"value": ""}
+    retry = {"wrong": False}
 
     def _load_cached():
         try:
@@ -372,6 +373,13 @@ def build_master_ask_factory(host):
             raise RuntimeError("wxPython is not installed") from exc
         dlg = wx.Dialog(host, title=t("login.master_create_title") if confirm else t("login.master_unlock_title"))
         sizer = wx.BoxSizer(wx.VERTICAL)
+        if retry["wrong"] and not confirm:
+            # Say why the prompt is back instead of silently asking again.
+            retry["wrong"] = False
+            wrong = wx.StaticText(dlg, label=t("login.err_master_wrong"))
+            wrong.SetForegroundColour(wx.Colour(180, 0, 0))
+            wrong.Wrap(400)
+            sizer.Add(wrong, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 12)
         prompt = wx.StaticText(dlg, label=t("login.master_create_prompt") if confirm else t("login.master_unlock_prompt"))
         prompt.Wrap(400)
         sizer.Add(prompt, 0, wx.EXPAND | wx.ALL, 12)
@@ -425,7 +433,12 @@ def build_master_ask_factory(host):
                 wx.MessageBox(t("connection.master_password_store_failed").format(error=exc), t("login.err_title"), wx.OK | wx.ICON_WARNING)
         return pwd_val
 
+    def notify_wrong() -> None:
+        cache["value"] = ""
+        retry["wrong"] = True
+
     ask_master._cache = cache  # type: ignore
+    ask_master.notify_wrong = notify_wrong  # type: ignore
     return ask_master
 
 

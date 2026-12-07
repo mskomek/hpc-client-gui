@@ -118,6 +118,18 @@ def call_after_if_alive(wx, owner, callback, *args, alive=None):
     return True
 
 
+def mnemonic_safe(text) -> str:
+    """Escape "&" so wx shows it instead of reading it as a mnemonic marker."""
+    return str(text).replace("&", "&&")
+
+
+def notebook_page_label(text) -> str:
+    """Notebook tabs treat "&" as a mnemonic only on Windows."""
+    import sys
+
+    return mnemonic_safe(text) if sys.platform == "win32" else str(text)
+
+
 def refit_dialog_when_shown(wx, dialog):
     """Centre a fitted dialog now and refit it once its modal loop is running.
 
@@ -138,3 +150,19 @@ def refit_dialog_when_shown(wx, dialog):
     except RuntimeError:
         pass
     call_after_if_alive(wx, None, refit)
+
+
+def recentre_dialog_when_shown(wx, dialog):
+    """Centre a fixed-size dialog now and again once its modal loop runs."""
+    def recentre():
+        try:
+            if dialog and not dialog.IsBeingDeleted():
+                dialog.CentreOnParent()
+        except RuntimeError:
+            pass
+
+    try:
+        dialog.CentreOnParent()
+    except RuntimeError:
+        pass
+    call_after_if_alive(wx, None, recentre)

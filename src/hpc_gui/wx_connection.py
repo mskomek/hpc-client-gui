@@ -121,6 +121,13 @@ def _build_connection(parent, profiles, *, connect, lifecycle, on_connected, emb
             message = format_host_key_prompt(request)
             dialog = wx.MessageDialog(host, message, t("connection.host_key_prompt_title"), wx.YES_NO | wx.CANCEL | wx.ICON_WARNING)
             try:
+                # Name the outcomes; bare Yes/No/Cancel does not say which trusts.
+                dialog.SetYesNoCancelLabels(
+                    t("connection.host_key_trust_save"), t("connection.host_key_trust_once"), t("common.cancel"),
+                )
+            except Exception:
+                pass
+            try:
                 result = dialog.ShowModal()
             finally:
                 dialog.Destroy()
@@ -243,9 +250,11 @@ def _build_connection(parent, profiles, *, connect, lifecycle, on_connected, emb
         elif state == "failed":
             status.SetLabel(t("connection.status_failed"))
             active_label.SetLabel("")
+            connection_progress.mark_ended(t("connection.status_failed"))
         else:
             status.SetLabel(t("login.status_disconnected"))
             active_label.SetLabel("")
+            connection_progress.mark_ended(t("login.status_disconnected"))
 
     def _update_status_from_controller():
         if not getattr(model, "_wx_host_closed", False):
