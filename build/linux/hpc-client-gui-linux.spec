@@ -60,6 +60,8 @@ hiddenimports = sorted(
         "hpc_gui.cli.main",
         "hpc_gui.cli.session",
         "hpc_gui.cli.files",
+        # Loaded only via import_module() in services/parser_registry.py.
+        "hpc_gui.services.parsers",
     }
 )
 
