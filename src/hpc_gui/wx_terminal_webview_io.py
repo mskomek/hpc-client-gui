@@ -1,10 +1,9 @@
 """Terminal input/output and buffer-query operations for the wx WebView panel."""
 
-import sys
 from time import monotonic
 from hpc_gui.wx_terminal_webview_telemetry import record_webview_event
 
-from hpc_gui.wx_terminal_url_bridge import parse_terminal_call
+from hpc_gui.wx_terminal_url_bridge import parse_terminal_call, uses_fragment_transport
 
 from hpc_gui.wx_terminal_webview_support import (
     MAX_PENDING_BYTES,
@@ -114,7 +113,7 @@ class TerminalIOMixin:
     def _run_js(self, code: str):
         if self._closed or not self._is_parity or self._webview is None:
             return False
-        if sys.platform.startswith("linux"):
+        if uses_fragment_transport():
             command = parse_terminal_call(code)
             if command is not None:
                 return self._fragment_enqueue(*command)
@@ -387,7 +386,7 @@ class TerminalIOMixin:
 
     def hpc_get_line_text(self, row: int) -> str | None:
         """Return a line from the current asynchronous renderer snapshot."""
-        if sys.platform.startswith("linux"):
+        if uses_fragment_transport():
             state = self._gtk_get_snapshot()
             lines = state.get("lines", []) if state else []
             if 0 <= int(row) < len(lines) and isinstance(lines[int(row)], dict):
@@ -399,7 +398,7 @@ class TerminalIOMixin:
 
     def hpc_get_buffer_text(self) -> str | None:
         """Return the rendered buffer, or None while a snapshot is pending."""
-        if sys.platform.startswith("linux"):
+        if uses_fragment_transport():
             state = self._gtk_get_snapshot()
             if state is None:
                 return None
@@ -410,7 +409,7 @@ class TerminalIOMixin:
 
     def hpc_get_screen_state(self) -> dict | None:
         """Poll current screen state without blocking the GUI thread."""
-        if sys.platform.startswith("linux"):
+        if uses_fragment_transport():
             return self._gtk_get_snapshot()
         snapshot = self._native_get_snapshot()
         return snapshot[1] if snapshot else None

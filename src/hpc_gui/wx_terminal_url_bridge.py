@@ -11,7 +11,20 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from urllib.parse import quote
+
+
+def uses_fragment_transport(platform: str | None = None) -> bool:
+    """True where wx wraps RunScript*/RunScriptAsync code in eval().
+
+    wxWidgets 3.2 sends every script through wxJSScriptWrapper, which calls
+    eval(). WebKit (wxGTK and wxOSX/WKWebView) applies the page CSP to that
+    eval, so script-src 'self' silently drops every Python-to-JS call there.
+    WebView2 ExecuteScript is exempt, so Windows keeps RunScriptAsync.
+    """
+    platform = sys.platform if platform is None else platform
+    return platform.startswith("linux") or platform == "darwin"
 
 _ALLOWED = frozenset({
     "hpcWrite", "hpcClear", "hpcPaste", "hpcPasteOwned", "hpcFocus", "hpcSetFontSize",

@@ -1,7 +1,6 @@
 """Local file-fragment transport for WebKitGTK terminal commands."""
 
 import time
-import sys
 import uuid
 
 try:
@@ -9,7 +8,7 @@ try:
 except ImportError:  # keep non-GUI protocol tooling importable without wxPython
     wx = None
 
-from hpc_gui.wx_terminal_url_bridge import encode_terminal_fragment
+from hpc_gui.wx_terminal_url_bridge import encode_terminal_fragment, uses_fragment_transport
 from hpc_gui.wx_terminal_fragment_queue import TerminalFragmentQueue
 from hpc_gui.wx_terminal_webview_telemetry import record_webview_event
 
@@ -21,7 +20,7 @@ class TerminalFragmentTransportMixin:
     """Serialize bounded commands over same-document local fragment changes."""
 
     def _init_fragment_transport(self, base_url):
-        self._gtk_fragment_transport = sys.platform.startswith("linux")
+        self._gtk_fragment_transport = uses_fragment_transport()
         self._gtk_base_url = base_url
         self._gtk_queue = TerminalFragmentQueue()
         self._gtk_channel = uuid.uuid4().hex
