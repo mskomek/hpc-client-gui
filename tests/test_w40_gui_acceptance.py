@@ -221,8 +221,11 @@ def test_w40_gui_canonical_tab_order_matches_wave01():
         _pump(wx, app)
         notebook = frame._wx_shell_controls["notebook"]
         texts = [notebook.GetPageText(i) for i in range(notebook.GetPageCount())]
-        assert texts == ["Connection", "Terminal", "Jobs & Outputs",
-                         "Directories", "Files", "Script Editor", "Logs"], texts
+        # Windows tabs treat "&" as a mnemonic, so the stored label is escaped there.
+        from hpc_gui.wx_view_support import notebook_page_label
+        assert texts == [notebook_page_label(text) for text in (
+            "Connection", "Terminal", "Jobs & Outputs",
+            "Directories", "Files", "Script Editor", "Logs")], texts
     finally:
         try:
             frame.Close()
