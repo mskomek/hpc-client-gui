@@ -65,9 +65,11 @@ class JobDetailsPresenter:
     def show_parsed_details(self, row: dict[str, str], item: dict[str, Any]) -> None:
         bindings = self.bindings
         bindings.warning.Hide()
+        context = bindings.model.selected_job_store.context
+        row = _with_known(row, context, _ROW_KEYS)
         for field_key in ("job_id", "name", "state", "partition", "elapsed", "nodes", "cpus"):
             self.set_field(field_key, row.get(field_key, ""))
-        data = item if isinstance(item, dict) else {}
+        data = _with_known(item if isinstance(item, dict) else {}, context, _DATA_KEYS)
         workdir = str(data.get("workdir", "")).strip()
         stdout_path = str(data.get("stdout_path", "")).strip()
         stderr_path = str(data.get("stderr_path", "")).strip()
@@ -110,3 +112,29 @@ class JobDetailsPresenter:
             bindings.model.selected_job_store.update(**updates)
             context = bindings.model.selected_job_store.context
             bindings.model.set_output(context.stdout_path, context.stderr_path)
+
+_ROW_KEYS = ("job_id", "name", "state", "partition", "elapsed", "nodes", "cpus", "reason")
+_DATA_KEYS = (
+    "workdir", "stdout_path", "stderr_path", "script_path", "nodelist",
+    "exit_code", "failure_reason", "user",
+)
+
+
+def _with_known(values: dict[str, Any], context: Any, keys: tuple[str, ...]) -> dict[str, Any]:
+    """Keep what the selected job already knows when a partial response lacks it.
+
+    Responses race (queue, accounting, scontrol); a later partial one must not
+    blank a filled field, and a fixed-width sacct name cut with '+' must not
+    replace the full name.
+    """
+    merged = dict(values)
+    if str(getattr(context, "job_id", "") or "") != str(merged.get("job_id", merged.get("id", "")) or context.job_id):
+        return merged
+    for key in keys:
+        known = str(getattr(context, key, "") or "").strip()
+        value = str(merged.get(key, "") or "").strip()
+        if not known:
+            continue
+        if not value or (value.endswith("+") and known.startswith(value[:-1]) and len(known) >= len(value)):
+            merged[key] = known
+    return merged

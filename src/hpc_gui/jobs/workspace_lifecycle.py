@@ -224,6 +224,12 @@ class JobsWorkspaceLifecycle:
 
     def on_page_changed(self, event) -> None:
         bindings = self.bindings
+        # Page changes of the nested output-channel notebook bubble up here as
+        # command events; treating their index as a workspace tab re-requested
+        # scontrol on every output refresh and discarded each answer as stale.
+        source = getattr(event, "GetEventObject", lambda: None)()
+        if source is not None and source is not bindings.notebook:
+            return
         actions, model, state = bindings.actions, bindings.model, bindings.state
         try:
             page_index = event.GetSelection()
