@@ -40,7 +40,15 @@ def _load_source_performance_probe():
 
 _PERFORMANCE_PROBE = _load_source_performance_probe()
 
-_CLI_COMMANDS = {"--help", "-h", "version", "gui", "commands", "profile", "doctor", "files", "jobs"}
+# Every top-level CLI group and root alias. A command missing here starts the
+# GUI instead (``hpc-client-gui sh ...`` used to open a window and hang).
+# tests/test_main_cli_routing.py keeps this in step with the parser.
+_CLI_COMMANDS = {
+    "--help", "-h", "version", "gui", "commands", "profile", "doctor", "files", "jobs",
+    "edit", "sh", "run", "terminal", "interactive",
+    "put", "get", "ls", "stat", "checksum", "mkdir", "cp", "mv", "rm",
+    "squeue", "scontrol", "sacct", "lssrv", "sbatch", "scancel",
+}
 
 
 def _is_wx_invocation(argv: list[str]) -> bool:
