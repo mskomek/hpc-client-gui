@@ -5,11 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from threading import Thread
+import time
 from typing import Any, Callable
 
 from hpc_gui.core.i18n import t
 from hpc_gui.jobs.job_rows import parse_job_row
 from hpc_gui.services.slurm_models import is_active_state
+
+# Monotonic start time of the latest scheduler query; auto refresh counts its
+# interval from here so a window-open or manual refresh is not repeated a tick later.
+LAST_JOBS_REFRESH_KEY = "_last_auto_jobs_refresh"
 
 
 def display_refresh_time(timestamp: str) -> str:
@@ -68,6 +73,7 @@ class JobsRefreshController:
             request_seq = state["jobs_refresh_seq"]
             machine = state["jobs_refresh"]
             machine.begin()
+            state[LAST_JOBS_REFRESH_KEY] = time.monotonic()
             state["jobs_refresh_status"] = "refreshing"
             try:
                 b.refresh_label.SetLabel(b.translate("jobs.refreshing"))

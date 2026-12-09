@@ -9,6 +9,7 @@ from typing import Any, Callable
 
 from hpc_gui.core.i18n import t, unsubscribe_language_change
 from hpc_gui.jobs.job_rows import parse_job_row
+from hpc_gui.jobs.jobs_refresh_controller import LAST_JOBS_REFRESH_KEY
 
 
 @dataclass
@@ -318,10 +319,10 @@ def _auto_refresh_due(state: dict) -> bool:
     except Exception:
         interval = 15
     now = time.monotonic()
-    last = state.get("_last_auto_jobs_refresh")
+    last = state.get(LAST_JOBS_REFRESH_KEY)
     if last is not None and now - last < interval:
         return False
-    state["_last_auto_jobs_refresh"] = now
+    state[LAST_JOBS_REFRESH_KEY] = now
     return True
 
 

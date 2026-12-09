@@ -43,3 +43,31 @@ def test_interval_has_a_safe_floor(monkeypatch):
         clock["now"] += 1.0
 
     assert calls == [1000.0, 1005.0]
+
+
+def test_window_refresh_postpones_the_first_automatic_poll(monkeypatch):
+    """Opening the window already queries the scheduler; the next tick must not repeat it."""
+    import threading
+
+    import hpc_gui.jobs.jobs_refresh_controller as controller_module
+    from hpc_gui.jobs.jobs_refresh_controller import JobsRefreshBindings, JobsRefreshController
+
+    lifecycle, clock, calls = _lifecycle(monkeypatch, interval=15)
+    monkeypatch.setattr(controller_module.time, "monotonic", lambda: clock["now"])
+    fetched = threading.Event()
+    state = lifecycle.bindings.state
+    state.update(minimized=False, closed=False, in_flight=False, jobs_refresh_seq=0,
+                 jobs_refresh=SimpleNamespace(begin=lambda: None))
+    controller = JobsRefreshController(JobsRefreshBindings(
+        list_jobs=lambda: fetched.set() or [], state=state, state_lock=threading.Lock(), model=None,
+        post=lambda *args: None, generation=None, refresh_label=SimpleNamespace(SetLabel=lambda _t: None),
+        render_items=lambda *a: None, cancel_button=None, cancel=None, final_state=None,
+    ))
+
+    controller.refresh_jobs()  # the refresh the window runs when it opens
+    assert fetched.wait(5)
+    for _ in range(20):
+        clock["now"] += 1.0
+        lifecycle.tick(None)
+
+    assert calls == [1015.0]
