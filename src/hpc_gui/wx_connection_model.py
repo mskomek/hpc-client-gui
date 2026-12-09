@@ -204,7 +204,9 @@ def ssh_info_from_profile(profile: dict[str, Any], model: "WxConnectionModel") -
 
     jump = None
     try:
-        jump = jump_info_from_settings(profile.get("jump_host"))
+        jump = jump_info_from_settings(
+            profile.get("jump_host"), profile.get("keepalive_interval_seconds", 30)
+        )
     except Exception:
         jump = None
 

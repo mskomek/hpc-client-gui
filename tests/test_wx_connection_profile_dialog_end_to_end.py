@@ -291,8 +291,8 @@ def test_every_field_round_trips_and_reaches_the_ssh_request(env):
         "login.example.test", 2222, "probeuser", str(paths["key"]))
     assert (info.host_key_policy, info.x11_forwarding, info.timeout, info.keepalive_interval_seconds) == (
         "strict", True, 12.5, 45)
-    assert (info.jump.host, info.jump.port, info.jump.username, info.jump.host_key_policy) == (
-        "jump.example.test", 2200, "jumpuser", "strict")
+    assert (info.jump.host, info.jump.port, info.jump.username, info.jump.host_key_policy,
+            info.jump.keepalive_interval_seconds) == ("jump.example.test", 2200, "jumpuser", "strict", 45)
     assert profile_remote_directories(stored) == {"scratch_dir": "/scratch/probeuser", "home_dir": "/home/probeuser"}
 
     connected = []

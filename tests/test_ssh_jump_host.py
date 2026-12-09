@@ -39,6 +39,13 @@ class JumpDisabledBaselineTests(unittest.TestCase):
         self.assertIsNone(jump_info_from_settings(settings))
 
     @pytest.mark.contract
+    def test_jump_hop_uses_the_profile_keepalive(self) -> None:
+        settings = {"enabled": True, "host": "bastion.example.test"}
+        self.assertEqual(jump_info_from_settings(settings).keepalive_interval_seconds, 30)
+        self.assertEqual(jump_info_from_settings(settings, 45).keepalive_interval_seconds, 45)
+        self.assertEqual(jump_info_from_settings(settings, 0).keepalive_interval_seconds, 0)
+
+    @pytest.mark.contract
     def test_socket_like_typing_accepts_fake_channel(self) -> None:
         channel = _FakeChannel()
         info = SSHConnInfo(host="h", port=22, preconnected_socket=channel)
