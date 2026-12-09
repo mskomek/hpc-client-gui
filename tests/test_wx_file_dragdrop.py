@@ -56,7 +56,11 @@ class _DropSource:
         self.result = result
 
 
+_QUEUED = []
+
+
 class _Wx:
+    CallAfter = staticmethod(lambda func, *args: _QUEUED.append((func, args)))
     CustomDataObject = _DataObject
     FileDataObject = _DataObject
     DropTarget = _DropTarget
@@ -103,6 +107,12 @@ class _Event:
         return self.index
 
 
+def _flush():
+    while _QUEUED:
+        func, args = _QUEUED.pop(0)
+        func(*args)
+
+
 def test_remote_drop_downloads_to_active_local_directory():
     listing = _Listing()
     calls = []
@@ -114,10 +124,13 @@ def test_remote_drop_downloads_to_active_local_directory():
     target.data.SetData(b'{"paths":["/remote/a.txt","/remote/b.txt"]}')
 
     assert target.OnData(0, 0, _Wx.DragCopy) == _Wx.DragCopy
+    assert calls == [], "the transfer must start after the OLE drop returns"
+    _flush()
     assert calls == [(("/remote/a.txt", "/remote/b.txt"), "C:/first")]
     active_directory[0] = "C:/second"
     target.data.SetData(b'{"paths":["/remote/c.txt"]}')
     target.OnData(0, 0, _Wx.DragCopy)
+    _flush()
     assert calls[-1] == (("/remote/c.txt",), "C:/second")
     assert target is listing.target
 
@@ -131,6 +144,8 @@ def test_local_drop_uploads_files_to_active_remote_directory():
     )
 
     assert target.OnDropFiles(0, 0, ["C:/scratch/a.txt", "C:/scratch/b.sh"])
+    assert calls == []
+    _flush()
     assert calls == [(("C:/scratch/a.txt", "C:/scratch/b.sh"), "/remote/current")]
     assert control.target is target
 
@@ -145,6 +160,7 @@ def test_local_drag_exports_selected_files_as_file_data(monkeypatch):
 
     assert source.data.files == ["C:/a.txt", "C:/b.sh"]
     assert source.result == _Wx.Drag_CopyOnly
+    assert listing._hpc_active_drag is None
 
 
 def test_remote_drag_exports_selected_paths_with_registered_format(monkeypatch):

@@ -48,18 +48,26 @@ def begin_local_file_drag(wx, listing, entries, event):
     data = wx.FileDataObject()
     for path in paths:
         data.AddFile(path)
+    _run_drag(wx, listing, data)
+
+
+def _run_drag(wx, listing, data):
+    # Keep the data object and source referenced for the whole OLE drag; a
+    # collected wrapper under DoDragDrop leaves COM with a dangling pointer.
     source = wx.DropSource(listing)
     source.SetData(data)
-    source.DoDragDrop(wx.Drag_CopyOnly)
+    listing._hpc_active_drag = (source, data)
+    try:
+        source.DoDragDrop(wx.Drag_CopyOnly)
+    finally:
+        listing._hpc_active_drag = None
 
 
 def begin_remote_file_drag(wx, listing, entries, event):
     paths = _selected_paths(listing, entries, event)
     if not paths:
         return
-    source = wx.DropSource(listing)
-    source.SetData(_remote_paths_object(wx, paths))
-    source.DoDragDrop(wx.Drag_CopyOnly)
+    _run_drag(wx, listing, _remote_paths_object(wx, paths))
 
 
 def install_remote_file_drop(wx, listing, local_directory, download_remote):
@@ -77,7 +85,9 @@ def install_remote_file_drop(wx, listing, local_directory, download_remote):
             destination = local_directory()
             if not paths or not destination:
                 return wx.DragNone
-            download_remote(paths, str(destination))
+            # Start the transfer after the OLE drop returns: a dialog (such as
+            # a file conflict) opened inside the drop callback re-enters COM.
+            wx.CallAfter(download_remote, paths, str(destination))
             return wx.DragCopy
 
     target = RemoteFileDropTarget()
@@ -95,7 +105,7 @@ def install_local_file_drop(wx, control, remote_directory, upload_local):
             destination = remote_directory()
             if not paths or not destination:
                 return False
-            upload_local(paths, str(destination))
+            wx.CallAfter(upload_local, paths, str(destination))
             return True
 
     target = LocalFileDropTarget()
