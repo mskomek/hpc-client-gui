@@ -15,6 +15,7 @@ import textwrap
 import pytest
 
 from support.subprocess_environment import project_python_environment
+from support.webview2_profile import run_isolated_webview2
 
 
 pytestmark = [pytest.mark.gui, pytest.mark.subprocess, pytest.mark.regression]
@@ -113,7 +114,7 @@ def test_native_webview_parent_close_returns_mainloop():
 
     for attempt in range(1, 4):
         try:
-            result = subprocess.run(
+            result = run_isolated_webview2(
                 [sys.executable, "-c", script],
                 capture_output=True,
                 text=True,
@@ -150,7 +151,7 @@ def test_blank_native_wx_frame_exits_mainloop():
         """
     )
     env = project_python_environment(pathlib.Path(__file__).resolve().parents[1])
-    result = subprocess.run(
+    result = run_isolated_webview2(
         [sys.executable, "-c", code],
         capture_output=True,
         text=True,
@@ -219,7 +220,7 @@ def test_native_webview_direct_destroy_exits_mainloop():
     )
     env = project_python_environment(pathlib.Path(__file__).resolve().parents[1])
     try:
-        result = subprocess.run(
+        result = run_isolated_webview2(
             [sys.executable, "-c", script],
             capture_output=True,
             text=True,
@@ -274,7 +275,7 @@ def test_minimal_webview_frame_close_returns_mainloop():
     )
     env = project_python_environment(pathlib.Path(__file__).resolve().parents[1])
     try:
-        result = subprocess.run(
+        result = run_isolated_webview2(
             [sys.executable, "-c", code],
             capture_output=True,
             text=True,
@@ -324,7 +325,7 @@ def test_terminal_fallback_panel_exits_mainloop():
     )
     env = project_python_environment(pathlib.Path(__file__).resolve().parents[1])
     try:
-        result = subprocess.run(
+        result = run_isolated_webview2(
             [sys.executable, "-c", script],
             capture_output=True,
             text=True,
@@ -387,7 +388,7 @@ def test_native_webview_explicit_close_contract():
     )
     env = project_python_environment(pathlib.Path(__file__).resolve().parents[1])
     try:
-        result = subprocess.run(
+        result = run_isolated_webview2(
             [sys.executable, "-c", code],
             capture_output=True,
             text=True,

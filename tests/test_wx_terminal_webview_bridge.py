@@ -10,6 +10,7 @@ import pathlib
 from hpc_gui.wx_terminal_webview import WxTerminalWebViewPanel, _is_webview_available
 from support.subprocess_environment import project_python_environment
 from wx_terminal_webview_support import ASSETS, _fake_ssh, _show_frame_with_panel, _wait_for_ready
+from support.webview2_profile import run_isolated_webview2
 
 @pytest.mark.contract
 def test_wx_terminal_webview_assets_are_local_and_vendored():
@@ -42,7 +43,6 @@ def test_wx_terminal_webview_page_loads_and_posts_ready():
     if not _is_webview_available():
         pytest.skip("WebView backend unavailable — fallback diagnostic expected")
     # Run in subprocess to isolate WebView MainLoop hang from pytest process
-    import subprocess
     import sys
     import textwrap
 
@@ -100,7 +100,7 @@ def test_wx_terminal_webview_page_loads_and_posts_ready():
         os._exit(0)
     """)
     env = project_python_environment(pathlib.Path(__file__).parents[1])
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env=env)
+    result = run_isolated_webview2([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env=env)
     assert result.returncode == 0, f"subprocess failed: {result.stdout}\n{result.stderr}"
 
 

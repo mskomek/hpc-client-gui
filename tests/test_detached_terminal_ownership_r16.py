@@ -1,10 +1,10 @@
 """Native detached-terminal ownership and child teardown regressions."""
 import os
 from pathlib import Path
-import subprocess
 import sys
 
 import pytest
+from support.webview2_profile import run_isolated_webview2
 
 
 @pytest.mark.gui
@@ -93,7 +93,7 @@ print("DETACHED_TERMINAL_PASS", scenario, flush=True)
     env = dict(os.environ, HPC_GUI_CONFIG_ROOT=str(tmp_path / "config"), PYTHONUTF8="1",
                PYTHON_KEYRING_BACKEND="keyring.backends.null.Keyring")
     env["PYTHONPATH"] = os.pathsep.join([str(root / "src"), env.get("PYTHONPATH", "")])
-    result = subprocess.run([sys.executable, "-u", "-X", "faulthandler", "-c", code,
+    result = run_isolated_webview2([sys.executable, "-u", "-X", "faulthandler", "-c", code,
                             scenario], cwd=root, env=env, capture_output=True,
                             text=True, encoding="utf-8", timeout=40)
     assert result.returncode == 0, result.stdout + result.stderr

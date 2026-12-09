@@ -1,7 +1,6 @@
 """R16 shell/terminal ownership regressions without external cluster access."""
 import os
 from pathlib import Path
-import subprocess
 import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -13,6 +12,7 @@ from hpc_gui.wx_connection_model import WxConnectionModel, _controller_disconnec
 from hpc_gui.wx_shell_connections import _connection_callbacks
 from hpc_gui.wx_terminal_webview_bridge import TerminalBridgeMixin
 from test_terminal_owner_r16 import Panel, _ssh
+from support.webview2_profile import run_isolated_webview2
 
 
 def test_retired_disconnect_cannot_clear_replacement(monkeypatch):
@@ -125,7 +125,7 @@ print("DEFERRED_MOUNT_PASS", flush=True)
     env = dict(os.environ, HPC_GUI_CONFIG_ROOT=str(tmp_path / "config"), PYTHONUTF8="1",
                PYTHON_KEYRING_BACKEND="keyring.backends.null.Keyring")
     env["PYTHONPATH"] = os.pathsep.join([str(root / "src"), env.get("PYTHONPATH", "")])
-    result = subprocess.run([sys.executable, "-u", "-X", "faulthandler", "-c", code],
+    result = run_isolated_webview2([sys.executable, "-u", "-X", "faulthandler", "-c", code],
                             cwd=root, env=env, capture_output=True,
                             text=True, encoding="utf-8", timeout=40)
     assert result.returncode == 0, result.stdout + result.stderr

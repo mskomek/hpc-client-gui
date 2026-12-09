@@ -19,16 +19,16 @@ wx = pytest.importorskip("wx")
 pytestmark = pytest.mark.wx
 
 from hpc_gui.wx_terminal_webview import _is_webview_available
+from support.webview2_profile import run_isolated_webview2
 
 
 def _run_subprocess_test(code_str, timeout=20):
     import os
-    import subprocess
     import sys
 
     env = os.environ.copy()
     env["PYTHONPATH"] = "src"
-    return subprocess.run(
+    return run_isolated_webview2(
         [sys.executable, "-c", code_str],
         capture_output=True, text=True, timeout=timeout, env=env,
     )
