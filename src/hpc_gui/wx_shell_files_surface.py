@@ -22,7 +22,7 @@ def build_files_surface(wx, frame, notebook, page_controls, session_state, lifec
     files_sizer = wx.BoxSizer(wx.VERTICAL)
     # Header row: transfer type, synchronized browsing, and comparison controls.
     # Use WrapSizer so narrow windows wrap.
-    files_header = wx.WrapSizer(wx.HORIZONTAL)
+    files_header = wx.WrapSizer(wx.HORIZONTAL, wx.REMOVE_LEADING_SPACES)
     transfer_type_label = wx.StaticText(files_page, label=t("ftp.transfer_type"))
     transfer_choice = wx.Choice(files_page, choices=[t("ftp.mode_auto"), t("ftp.mode_binary"), t("ftp.mode_ascii")])
     # restore from session_state if present
@@ -53,16 +53,12 @@ def build_files_surface(wx, frame, notebook, page_controls, session_state, lifec
         pass
     compare_btn = wx.Button(files_page, label=t("ftp.compare_directories"))
     compare_btn.SetToolTip(t("ftp.compare_directories_tooltip"))
-    upload_selected = wx.Button(files_page, label=t("ftp.upload_selected"))
-    download_selected = wx.Button(files_page, label=t("ftp.download_selected"))
     # keep enabled for seam; handlers check session/connection if needed but allow fake backends in tests
     files_header.Add(transfer_type_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 4)
     files_header.Add(transfer_choice, 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 4)
     files_header.Add(effective_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 4)
     files_header.Add(sync_cb, 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 4)
     files_header.Add(compare_btn, 0, wx.ALL, 4)
-    files_header.Add(upload_selected, 0, wx.ALL, 4)
-    files_header.Add(download_selected, 0, wx.ALL, 4)
     files_header.AddStretchSpacer(1)
     files_sizer.Add(files_header, 0, wx.EXPAND | wx.ALL, 4)
     transfer_splitter = wx.SplitterWindow(files_page)
@@ -76,14 +72,16 @@ def build_files_surface(wx, frame, notebook, page_controls, session_state, lifec
     local_workspace = build_local_files_navigation(wx, top_splitter, local_panel, t)
     remote_panel = build_remote_files_panel(top_splitter, **_remote)
     session_state["_embedded_remote_files_panel"] = remote_panel
+    # Transfers sit with their source: upload in the local pane toolbar,
+    # download is the remote pane's own "Download selected" button.
+    upload_selected = wx.Button(local_panel, label=t("ftp.upload_selected"))
+    local_panel._wx_local_controls["toolbar"].Add(upload_selected, 0, wx.ALL, 4)
+    local_panel.Layout()
     upload_selected.Bind(
         wx.EVT_BUTTON,
         lambda _event: local_panel._wx_local_run_action("upload"),
     )
-    download_selected.Bind(
-        wx.EVT_BUTTON,
-        lambda _event: remote_panel._wx_remote_run_action("download"),
-    )
+    download_selected = remote_panel._wx_remote_controls["btn_download"]
     top_splitter.SplitVertically(local_workspace, remote_panel, 340)
     top_splitter.SetMinimumPaneSize(300)
     session_state["_embedded_files_panes_splitter"] = top_splitter

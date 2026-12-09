@@ -45,7 +45,7 @@ def _build_local_files(parent, path: str | Path | None = None, *, open_editor=No
     from hpc_gui.services.local_files import safe_initial_local_directory
     model = LocalBrowserModel(path or safe_initial_local_directory(""))
     host, finish = make_host(parent, title=t("tabs.ftp"), size=(900, 600), embedded=embedded)
-    toolbar_sizer = wx.WrapSizer(wx.HORIZONTAL)
+    toolbar_sizer = wx.WrapSizer(wx.HORIZONTAL, wx.REMOVE_LEADING_SPACES)
     btn_drives = wx.Button(host, label=t("ftp.drives"))
     btn_back = wx.Button(host, label=t("ftp.back"))
     btn_forward = wx.Button(host, label=t("ftp.forward"))
@@ -218,7 +218,7 @@ def _build_local_files(parent, path: str | Path | None = None, *, open_editor=No
     _update_back_button()
     # expose for tests
     # keep listing pointing to active (preserve contract) plus new buttons
-    host._wx_local_controls = {"listing": initial["listing"], "notebook": notebook, "path": path_ctrl, "refresh_btn": btn_refresh, "btn_drives": btn_drives, "btn_back": btn_back, "btn_forward": btn_forward, "btn_parent": btn_parent, "btn_refresh": btn_refresh}
+    host._wx_local_controls = {"listing": initial["listing"], "notebook": notebook, "path": path_ctrl, "refresh_btn": btn_refresh, "btn_drives": btn_drives, "btn_back": btn_back, "btn_forward": btn_forward, "btn_parent": btn_parent, "btn_refresh": btn_refresh, "toolbar": toolbar_sizer}
     host._wx_local_model = model
     host._wx_local_refresh = refresh
     host._wx_local_navigate = navigate

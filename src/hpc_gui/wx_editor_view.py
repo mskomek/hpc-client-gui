@@ -52,7 +52,7 @@ def _build_editor(parent, model: WxEditorModel | None, *, path: str, content: st
     host, finish = make_host(parent, title=EditorCommandService.suggested_filename(path or "untitled.sh"), size=(900, 650), embedded=embedded)
     panel = wx.Panel(host)
     root = wx.BoxSizer(wx.VERTICAL)
-    header = wx.WrapSizer(wx.HORIZONTAL)
+    header = wx.WrapSizer(wx.HORIZONTAL, wx.REMOVE_LEADING_SPACES)
     remote_label = wx.StaticText(panel, label=t("editor.remote"))
     initial_path = model.controller.active.path if model.controller.active and model.controller.active.path else path
     remote_path = wx.TextCtrl(panel, value=initial_path, style=wx.TE_PROCESS_ENTER)
@@ -71,7 +71,7 @@ def _build_editor(parent, model: WxEditorModel | None, *, path: str, content: st
     header.Add(btn_array, 0, wx.ALL, 3)
     header.Add(save, 0, wx.ALL, 3)
     root.Add(header, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 4)
-    find_bar = wx.WrapSizer(wx.HORIZONTAL)
+    find_bar = wx.WrapSizer(wx.HORIZONTAL, wx.REMOVE_LEADING_SPACES)
     find_label = wx.StaticText(panel, label=t("editor.find_label"))
     find_in = wx.TextCtrl(panel, style=wx.TE_PROCESS_ENTER)
     try:

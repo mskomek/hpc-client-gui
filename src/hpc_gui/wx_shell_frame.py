@@ -347,7 +347,7 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
             controls["compare_btn"].SetLabel(t("ftp.compare_directories"))
             controls["compare_btn"].SetToolTip(t("ftp.compare_directories_tooltip"))
             controls["upload_selected"].SetLabel(t("ftp.upload_selected"))
-            controls["download_selected"].SetLabel(t("ftp.download_selected"))
+            controls["download_selected"].SetLabel(t("dirs.download_selected"))
         except Exception:
             pass
 

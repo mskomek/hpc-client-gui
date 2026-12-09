@@ -36,7 +36,7 @@ def create_lint_results(parent, title, run_result, *, open_in_tool=None):
     root.Add(listing, 1, wx.EXPAND | wx.ALL, 8)
     detail = wx.TextCtrl(dialog, style=wx.TE_MULTILINE | wx.TE_READONLY)
     root.Add(detail, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
-    row = wx.WrapSizer(wx.HORIZONTAL)
+    row = wx.WrapSizer(wx.HORIZONTAL, wx.REMOVE_LEADING_SPACES)
     controls = {}
 
     def selected():

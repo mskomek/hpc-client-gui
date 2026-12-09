@@ -138,12 +138,12 @@ def test_header_upload_download__use_panel_run_actions(wx_app, monkeypatch):
         try:
             upload_btn, download_btn = pages["upload_selected"], pages["download_selected"]
             upload_btn.ProcessEvent(wx.CommandEvent(wx.wxEVT_BUTTON, upload_btn.GetId()))
-            download_btn.ProcessEvent(wx.CommandEvent(wx.wxEVT_BUTTON, download_btn.GetId()))
             wx.Yield()
         finally:
             local_panel._wx_local_run_action = orig_local
             remote_panel._wx_remote_run_action = orig_remote
         assert ("local", "upload") in seen, f"header upload must call local run_action: {seen}"
-        assert ("remote", "download") in seen, f"header download must call remote run_action: {seen}"
+        assert download_btn is remote_panel._wx_remote_controls["btn_download"]
+        assert upload_btn.GetParent() is local_panel
     finally:
         _close_shell(frame)

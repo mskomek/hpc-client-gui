@@ -47,7 +47,7 @@ def _build_remote_files(parent, model: WxRemoteDirectoryModel | None = None, *, 
     # Missing filter keys (dirs.filter_*) omitted entirely.
     # WrapSizer so the row flows onto a second line in a narrow pane instead of
     # clipping. Hiding buttons to make the row fit would remove functionality.
-    toolbar = wx.WrapSizer(wx.HORIZONTAL)
+    toolbar = wx.WrapSizer(wx.HORIZONTAL, wx.REMOVE_LEADING_SPACES)
     btn_new_folder = wx.Button(panel, label=t("dirs.new_folder"))
     btn_new_file = wx.Button(panel, label=t("dirs.new_file"))
     btn_upload = wx.Button(panel, label=t("dirs.upload"))

@@ -9,7 +9,7 @@ from hpc_gui.services.plugin_request import PLUGIN_REQUEST_URL, is_allowed_plugi
 
 
 def install_management_controls(wx, panel, host, root_sizer, model, state, selected_card, refresh_list, notify_changed):
-    row = wx.WrapSizer(wx.HORIZONTAL)
+    row = wx.WrapSizer(wx.HORIZONTAL, wx.REMOVE_LEADING_SPACES)
     details = wx.Button(panel, label=t("plugins.details"))
     versions = wx.Choice(panel)
     switch = wx.Button(panel, label=t("plugins.version"))

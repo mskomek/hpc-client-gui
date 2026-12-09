@@ -41,7 +41,7 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
     top.Add(title_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 6)
     top.AddStretchSpacer(1)
     top.Add(collapse_repeats, 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 6)
-    actions = wx.WrapSizer(wx.HORIZONTAL)
+    actions = wx.WrapSizer(wx.HORIZONTAL, wx.REMOVE_LEADING_SPACES)
     btn_copy = wx.Button(panel, label=t("logs.copy"))
     btn_copy_path = wx.Button(panel, label=t("logs.copy_path"))
     btn_folder = wx.Button(panel, label=t("logs.open_folder"))

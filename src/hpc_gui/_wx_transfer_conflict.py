@@ -45,7 +45,7 @@ def create_transfer_conflict_dialog(parent, files, item, *, metadata=None):
         details = wx.StaticText(panel, label=t("transfer.conflict_file_info").format(size=size, mtime=mtime))
         sizer.Add(details, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
         info_controls[key] = {"path": path, "details": details}
-    btn_sizer = wx.WrapSizer(wx.HORIZONTAL)
+    btn_sizer = wx.WrapSizer(wx.HORIZONTAL, wx.REMOVE_LEADING_SPACES)
     overwrite = wx.Button(panel, label=t("dirs.conflict_overwrite"))
     conditional = {
         action: wx.Button(
