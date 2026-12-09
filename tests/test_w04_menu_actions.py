@@ -93,8 +93,12 @@ def test_menu_events__route_to_canonical_owners(wx_app, monkeypatch):
         _fire_menu(frame, frame._wx_shell_help_items["help"])
         assert "help" in calls, "APP-HELP must reach show_help"
 
+        notebook = frame._wx_shell_controls["notebook"]
+        notebook.SetSelection(0)
         _fire_menu(frame, frame._wx_shell_help_items["logs"])
-        assert "logs" in calls, "APP-SEND-LOGS must reach show_send_logs"
+        assert "logs" not in calls, "APP-SEND-LOGS must not open a second log window"
+        logs_page = frame._wx_shell_controls["pages"]["NAV-LOGS"]["page"]
+        assert notebook.GetPage(notebook.GetSelection()) is logs_page
 
         _fire_menu(frame, frame._wx_shell_menu_items["check_updates"])
         assert "updater" in calls, "APP-UPDATE-CHECK must reach WxUpdateDialog"

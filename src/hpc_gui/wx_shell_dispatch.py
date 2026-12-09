@@ -49,6 +49,11 @@ def _dispatch(command_id: str, parent=None, lifecycle=None, session_state=None) 
             # W02 ERROR-GOV: an updater failure must be visible, never silent.
             report_wx_action_error(parent, area="UPDATE", message_key="updates.open_failed", exc=exc)
     elif command_id == "APP-SEND-LOGS":
+        # The shell's Logs tab already offers copy and diagnostics export, so
+        # open it instead of a second log window; the window stays for callers
+        # without a shell frame.
+        if _select_embedded_page(session_state, parent, "NAV-LOGS"):
+            return
         from hpc_gui.wx_send_logs_view import show_send_logs
         try:
             show_send_logs(parent=parent)
