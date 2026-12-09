@@ -47,6 +47,10 @@ from hpc_gui.plugins.trusted_tools import trusted_tool_error
 
 logger = logging.getLogger(__name__)
 
+# Several features rescan installed plugins on demand (plugins can change at
+# runtime), so warn once per distinct problem set and keep repeats at DEBUG.
+_last_logged_problems: str | None = None
+
 
 @dataclass
 class PluginProblem:
@@ -405,10 +409,16 @@ def load_installed_plugins(
             )
         )
 
-    if result.problems:
-        logger.warning(
-            "Skipped %d invalid installed plugin(s): %s",
-            len(result.problems),
-            "; ".join(f"{p.plugin_id}@{p.version}: {p.reason}" for p in result.problems),
-        )
+    _log_problems(result.problems)
     return result
+
+
+def _log_problems(problems) -> None:
+    global _last_logged_problems
+    if not problems:
+        _last_logged_problems = None
+        return
+    summary = "; ".join(f"{p.plugin_id}@{p.version}: {p.reason}" for p in problems)
+    level = logging.DEBUG if summary == _last_logged_problems else logging.WARNING
+    _last_logged_problems = summary
+    logger.log(level, "Skipped %d invalid installed plugin(s): %s", len(problems), summary)
