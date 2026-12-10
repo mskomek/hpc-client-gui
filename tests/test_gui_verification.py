@@ -153,7 +153,8 @@ def run_verification():
     check("Jobs page exists", jobs_page is not None)
     check("Details page exists", details_page is not None)
     check("Workspace notebook contains Jobs and Details", notebook.GetPageCount() >= 5)
-    check("Accounting box has collapse marker", "▾" in accounting_box.GetLabel() or "▸" in accounting_box.GetLabel())
+    # Redesign: Accounting is a native collapsible pane (its own expander marker).
+    check("Accounting box is collapsible", isinstance(accounting_box, wx.CollapsiblePane))
 
     # Check 8 columns
     col_count = jobs_ctrl.GetColumnCount()
@@ -226,12 +227,12 @@ def run_verification():
     check("Raw job details action is available", controls["btn_raw_job_details"] is not None)
 
     # Exercise the current collapsible Accounting section.
-    before_accounting = accounting_box.GetLabel()
+    before_accounting = accounting_box.IsExpanded()
     controls["collapse_accounting"]()
-    collapsed_accounting = accounting_box.GetLabel()
+    collapsed_accounting = accounting_box.IsExpanded()
     check("Accounting section toggles", collapsed_accounting != before_accounting)
     controls["collapse_accounting"]()
-    check("Accounting section restores", accounting_box.GetLabel() == before_accounting)
+    check("Accounting section restores", accounting_box.IsExpanded() == before_accounting)
 
     # Select job 1002 — should clear old metadata
     jobs_ctrl.Select(1)

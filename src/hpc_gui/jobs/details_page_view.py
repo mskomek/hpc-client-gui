@@ -7,6 +7,30 @@ from typing import Any
 
 from hpc_gui.core.i18n import t
 
+_PANE_CLASSES: dict[int, Any] = {}
+
+
+def _collapsible_pane(wx, parent, label: str):
+    """CollapsiblePane whose label can be read back on every platform.
+
+    wxGTK's native expander returns "" from GetLabel(), even right after
+    SetLabel(); remember the last label so relabelling stays observable.
+    """
+    cls = _PANE_CLASSES.get(id(wx))
+    if cls is None:
+        class LabeledCollapsiblePane(wx.CollapsiblePane):
+            def SetLabel(self, label):  # noqa: N802 - wx API
+                self._hpc_label = str(label)
+                super().SetLabel(label)
+
+            def GetLabel(self):  # noqa: N802 - wx API
+                return getattr(self, "_hpc_label", None) or super().GetLabel()
+
+        cls = _PANE_CLASSES[id(wx)] = LabeledCollapsiblePane
+    pane = cls(parent, label=label, style=wx.CP_DEFAULT_STYLE)
+    pane._hpc_label = str(label)
+    return pane
+
 
 @dataclass
 class DetailsPage:
@@ -165,7 +189,7 @@ def build_details_page(wx, notebook, state: dict[str, Any], kwargs: dict[str, An
     values["nodes"] = values["nodes"]
     values["cpus"] = values["cpus"]
 
-    accounting = wx.CollapsiblePane(content, label=t("jobs.details_accounting"), style=wx.CP_DEFAULT_STYLE)
+    accounting = _collapsible_pane(wx, content, t("jobs.details_accounting"))
     accounting.Collapse(True)
     accounting_inner = accounting.GetPane()
     accounting_sizer = wx.BoxSizer(wx.VERTICAL)
@@ -187,7 +211,7 @@ def build_details_page(wx, notebook, state: dict[str, Any], kwargs: dict[str, An
     accounting_inner.SetSizer(accounting_sizer)
     content_sizer.Add(accounting, 0, wx.EXPAND | wx.ALL, 8)
 
-    advanced = wx.CollapsiblePane(content, label=t("jobs.details_all_fields"), style=wx.CP_DEFAULT_STYLE)
+    advanced = _collapsible_pane(wx, content, t("jobs.details_all_fields"))
     advanced.Collapse(True)
     advanced_inner = advanced.GetPane()
     advanced_sizer = wx.BoxSizer(wx.VERTICAL)
@@ -202,7 +226,7 @@ def build_details_page(wx, notebook, state: dict[str, Any], kwargs: dict[str, An
     advanced_inner.SetSizer(advanced_sizer)
     content_sizer.Add(advanced, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
-    raw_box = wx.CollapsiblePane(content, label=t("jobs.details_raw_output"), style=wx.CP_DEFAULT_STYLE)
+    raw_box = _collapsible_pane(wx, content, t("jobs.details_raw_output"))
     raw_box.Collapse(True)
     raw_inner = raw_box.GetPane()
     raw_sizer = wx.BoxSizer(wx.VERTICAL)
@@ -300,6 +324,5 @@ def bind_details_actions(wx, details, notebook, controller, navigate_files, kwar
             if callable(hook):
                 button.Bind(wx.EVT_BUTTON, lambda _event, cb=hook: cb(details.values["script_path"].GetValue()))
             else:
-                from hpc_gui.core.i18n import t
                 button.SetLabel(t("raw_viewer.copy"))
                 button.Bind(wx.EVT_BUTTON, lambda _event: copy_text(details.values["script_path"].GetValue()))
