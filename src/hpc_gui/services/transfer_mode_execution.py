@@ -77,7 +77,8 @@ def _reject_remote_partial_symlink(files, path):
         raise ValueError(f"Unsafe remote transfer partial: {path}")
 
 
-def execute_with_mode(files, item, progress, requested, decision, raw_transfer, *, verify_bytes=None):
+def execute_with_mode(files, item, progress, requested, decision, raw_transfer, *, verify_bytes=None,
+                      transfer_context=None):
     """Stage new files; preserve explicitly approved raw final-file resume.
 
     An approved overwrite uses atomic replacement when the backend exposes it.
@@ -121,6 +122,7 @@ def execute_with_mode(files, item, progress, requested, decision, raw_transfer, 
             require_valid_resume=allow_resume, cleanup_legacy_metadata=False,
             atomic_overwrite=final_exists and decision == "overwrite",
             no_replace=decision == "rename",
+            transfer_context=transfer_context,
         )
     if item.op == "download":
         return download_with_mode(
@@ -128,5 +130,6 @@ def execute_with_mode(files, item, progress, requested, decision, raw_transfer, 
             allow_resume=allow_resume, verify_bytes=verify_bytes,
             require_valid_resume=allow_resume, cleanup_legacy_metadata=False,
             no_replace=decision == "rename",
+            transfer_context=transfer_context,
         )
     raise ValueError(f"Unsupported transfer mode operation: {item.op}")

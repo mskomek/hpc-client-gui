@@ -1025,6 +1025,8 @@
     "status": "Queued: {pending} | Errors: {errors} | Completed: {completed}",
     "no_active_transfer": "No active transfer.",
     "active_item": "Running: {item}",
+    "cancelling": "Cancelling…",
+    "session_owner_busy": "The current transfer queue belongs to another session and still has running, pending, or failed work. Finish or remove that work before starting transfers for this session.",
     "progress_detail": "{item} — {done}/{total}, {speed}, remaining {eta}",
     "stopped_after_current": "Stopped after the current transfer.",
     "cancelled": "Transfer cancelled.",

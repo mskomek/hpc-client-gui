@@ -56,14 +56,19 @@ class TransferSessionController:
         self._run_item_accepts_decision = "conflict_decision" in parameters or any(
             parameter.kind is parameter.VAR_KEYWORD for parameter in parameters.values()
         )
+        self._run_item_accepts_context = "transfer_context" in parameters or any(
+            parameter.kind is parameter.VAR_KEYWORD for parameter in parameters.values()
+        )
         self.engine = TransferController(items, self._run_item, **kwargs)
         self.conflict_policy = "ask"
         self._queue_conflict_policy: tuple[str, bool] | None = None
         self._conflict_resolution_lock = Lock()
         self.checksum_enabled = False
 
-    def _run_item(self, item: TransferItem, progress) -> None:
+    def _run_item(self, item: TransferItem, progress, *, transfer_context=None) -> None:
         decision = None
+        if transfer_context is not None:
+            transfer_context.check_cancelled()
         if self._conflict_check:
             with self._conflict_resolution_lock:
                 if self.engine.cancel_requested:
@@ -147,10 +152,12 @@ class TransferSessionController:
                     raise TransferCancelled()
                 if decision not in {"overwrite", "resume", "rename"}:
                     raise ValueError(f"unsupported conflict decision: {decision}")
+        kwargs = {}
         if self._run_item_accepts_decision:
-            self._run_item_backend(item, progress, conflict_decision=decision)
-        else:
-            self._run_item_backend(item, progress)
+            kwargs["conflict_decision"] = decision
+        if self._run_item_accepts_context:
+            kwargs["transfer_context"] = transfer_context
+        self._run_item_backend(item, progress, **kwargs)
         if self.checksum_enabled and self._verify is not None and item.op in {"upload", "download"}:
             self._verify(item)
 
@@ -171,5 +178,10 @@ class TransferSessionController:
     def cancel(self) -> None:
         self.engine.cancel_all()
 
+    def enqueue_batch(self, batch: "TransferSessionController", items: Iterable[TransferItem]) -> bool:
+        """Append a prepared batch while retaining this queue's history and owner."""
+        additions = list(items)
+        batch.engine = self.engine
+        return self.engine.enqueue(additions, run_item=batch._run_item)
 
 __all__ = ["TransferSessionController", "TransferStatus"]

@@ -198,12 +198,13 @@ try:
     assert engine.completed == [items[0]]
     assert not engine.failed
     assert calls == ['first']
-    assert not controls['cancel'].IsEnabled()
     if action == 'clear':
+        assert not controls['cancel'].IsEnabled()
         assert not rows['queue_map']
         assert not controls['process_queue'].IsEnabled()
         assert controls['status'].GetLabel() == t('transfer.completed_tab')
     else:
+        assert controls['cancel'].IsEnabled()  # pending-only work remains cancellable
         pump_until(lambda: controls['process_queue'].IsEnabled()
                    and controls['status'].GetLabel() == t('transfer.stopped_after_current'))
         assert engine.pending == [items[1]]
@@ -221,18 +222,22 @@ try:
             assert controls['notebook'].GetPageText(0).endswith('(0)')
         else:
             if action == 'overlap':
+                third = TransferItem('upload', 'third', '/third')
                 second_controller = _start_file_transfers(
-                    state, None, [TransferItem('upload', 'third', '/third')])
-                assert second_controller is not controller
-                pump_until(lambda: second_controller.engine.wait(0))
+                    state, None, [third])
+                assert second_controller is controller
+                pump_until(lambda: id(third) in rows['queue_map'])
                 assert rows['controller'] is controller
-                assert calls == ['first', 'third']
+                assert calls == ['first']
+                assert engine.pending == [items[1], third]
                 assert controls['process_queue'].IsEnabled()
             click('process_queue')
-            pump_until(lambda: engine.wait(0) and len(rows['completed_map']) == 2
+            expected_completed = 3 if action == 'overlap' else 2
+            pump_until(lambda: engine.wait(0) and len(rows['completed_map']) == expected_completed
                        and controller not in state['transfer_sessions'])
-            assert not engine.failed and engine.completed == items
-            assert calls == (['first', 'third', 'second'] if action == 'overlap' else ['first', 'second'])
+            assert not engine.failed
+            assert engine.completed == (items + [third] if action == 'overlap' else items)
+            assert calls == (['first', 'second', 'third'] if action == 'overlap' else ['first', 'second'])
             assert not rows['queue_map'] and not controls['process_queue'].IsEnabled()
             assert not controls['stop'].IsEnabled() and not controls['cancel'].IsEnabled()
 finally:

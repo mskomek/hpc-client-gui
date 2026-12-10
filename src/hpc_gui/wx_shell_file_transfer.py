@@ -16,7 +16,7 @@ def _destination_exists(files, op: str, destination: str) -> bool:
     """Probe the destination namespace, not the source namespace."""
     return destination_exists(files, op, destination)
 
-def _run_file_view_item(files, item, progress, *, conflict_decision=None):
+def _run_file_view_item(files, item, progress, *, conflict_decision=None, transfer_context=None):
     """Execute one wx file-view transfer item against a files backend.
 
     ``progress`` is the engine callback: backends that accept
@@ -30,7 +30,7 @@ def _run_file_view_item(files, item, progress, *, conflict_decision=None):
     if item.op == "upload":
         method = files.resume_upload if conflict_decision == "resume" else files.upload
         try:
-            _call_transfer_with_progress(method, item.src, item.dst, progress)
+            _call_transfer_with_progress(method, item.src, item.dst, progress, transfer_context)
         except TransferCancelled:
             raise
         except Exception as error:
@@ -38,7 +38,7 @@ def _run_file_view_item(files, item, progress, *, conflict_decision=None):
     elif item.op == "download":
         method = files.resume_download if conflict_decision == "resume" else files.download
         try:
-            _call_transfer_with_progress(method, item.src, item.dst, progress)
+            _call_transfer_with_progress(method, item.src, item.dst, progress, transfer_context)
         except TransferCancelled:
             raise
         except Exception as error:
@@ -58,7 +58,7 @@ def _run_file_view_item(files, item, progress, *, conflict_decision=None):
     progress(1, 1)
 
 
-def _call_transfer_with_progress(method, src, dst, progress) -> None:
+def _call_transfer_with_progress(method, src, dst, progress, transfer_context=None) -> None:
     """Invoke a backend transfer method, forwarding engine progress.
 
     Backends accepting ``progress_cb`` (SSHFilesBackend upload/download and
@@ -71,10 +71,12 @@ def _call_transfer_with_progress(method, src, dst, progress) -> None:
         signature = inspect.signature(method)
     except (TypeError, ValueError):
         signature = None
+    kwargs = {}
     if signature is not None and "progress_cb" in signature.parameters:
-        method(src, dst, progress_cb=progress)
-    else:
-        method(src, dst)
+        kwargs["progress_cb"] = progress
+    if signature is not None and "transfer_context" in signature.parameters:
+        kwargs["transfer_context"] = transfer_context
+    method(src, dst, **kwargs)
 
 
 def _cancel_transfer_sessions(session_state) -> int:
@@ -183,6 +185,7 @@ def _start_file_transfers(session_state, lifecycle, items, *, on_progress=None, 
     generation = session_state.get("generation")
     requested_mode = session_state.get("ftp_transfer_type")
     mode_enabled = requested_mode is not None
+    batch_controller = None
     if mode_enabled:
         from hpc_gui.services.transfer_mode_execution import validate_staging_paths
 
@@ -220,7 +223,7 @@ def _start_file_transfers(session_state, lifecycle, items, *, on_progress=None, 
             parent, files, item, current, read_conflict_metadata(files, item, target_path=target_for(item)),
         )
 
-    def execute(backend, item, progress, conflict_decision):
+    def execute(backend, item, progress, conflict_decision, transfer_context=None):
         if mode_enabled and item.op in {"upload", "download"}:
             from hpc_gui.services.transfer_mode_execution import execute_with_mode, reserve_transfer_paths
 
@@ -230,24 +233,33 @@ def _start_file_transfers(session_state, lifecycle, items, *, on_progress=None, 
             with reserve_transfer_paths(files, item):
                 item.effective_mode = execute_with_mode(
                     backend, item, progress, requested_mode, conflict_decision, _run_file_view_item,
-                    verify_bytes=verify_bytes if controller.checksum_enabled else None,
+                    verify_bytes=verify_bytes if batch_controller.checksum_enabled else None,
+                    transfer_context=transfer_context,
                 )
         else:
-            _run_file_view_item(backend, item, progress, conflict_decision=conflict_decision)
+            _run_file_view_item(backend, item, progress, conflict_decision=conflict_decision,
+                                transfer_context=transfer_context)
 
-    def run_item(item, progress, *, conflict_decision=None):
+    def run_item(item, progress, *, conflict_decision=None, transfer_context=None):
         # FTP advertises serial queueing, but the browser/control connection
         # must still be independent of each transfer. SSH handles channel
         # isolation internally, so it does not need a second backend wrapper.
         opener = getattr(files, "open_transfer_backend", None)
         if item.op not in {"upload", "download"} or not callable(opener):
-            execute(files, item, progress, conflict_decision)
+            execute(files, item, progress, conflict_decision, transfer_context)
             return
-        backend = opener()
+        try:
+            opener_parameters = inspect.signature(opener).parameters
+        except (TypeError, ValueError):
+            opener_parameters = {}
+        backend = (
+            opener(transfer_context=transfer_context)
+            if "transfer_context" in opener_parameters else opener()
+        )
         if backend is None or backend is files:
             raise RuntimeError("Transfer backend factory did not return an isolated backend")
         try:
-            execute(backend, item, progress, conflict_decision)
+            execute(backend, item, progress, conflict_decision, transfer_context)
         finally:
             backend.close()
 
@@ -273,16 +285,10 @@ def _start_file_transfers(session_state, lifecycle, items, *, on_progress=None, 
         except Exception:
             return False
 
-    if embedded and _embedded_alive(embedded):
-        previous = getattr(embedded, "_wx_transfer_state", {}).get("controller")
-        previous_engine = getattr(previous, "engine", None)
-        if previous_engine is not None and (previous_engine.running or previous_engine.pending or previous_engine.failed):
-            # A second batch must not replace a live or resumable queue owner.
-            if parent is None:
-                import wx
-
-                parent = wx.GetTopLevelParent(embedded)
-            embedded = None
+    existing_controller = (
+        getattr(embedded, "_wx_transfer_state", {}).get("controller")
+        if embedded and _embedded_alive(embedded) else None
+    )
     if embedded and _embedded_alive(embedded):
         # Route shell's own file transfers to the embedded panel; keep detached path for external parents
         if parent is not None and _is_shell_window(parent):
@@ -291,6 +297,14 @@ def _start_file_transfers(session_state, lifecycle, items, *, on_progress=None, 
         elif parent is None:
             transfer_window = embedded
             use_embedded = True
+    binding = (id(session), generation)
+    existing_binding = getattr(existing_controller, "_wx_session_binding", binding)
+    existing_engine = getattr(existing_controller, "engine", None)
+    if use_embedded and existing_controller is not None and existing_binding != binding:
+        if (existing_engine is not None and (
+            existing_engine.running or existing_engine.pending or existing_engine.failed
+        )):
+            raise RuntimeError(t("transfer.session_owner_busy"))
     if not use_embedded and parent:
         import wx
 
@@ -360,14 +374,25 @@ def _start_file_transfers(session_state, lifecycle, items, *, on_progress=None, 
         on_start=register_run,
         on_done=finish_run,
     )
+    batch_controller = controller
     controller.configured_parallel_limit = configured_parallel_limit
     if _transfer_checksum_requested():
         controller.set_checksum_enabled(True)
-    if transfer_window:
-        transfer_window._wx_transfer_set_controller(controller)
     if session_state.get("conflict_policy"):
         controller.set_conflict_policy(session_state["conflict_policy"])
-    controller.start()
+    controller._wx_session_binding = binding
+    if use_embedded and existing_controller is not None:
+        if getattr(existing_controller, "_wx_session_binding", binding) == binding:
+            if existing_controller.enqueue_batch(controller, controller.engine.pending):
+                controller = existing_controller
+            else:
+                raise RuntimeError("The embedded transfer queue is cancelling; try again after it finishes")
+    if transfer_window:
+        current_owner = getattr(transfer_window, "_wx_transfer_state", {}).get("controller")
+        if current_owner is not controller:
+            transfer_window._wx_transfer_set_controller(controller)
+    if controller is batch_controller:
+        controller.start()
     if lifecycle is not None:
         register_cleanup = lifecycle.register_cleanup
         try:
@@ -378,6 +403,6 @@ def _start_file_transfers(session_state, lifecycle, items, *, on_progress=None, 
             register_cleanup(controller.cancel, worker_safe=True)
         else:
             register_cleanup(controller.cancel)
-        if transfer_window:
+        if transfer_window and controller is batch_controller:
             lifecycle.register_cleanup(lambda: transfer_window._wx_transfer_close(None))
     return controller

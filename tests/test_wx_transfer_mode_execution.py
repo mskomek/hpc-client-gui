@@ -220,6 +220,65 @@ def test_active_transfer_reservation_rejects_cross_queue_alias(tmp_path):
         pass
 
 
+def test_appended_batch_keeps_its_conflict_checksum_and_mode_settings(tmp_path, monkeypatch):
+    wx = pytest.importorskip("wx")
+    from hpc_gui.core.i18n import load_language
+    from hpc_gui.wx_transfer_workspace import build_transfers_panel
+    import hpc_gui.wx_shell_file_transfer as shell_transfer
+
+    load_language("en")
+    app = wx.App.Get() or wx.App(False)
+    frame = wx.Frame(None)
+    frame._wx_shell_controls = {}
+    panel = build_transfers_panel(frame)
+
+    class HashFiles(MockFilesBackend):
+        pass
+
+    files = HashFiles()
+    verified = []
+    checksum_choices = iter((True, False))
+    monkeypatch.setattr(shell_transfer, "_transfer_checksum_requested", lambda: next(checksum_choices))
+    monkeypatch.setattr(
+        shell_transfer, "_verify_transfer_bytes",
+        lambda _files, local, remote: verified.append((local, remote)),
+    )
+    state = {
+        "session": {"files": files},
+        "generation": 7,
+        "embedded_transfers_panel": panel,
+        "ftp_transfer_type": "ascii",
+        "conflict_policy": "skip",
+    }
+    source_one = tmp_path / "first.txt"
+    source_one.write_bytes(b"one\r\n")
+    first = TransferItem("upload", str(source_one), "/first.txt")
+    owner = _start_file_transfers(state, None, [first], files_backend=files)
+    assert owner.engine.wait(5)
+    assert first.effective_mode == "ascii"
+    assert len(verified) == 1
+    assert verified[0][1] == "/first.txt.part"
+
+    source_two = tmp_path / "second.txt"
+    source_two.write_bytes(b"new\r\n")
+    files._files["/second.txt"] = b"old"
+    state["ftp_transfer_type"] = "binary"
+    state["conflict_policy"] = "overwrite"
+    second = TransferItem("upload", str(source_two), "/second.txt")
+    appended_owner = _start_file_transfers(state, None, [second], files_backend=files)
+    assert appended_owner is owner
+    assert owner.engine.wait(5)
+    assert second.effective_mode == "binary"
+    assert files._files["/second.txt"] == b"new\r\n"
+    assert len(verified) == 1
+    assert owner.engine.failed == []
+
+    frame.Destroy()
+    for _ in range(3):
+        app.ProcessPendingEvents()
+        wx.YieldIfNeeded()
+
+
 @pytest.mark.parametrize("mode", ["binary", "ascii"])
 @pytest.mark.parametrize("outcome", ["success", "verify_failure", "cancel", "unsupported"])
 def test_ssh_overwrite_stages_before_atomic_publish(tmp_path, monkeypatch, mode, outcome):

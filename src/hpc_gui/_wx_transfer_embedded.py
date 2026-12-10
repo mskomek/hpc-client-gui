@@ -133,8 +133,11 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
                     state["failed_map"][iid] = item
                     error = str(getattr(item, "error_message", "") or "").strip()
                     failed_status = t("transfer.failed_tab")
+                    if getattr(item, "state", "") == "Cancelled":
+                        failed_status = t("transfer.cancelled")
                     if error:
-                        failed_status = f"{failed_status}: {error}"
+                        if getattr(item, "state", "") != "Cancelled":
+                            failed_status = f"{failed_status}: {error}"
                     add_row(state, failed_list, item, failed_status, "")
             update_tab_counts(notebook, state)
             update_button_state(host, state, controls, True)
@@ -220,9 +223,12 @@ def bind_embedded(host, state: dict[str, Any], controls: dict[str, Any]):
                 break
         if is_safe(host, state, status):
             try:
-                set_status(state, status, "transfer.cancelled")
-                controls["stop"].Disable()
-                controls["cancel"].Disable()
+                set_status(state, status, "transfer.cancelling")
+                for iid in state.get("active_rows", ()):
+                    row = find_row(state, queue_list, iid)
+                    if row != -1:
+                        queue_list.SetItem(row, 6, t("transfer.cancelling"))
+                update_button_state(host, state, controls, True)
             except RuntimeError:
                 pass
 

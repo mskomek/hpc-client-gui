@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
-from dataclasses import dataclass
+from dataclasses import dataclass, field as dataclass_field
+import inspect
 from threading import Event, Lock, Thread
 from typing import Callable, Iterable
 from collections import deque
 import os.path
 import posixpath
+from uuid import uuid4
+
+from hpc_gui.services.transfer_abort import TransferAborted, TransferContext
+from hpc_gui.services.transfer_lifecycle_log import log_transfer_event
 
 
 @dataclass
@@ -17,11 +22,14 @@ class TransferItem:
     recursive: bool = False
     priority: str = "Normal"
     cached_size: int | None = None
+    item_id: str = dataclass_field(default_factory=lambda: uuid4().hex, compare=False)
+    state: str = dataclass_field(default="Pending", compare=False)
+    error_class: str = dataclass_field(default="none", compare=False)
+    attempt: int = dataclass_field(default=0, compare=False)
 
     def label(self) -> str:
         name = (self.dst or self.src).rstrip("/").split("/")[-1]
         return f"{self.op}: {name or (self.dst or self.src)}"
-
 
 TRANSFER_PRIORITIES = ("Highest", "High", "Normal", "Low", "Lowest")
 COMPLETED_HISTORY_LIMIT = 1000
@@ -66,6 +74,22 @@ class TransferController:
         self._thread: Thread | None = None
         self._done = Event()
         self._accepting = False
+        self._contexts: dict[str, TransferContext] = {}
+        self._context_lock = Lock()
+        self._runner_accepts_context = self._accepts_transfer_context(run_item)
+        self._item_runners: dict[str, tuple[Callable, bool]] = {}
+        for item in self.items:
+            log_transfer_event("enqueued", item)
+
+    @staticmethod
+    def _accepts_transfer_context(run_item) -> bool:
+        try:
+            params = inspect.signature(run_item).parameters
+        except (TypeError, ValueError):
+            return False
+        return "transfer_context" in params or any(
+            param.kind is param.VAR_KEYWORD for param in params.values()
+        )
 
     @staticmethod
     def _normalize(items: list[TransferItem]) -> list[TransferItem]:
@@ -120,20 +144,39 @@ class TransferController:
                     self._on_start()
                 self._thread.start()
 
-    def enqueue(self, items: Iterable[TransferItem]) -> bool:
-        """Append work to a currently running queue."""
+    def enqueue(self, items: Iterable[TransferItem], *, run_item=None) -> bool:
+        """Atomically append work, restarting the same owner after idle if needed."""
         additions = list(items)
         if not additions:
             return True
-        with self._lock:
-            if self._cancel.is_set() or self._stop_after_current.is_set():
-                return False
-            if not self._accepting or self._done.is_set():
-                return False
-            self.items.extend(additions)
-            self._pending.extend(additions)
-        for item in additions:
-            self._emit_queue("queued", item)
+        start_thread = None
+        with self._start_lock:
+            previous = self._thread
+            if previous and previous.is_alive() and self._done.is_set():
+                previous.join()
+            with self._lock:
+                self.items.extend(additions)
+                self._pending.extend(additions)
+                if run_item is not None:
+                    accepts_context = self._accepts_transfer_context(run_item)
+                    for item in additions:
+                        self._item_runners[item.item_id] = (run_item, accepts_context)
+                if self._done.is_set() or not self._accepting:
+                    intentionally_stopped = self._done.is_set() and self._stop_after_current.is_set()
+                    if not intentionally_stopped:
+                        self._cancel.clear()
+                        self._stop_after_current.clear()
+                        self._done.clear()
+                        self._accepting = True
+                        start_thread = Thread(target=self._run, daemon=True)
+                        self._thread = start_thread
+                        if self._on_start:
+                            self._on_start()
+            for item in additions:
+                log_transfer_event("enqueued", item)
+                self._emit_queue("queued", item)
+            if start_thread is not None:
+                start_thread.start()
         return True
 
     def wait(self, timeout: float | None = None) -> bool:
@@ -141,8 +184,40 @@ class TransferController:
 
     def cancel_all(self) -> None:
         with self._lock:
+            already_requested = self._cancel.is_set()
             self._cancel.set()
             self._stop_after_current.set()
+        with self._context_lock:
+            contexts = tuple(self._contexts.values())
+        if not already_requested:
+            by_id = {item.item_id: item for item in self.items}
+        else:
+            by_id = {}
+        for context in contexts:
+            item = by_id.get(context.item_id)
+            if item is not None and context.claim_cancel_log():
+                log_transfer_event("cancel_requested", item)
+            context.abort()
+        pending_to_cancel = []
+        if not self.running and not contexts:
+            with self._lock:
+                pending_to_cancel = list(self._pending)
+                self._pending.clear()
+                self._accepting = False
+                if pending_to_cancel:
+                    self._done.set()
+        for item in pending_to_cancel:
+            item.state = "Cancelled"
+            item.error_class = "TransferCancelled"
+            with self._lock:
+                self._failed.append((item, "cancelled"))
+            log_transfer_event("cancel_requested", item)
+            log_transfer_event("cancel_completed", item)
+            log_transfer_event("terminal", item, state=item.state,
+                            error_class=item.error_class)
+            self._emit_queue("failed", item)
+        if pending_to_cancel and self._on_done:
+            self._on_done()
 
     def stop_after_current(self) -> None:
         with self._lock:
@@ -171,6 +246,7 @@ class TransferController:
         # restored items as queued (mirroring enqueue) so subscribers clear
         # their failed/completed rows instead of showing the item twice.
         for item in restored:
+            log_transfer_event("enqueued", item, retry="true")
             self._emit_queue("queued", item)
         return len(restored)
 
@@ -180,6 +256,7 @@ class TransferController:
             removed = list(self._pending)
             self._pending.clear()
         for item in removed:
+            self._drop_item_runner(item)
             self._emit_queue("removed", item)
 
     def remove_pending_items(self, items: Iterable[TransferItem]) -> int:
@@ -188,8 +265,13 @@ class TransferController:
             removed = [item for item in self._pending if id(item) in selected]
             self._pending = [item for item in self._pending if id(item) not in selected]
         for item in removed:
+            self._drop_item_runner(item)
             self._emit_queue("removed", item)
         return len(removed)
+
+    def _drop_item_runner(self, item: TransferItem) -> None:
+        with self._lock:
+            self._item_runners.pop(item.item_id, None)
 
     def set_pending_priorities(self, items: Iterable[TransferItem], priority: str) -> int:
         """Stable ordering inside transfer runs; never cross a filesystem barrier."""
@@ -228,6 +310,7 @@ class TransferController:
             self._failed = [(item, error) for item, error in self._failed
                             if id(item) not in removed_ids]
         for item in removed:
+            self._drop_item_runner(item)
             self._emit_queue("forgotten_failed", item)
         return len(removed)
 
@@ -242,6 +325,7 @@ class TransferController:
                 maxlen=self._completed.maxlen,
             )
         for item in removed:
+            self._drop_item_runner(item)
             self._emit_queue("forgotten_completed", item)
         return len(removed)
 
@@ -302,38 +386,74 @@ class TransferController:
                 else:
                     self._failed_directories.add(key)
         if error is None:
+            item.state = "Completed"
             with self._lock:
                 evicted = self._completed[0] if len(self._completed) == self._completed.maxlen else None
                 self._completed.append(item)
+        else:
+            item.state = "Cancelled" if error == "cancelled" else "Failed"
+            with self._lock:
+                self._failed.append((item, error))
+        if error is None:
+            self._drop_item_runner(item)
+        with self._context_lock:
+            context = self._contexts.pop(item.item_id, None)
+        if context is not None and context.cancelled:
+            log_transfer_event("cancel_completed", item)
+        log_transfer_event("terminal", item, state=item.state,
+                        error_class=getattr(item, "error_class", "none"))
+        if error is None:
             if evicted is not None:
+                self._drop_item_runner(evicted)
                 self._emit_queue("forgotten_completed", evicted)
             self._emit_queue("completed", item)
         else:
-            with self._lock:
-                self._failed.append((item, error))
             self._emit_queue("failed", item)
     def _emit_queue(self, event: str, item: TransferItem) -> None:
         if self._on_queue:
             self._on_queue(event, item)
 
     def _one(self, item: TransferItem) -> tuple[TransferItem, str | None]:
+        item.error_class = "none"
+        context = TransferContext(
+            item.item_id,
+            phase_callback=lambda phase: log_transfer_event("phase", item, phase=phase),
+        )
+        with self._context_lock:
+            self._contexts[item.item_id] = context
+        if self._cancel.is_set():
+            if context.claim_cancel_log():
+                log_transfer_event("cancel_requested", item)
+            context.abort()
         try:
+            context.set_phase("preparing")
             blocked = self._failed_parent(item)
             if blocked is not None:
                 raise RuntimeError(f"Destination directory prerequisite failed: {blocked}")
 
             def progress(done: int, total: int) -> None:
-                if self._cancel.is_set():
+                if self._cancel.is_set() or context.cancelled:
                     raise TransferCancelled()
                 if self._on_progress:
                     self._on_progress(item, int(done), int(total))
-            self._run_item(item, progress)
-            if self._cancel.is_set():
+            runner, accepts_context = self._item_runners.get(
+                item.item_id, (self._run_item, self._runner_accepts_context)
+            )
+            if accepts_context:
+                runner(item, progress, transfer_context=context)
+            else:
+                runner(item, progress)
+            if self._cancel.is_set() or context.cancelled:
                 return item, "cancelled"
             return item, None
+        except TransferAborted:
+            return item, "cancelled"
         except TransferCancelled:
             return item, "cancelled"
         except Exception as exc:
+            item.error_class = type(exc).__name__
+            if context.cancelled:
+                return item, "cancelled"
             return item, str(exc) or type(exc).__name__
 
     def _run(self) -> None:
@@ -342,6 +462,9 @@ class TransferController:
             with ThreadPoolExecutor(max_workers=self.parallel_limit) as executor:
                 while batch := self._take_batch(previous_op):
                     for item in batch:
+                        item.attempt += 1
+                        item.state = "Running"
+                        log_transfer_event("started", item)
                         self._emit_queue("started", item)
                     previous_op = batch[-1].op
                     if batch[0].op not in {"upload", "download"}:

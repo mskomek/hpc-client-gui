@@ -4,6 +4,7 @@ import os
 import posixpath
 import shlex
 import stat as pystat
+import inspect
 from typing import Iterator, List, Tuple
 from uuid import uuid4
 
@@ -57,6 +58,27 @@ class SSHFilesBackend(SSHTextMixin, FilesBackend):
     def supports_parallel_transfers(self) -> bool:
         """Whether this connection can create an SFTP channel per transfer."""
         return self._supports_parallel_transfers
+
+    def _open_item_sftp(self, transfer_context=None):
+        opener = self.ssh.open_transfer_sftp
+        try:
+            accepts_context = "transfer_context" in inspect.signature(opener).parameters
+        except (TypeError, ValueError):
+            accepts_context = False
+        return opener(transfer_context=transfer_context) if accepts_context else opener()
+
+    @staticmethod
+    def _close_item_sftp(sftp, transfer_context=None) -> None:
+        channel = None
+        try:
+            channel = sftp.get_channel()
+        except Exception:
+            pass
+        try:
+            sftp.close()
+        finally:
+            if transfer_context is not None and channel is not None:
+                transfer_context.release_handle(channel)
 
     def listdir(self, remote_dir: str) -> List[str]:
         with _translate_remote_errors(remote_dir):
@@ -154,13 +176,13 @@ class SSHFilesBackend(SSHTextMixin, FilesBackend):
             mode=mode,
         )
 
-    def download(self, remote_path: str, local_path: str, progress_cb=None) -> None:
-        self._download(remote_path, local_path, progress_cb, resume=False)
+    def download(self, remote_path: str, local_path: str, progress_cb=None, *, transfer_context=None) -> None:
+        self._download(remote_path, local_path, progress_cb, resume=False, transfer_context=transfer_context)
 
-    def resume_download(self, remote_path: str, local_path: str, progress_cb=None) -> None:
-        self._download(remote_path, local_path, progress_cb, resume=True)
+    def resume_download(self, remote_path: str, local_path: str, progress_cb=None, *, transfer_context=None) -> None:
+        self._download(remote_path, local_path, progress_cb, resume=True, transfer_context=transfer_context)
 
-    def _download(self, remote_path: str, local_path: str, progress_cb=None, *, resume: bool) -> None:
+    def _download(self, remote_path: str, local_path: str, progress_cb=None, *, resume: bool, transfer_context=None) -> None:
         """Download a remote file.
 
         ``resume=False`` always replaces the local file from byte zero.
@@ -169,8 +191,10 @@ class SSHFilesBackend(SSHTextMixin, FilesBackend):
         already match, and is rejected when the local file is larger than the
         remote one.
         """
-        sftp = self.ssh.open_transfer_sftp()
+        sftp = self._open_item_sftp(transfer_context)
         try:
+            if transfer_context is not None:
+                transfer_context.set_phase("transferring")
             with _translate_remote_errors(remote_path):
                 remote_size = int(getattr(sftp.stat(remote_path), "st_size", 0) or 0)
             local_size = 0
@@ -224,17 +248,19 @@ class SSHFilesBackend(SSHTextMixin, FilesBackend):
                                 progress_cb(downloaded, remote_size)
         finally:
             try:
-                sftp.close()
+                if transfer_context is not None:
+                    transfer_context.set_phase("finalizing")
+                self._close_item_sftp(sftp, transfer_context)
             except Exception:
                 pass
 
-    def upload(self, local_path: str, remote_path: str, progress_cb=None) -> None:
-        self._upload(local_path, remote_path, progress_cb, resume=False)
+    def upload(self, local_path: str, remote_path: str, progress_cb=None, *, transfer_context=None) -> None:
+        self._upload(local_path, remote_path, progress_cb, resume=False, transfer_context=transfer_context)
 
-    def resume_upload(self, local_path: str, remote_path: str, progress_cb=None) -> None:
-        self._upload(local_path, remote_path, progress_cb, resume=True)
+    def resume_upload(self, local_path: str, remote_path: str, progress_cb=None, *, transfer_context=None) -> None:
+        self._upload(local_path, remote_path, progress_cb, resume=True, transfer_context=transfer_context)
 
-    def _upload(self, local_path: str, remote_path: str, progress_cb=None, *, resume: bool) -> None:
+    def _upload(self, local_path: str, remote_path: str, progress_cb=None, *, resume: bool, transfer_context=None) -> None:
         """Upload a local file.
 
         ``resume=False`` always replaces the remote file from byte zero.
@@ -243,8 +269,10 @@ class SSHFilesBackend(SSHTextMixin, FilesBackend):
         sizes already match, and is rejected when the remote file is larger than
         the local one.
         """
-        sftp = self.ssh.open_transfer_sftp()
+        sftp = self._open_item_sftp(transfer_context)
         try:
+            if transfer_context is not None:
+                transfer_context.set_phase("transferring")
             local_size = os.path.getsize(local_path)
             remote_size = 0
             try:
@@ -295,11 +323,14 @@ class SSHFilesBackend(SSHTextMixin, FilesBackend):
                                 progress_cb(sent, local_size)
         finally:
             try:
-                sftp.close()
+                if transfer_context is not None:
+                    transfer_context.set_phase("finalizing")
+                self._close_item_sftp(sftp, transfer_context)
             except Exception:
                 pass
 
-    def atomic_replace_upload(self, local_path: str, remote_path: str, *, progress_cb=None, verify_bytes=None) -> None:
+    def atomic_replace_upload(self, local_path: str, remote_path: str, *, progress_cb=None, verify_bytes=None,
+                              transfer_context=None) -> None:
         """Stage an approved overwrite, verify it, then publish via POSIX rename.
 
         Never truncate the existing destination or delete it to emulate a
@@ -307,9 +338,11 @@ class SSHFilesBackend(SSHTextMixin, FilesBackend):
         safely. The exclusive, per-attempt temporary name is not a resume file.
         """
         temporary = posixpath.join(posixpath.dirname(remote_path), f".hpc-upload-{uuid4().hex}")
-        sftp = self.ssh.open_transfer_sftp()
+        sftp = self._open_item_sftp(transfer_context)
         owned = False
         try:
+            if transfer_context is not None:
+                transfer_context.set_phase("transferring")
             replace = getattr(sftp, "posix_rename", None)
             if not callable(replace):
                 raise RuntimeError("SFTP server does not support atomic replacement")
@@ -340,7 +373,9 @@ class SSHFilesBackend(SSHTextMixin, FilesBackend):
                 except Exception:
                     pass
             try:
-                sftp.close()
+                if transfer_context is not None:
+                    transfer_context.set_phase("finalizing")
+                self._close_item_sftp(sftp, transfer_context)
             except Exception:
                 pass
 

@@ -452,9 +452,9 @@ class SSHClientWrapper:
         """Persistent listing channel (facade over the channel manager)."""
         return self._sftp_channels.listing_channel
 
-    def open_transfer_sftp(self):
+    def open_transfer_sftp(self, transfer_context=None):
         """Open an isolated SFTP channel for one upload or download."""
-        return self._sftp_channels.open_transfer_sftp()
+        return self._sftp_channels.open_transfer_sftp(transfer_context=transfer_context)
 
     def _drop_listing_sftp(self) -> None:
         self._sftp_channels.drop_listing_sftp()

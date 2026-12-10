@@ -47,7 +47,7 @@ def _upload_remote(
     resume_registry=None,
     *, allow_resume: bool = True, stage_remote: bool = True, verify_bytes=None,
     require_valid_resume: bool = False, cleanup_legacy_metadata: bool = True,
-    atomic_overwrite: bool = False, no_replace: bool = False,
+    atomic_overwrite: bool = False, no_replace: bool = False, transfer_context=None,
 ) -> None:
     """Upload to a server-side ``<remote>.part`` and rename once when the
     backend can rename; otherwise upload directly to the final name.
@@ -58,7 +58,8 @@ def _upload_remote(
     """
     atomic_replace = getattr(files, "atomic_replace_upload", None)
     if atomic_overwrite and callable(atomic_replace):
-        atomic_replace(local_path, remote_path, progress_cb=progress_cb, verify_bytes=verify_bytes)
+        atomic_replace(local_path, remote_path, progress_cb=progress_cb, verify_bytes=verify_bytes,
+                       transfer_context=transfer_context)
         return
     rename = getattr(files, "rename", None)
     if not stage_remote or not callable(rename):
@@ -66,7 +67,7 @@ def _upload_remote(
             raise ValueError("Backend cannot stage a renamed upload")
         if require_valid_resume:
             raise ValueError("Backend cannot resume a staged upload")
-        _upload_file(files, local_path, remote_path, progress_cb=progress_cb)
+        _upload_file(files, local_path, remote_path, progress_cb=progress_cb, transfer_context=transfer_context)
         if verify_bytes is not None:
             verify_bytes(local_path, remote_path)
         return
@@ -137,7 +138,8 @@ def _upload_remote(
             tracked_progress = progress_with_resume_checkpoints(
                 registry, key, identity, temp_remote, progress_cb
             )
-            _upload_file(files, local_path, temp_remote, progress_cb=tracked_progress, resume=resume)
+            _upload_file(files, local_path, temp_remote, progress_cb=tracked_progress, resume=resume,
+                         transfer_context=transfer_context)
     except Exception:
         if registry:
             try:
@@ -166,7 +168,7 @@ def _upload_remote(
             pass
 
 
-def _upload_file(files, local_path: str, remote_path: str, progress_cb=None, *, resume: bool = False) -> None:
+def _upload_file(files, local_path: str, remote_path: str, progress_cb=None, *, resume: bool = False, transfer_context=None) -> None:
     method = getattr(files, "resume_upload", None) if resume else None
     if not callable(method):
         method = files.upload
@@ -174,10 +176,12 @@ def _upload_file(files, local_path: str, remote_path: str, progress_cb=None, *, 
         signature = inspect.signature(method)
     except (TypeError, ValueError):
         signature = None
+    kwargs = {}
     if signature is not None and "progress_cb" in signature.parameters:
-        method(local_path, remote_path, progress_cb=progress_cb)
-    else:
-        method(local_path, remote_path)
+        kwargs["progress_cb"] = progress_cb
+    if signature is not None and "transfer_context" in signature.parameters:
+        kwargs["transfer_context"] = transfer_context
+    method(local_path, remote_path, **kwargs)
 
 
 def upload_with_mode(
@@ -188,7 +192,7 @@ def upload_with_mode(
     progress_cb=None,
     *, allow_resume: bool = True, stage_remote: bool = True, verify_bytes=None,
     require_valid_resume: bool = False, cleanup_legacy_metadata: bool = True,
-    atomic_overwrite: bool = False, no_replace: bool = False,
+    atomic_overwrite: bool = False, no_replace: bool = False, transfer_context=None,
 ) -> str:
     with open(local_path, "rb") as source:
         sample = source.read(CHUNK_SIZE)
@@ -216,6 +220,7 @@ def upload_with_mode(
             allow_resume=allow_resume, stage_remote=stage_remote, verify_bytes=verify_bytes,
             require_valid_resume=require_valid_resume, cleanup_legacy_metadata=cleanup_legacy_metadata,
             atomic_overwrite=atomic_overwrite, no_replace=no_replace,
+            transfer_context=transfer_context,
         )
         return effective
     # ASCII conversion streams the source so its line endings can be
@@ -236,6 +241,7 @@ def upload_with_mode(
             allow_resume=allow_resume, stage_remote=stage_remote, verify_bytes=verify_bytes,
             require_valid_resume=require_valid_resume, cleanup_legacy_metadata=cleanup_legacy_metadata,
             atomic_overwrite=atomic_overwrite, no_replace=no_replace,
+            transfer_context=transfer_context,
         )
     finally:
         if temp_path:
@@ -246,7 +252,7 @@ def upload_with_mode(
     return effective
 
 
-def _download_file(files, remote_path: str, local_path: str, progress_cb=None, *, resume: bool = False) -> None:
+def _download_file(files, remote_path: str, local_path: str, progress_cb=None, *, resume: bool = False, transfer_context=None) -> None:
     method = getattr(files, "resume_download", None) if resume else None
     if not callable(method):
         method = files.download
@@ -254,10 +260,12 @@ def _download_file(files, remote_path: str, local_path: str, progress_cb=None, *
         signature = inspect.signature(method)
     except (TypeError, ValueError):
         signature = None
+    kwargs = {}
     if signature is not None and "progress_cb" in signature.parameters:
-        method(remote_path, local_path, progress_cb=progress_cb)
-    else:
-        method(remote_path, local_path)
+        kwargs["progress_cb"] = progress_cb
+    if signature is not None and "transfer_context" in signature.parameters:
+        kwargs["transfer_context"] = transfer_context
+    method(remote_path, local_path, **kwargs)
 
 
 def _current_umask() -> int:
@@ -301,7 +309,7 @@ def download_with_mode(
     progress_cb=None,
     *, allow_resume: bool = True, verify_bytes=None,
     require_valid_resume: bool = False, cleanup_legacy_metadata: bool = True,
-    no_replace: bool = False,
+    no_replace: bool = False, transfer_context=None,
 ) -> str:
     destination = Path(local_path).expanduser()
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -400,7 +408,8 @@ def download_with_mode(
             tracked_progress = progress_with_resume_checkpoints(
                 registry, key, identity, part_identity, progress_cb
             )
-            _download_file(files, remote_path, str(part_path), progress_cb=tracked_progress, resume=resume)
+            _download_file(files, remote_path, str(part_path), progress_cb=tracked_progress, resume=resume,
+                           transfer_context=transfer_context)
     except Exception:
         if registry:
             try:
