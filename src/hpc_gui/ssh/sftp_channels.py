@@ -25,6 +25,37 @@ _SFTP_SETUP_TIMEOUT_SECONDS = 15
 _SFTP_LISTING_TIMEOUT_SECONDS = 15
 
 
+def serialize_shared_sftp(sftp):
+    """Make the shared metadata SFTP client safe for concurrent callers.
+
+    Paramiko's synchronous ``_request`` sends a request, then reads responses
+    until its own id arrives; a response read by another thread for a
+    different id is dropped. Two transfer workers calling ``stat`` on the
+    shared client at once could therefore both wait forever. Serialize every
+    synchronous request (SFTPFile operations also call ``sftp._request``) and
+    bound each wait with the transfer timeout.
+    """
+    if sftp is None or getattr(sftp, "_hpc_serialized", False):
+        return sftp
+    request = getattr(sftp, "_request", None)
+    if callable(request):
+        lock = threading.RLock()
+
+        def locked_request(*args, **kwargs):
+            with lock:
+                return request(*args, **kwargs)
+
+        sftp._request = locked_request
+    get_channel = getattr(sftp, "get_channel", None)
+    channel = get_channel() if callable(get_channel) else None
+    if channel is not None:
+        with contextlib.suppress(Exception):
+            channel.settimeout(_SFTP_TRANSFER_TIMEOUT_SECONDS)
+    with contextlib.suppress(Exception):
+        sftp._hpc_serialized = True
+    return sftp
+
+
 def _invoke_subsystem_bounded(channel, timeout: float) -> None:
     """Bound Paramiko's acknowledgement Event wait with a public close fence."""
     finished = threading.Event()

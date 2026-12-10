@@ -38,6 +38,7 @@ from hpc_gui.ssh.host_keys import (
 )
 from hpc_gui.ssh.sftp_channels import (
     SFTPChannelManager,
+    serialize_shared_sftp,
     _SFTP_LISTING_TIMEOUT_SECONDS,  # noqa: F401  (re-exported facade constant)
     _SFTP_TRANSFER_TIMEOUT_SECONDS,  # noqa: F401  (re-exported facade constant)
 )
@@ -344,7 +345,7 @@ class SSHClientWrapper:
         try:
             self.log("SSH: opening remote shell and SFTP")
             self._start_shell_session()
-            self.sftp = self.client.open_sftp()
+            self.sftp = serialize_shared_sftp(self.client.open_sftp())
         except Exception:
             # Shell/SFTP initialization failure: full target + jump cleanup.
             self.close()
