@@ -10,12 +10,12 @@ import subprocess
 import sys
 import threading
 import time
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
 
 from hpc_gui.core.paths import app_data_dir, app_log_dir
 from hpc_gui.services import process_registry
+from hpc_gui.services.embedded_xserver_status import EmbeddedXStatus
 from hpc_gui.services.embedded_xserver_authcheck import (
     enforce_auth_selfcheck,
     probe_unauthenticated_setup,
@@ -67,17 +67,6 @@ def _is_windows() -> bool:
         return os.name == "nt"
     except Exception:
         return False
-
-
-@dataclass(frozen=True)
-class EmbeddedXStatus:
-    """Snapshot for the UI (piece 3): what the embedded server is doing."""
-
-    available: bool
-    source: str | None = None
-    running: bool = False
-    display: str | None = None
-    last_error: str = ""
 
 
 class EmbeddedXServer:
@@ -253,6 +242,7 @@ class EmbeddedXServer:
             self._note_failure("VcXsrv executable not found")
             return None
         tried: set[int] = set()
+        last_auth_reason: str | None = None
         for _attempt in range(MAX_START_ATTEMPTS):
             if self._stop_flagged():
                 self._consume_stop_flag()
@@ -333,8 +323,16 @@ class EmbeddedXServer:
                 auth_reason = enforce_auth_selfcheck(
                     port, self._auth_probe, proc, auth_path, STOP_WAIT_SECONDS)
                 if auth_reason is not None:
-                    self._note_failure(auth_reason)
-                    return None
+                    if self._stop_flagged():
+                        self._consume_stop_flag()
+                        return None
+                    _log.warning(
+                        "embedded VcXsrv auth self-check failed on :%s; retrying",
+                        display,
+                    )
+                    last_auth_reason = auth_reason
+                    tried.add(display)
+                    continue
                 try:
                     process_registry.register(
                         proc.pid,
@@ -378,6 +376,8 @@ class EmbeddedXServer:
                 continue
             self._note_failure(reason)
             return None
+        if last_auth_reason is not None:
+            self._note_failure(last_auth_reason)
         return None
 
     def status(self) -> EmbeddedXStatus:

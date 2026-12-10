@@ -135,12 +135,22 @@ def test_classify_probe_bytes():
 def test_accepted_stops_and_returns_none(dirs, monkeypatch, tmp_path):
     exe = _stub_exe(tmp_path / "vcxsrv.exe")
     srv = _server(monkeypatch, exe, auth_probe=lambda port: 1)
-    proc = FakeProc()
-    _spawn_ok(monkeypatch, proc)
+    procs = [FakeProc(), FakeProc(), FakeProc()]
+    it = iter(procs)
+    calls: list = []
+
+    def fake_spawn(exe_arg, args, **kwargs):
+        calls.append(list(args))
+        return next(it)
+
+    monkeypatch.setattr(ex, "spawn_vcxsrv_process", fake_spawn)
     assert srv.ensure_started(timeout=2.0) is None
-    assert proc.kill_calls == 1 and proc.wait_calls
+    assert len(calls) == ex.MAX_START_ATTEMPTS
+    for proc in procs:
+        assert proc.kill_calls == 1 and proc.wait_calls
     assert list((dirs.data / "x11").glob("Xauthority.*")) == []
-    assert proc.pid in dirs.unregistered
+    for proc in procs:
+        assert proc.pid in dirs.unregistered
     assert "accepted a connection without" in srv.status().last_error
     assert "stopped for safety" in srv.status().last_error
     assert srv.status().running is False
@@ -153,12 +163,22 @@ def test_timeout_stops_and_returns_none(dirs, monkeypatch, tmp_path):
         raise TimeoutError("timed out")
 
     srv = _server(monkeypatch, exe, auth_probe=boom)
-    proc = FakeProc()
-    _spawn_ok(monkeypatch, proc)
+    procs = [FakeProc(), FakeProc(), FakeProc()]
+    it = iter(procs)
+    calls: list = []
+
+    def fake_spawn(exe_arg, args, **kwargs):
+        calls.append(list(args))
+        return next(it)
+
+    monkeypatch.setattr(ex, "spawn_vcxsrv_process", fake_spawn)
     assert srv.ensure_started(timeout=2.0) is None
-    assert proc.kill_calls == 1 and proc.wait_calls
+    assert len(calls) == ex.MAX_START_ATTEMPTS
+    for proc in procs:
+        assert proc.kill_calls == 1 and proc.wait_calls
     assert list((dirs.data / "x11").glob("Xauthority.*")) == []
-    assert proc.pid in dirs.unregistered
+    for proc in procs:
+        assert proc.pid in dirs.unregistered
     assert srv.status().last_error != ""
     assert srv.status().running is False
 
@@ -166,10 +186,19 @@ def test_timeout_stops_and_returns_none(dirs, monkeypatch, tmp_path):
 def test_connection_error_stops(dirs, monkeypatch, tmp_path):
     exe = _stub_exe(tmp_path / "vcxsrv.exe")
     srv = _server(monkeypatch, exe, auth_probe=lambda port: None)
-    proc = FakeProc()
-    _spawn_ok(monkeypatch, proc)
+    procs = [FakeProc(), FakeProc(), FakeProc()]
+    it = iter(procs)
+    calls: list = []
+
+    def fake_spawn(exe_arg, args, **kwargs):
+        calls.append(list(args))
+        return next(it)
+
+    monkeypatch.setattr(ex, "spawn_vcxsrv_process", fake_spawn)
     assert srv.ensure_started(timeout=2.0) is None
-    assert proc.kill_calls == 1
+    assert len(calls) == ex.MAX_START_ATTEMPTS
+    for proc in procs:
+        assert proc.kill_calls == 1
     assert list((dirs.data / "x11").glob("Xauthority.*")) == []
 
 
@@ -225,16 +254,51 @@ def test_probe_runs_after_readiness_before_target(dirs, monkeypatch, tmp_path):
     assert events == ["ready", "probe"]
 
 
-def test_no_retry_after_auth_failure(dirs, monkeypatch, tmp_path):
+def test_auth_failure_retries_until_exhausted(dirs, monkeypatch, tmp_path):
     exe = _stub_exe(tmp_path / "vcxsrv.exe")
     srv = _server(monkeypatch, exe, auth_probe=lambda port: 1)
     procs = [FakeProc(), FakeProc(), FakeProc()]
     it = iter(procs)
-    monkeypatch.setattr(
-        ex, "spawn_vcxsrv_process", lambda *a, **k: next(it))
+    calls: list = []
+
+    def fake_spawn(exe_arg, args, **kwargs):
+        calls.append(list(args))
+        return next(it)
+
+    monkeypatch.setattr(ex, "spawn_vcxsrv_process", fake_spawn)
     assert srv.ensure_started(timeout=2.0) is None
-    assert procs[0].kill_calls == 1
-    assert procs[1].kill_calls == 0 and procs[2].kill_calls == 0
+    assert len(calls) == ex.MAX_START_ATTEMPTS
+    for proc in procs:
+        assert proc.kill_calls == 1 and proc.wait_calls
+    assert list((dirs.data / "x11").glob("Xauthority.*")) == []
+    for proc in procs:
+        assert proc.pid in dirs.unregistered
+    assert "accepted a connection without" in srv.status().last_error
+
+
+def test_auth_failure_first_then_success_uses_second(dirs, monkeypatch, tmp_path):
+    exe = _stub_exe(tmp_path / "vcxsrv.exe")
+    answers = iter([1, 0])
+    srv = _server(monkeypatch, exe, auth_probe=lambda port: next(answers))
+    first, second = FakeProc(), FakeProc()
+    procs = iter([first, second])
+    calls: list = []
+
+    def fake_spawn(exe_arg, args, **kwargs):
+        calls.append(list(args))
+        return next(procs)
+
+    monkeypatch.setattr(ex, "spawn_vcxsrv_process", fake_spawn)
+    target = srv.ensure_started(timeout=2.0)
+    assert target is not None
+    assert target.port == 6000 + 11
+    assert len(calls) == 2
+    assert first.kill_calls == 1 and first.wait_calls
+    assert first.pid in dirs.unregistered
+    assert second.kill_calls == 0
+    assert dirs.registered and dirs.registered[0][0] == second.pid
+    files = list((dirs.data / "x11").glob("Xauthority.*"))
+    assert len(files) == 1
 
 
 def test_real_probe_is_default():
