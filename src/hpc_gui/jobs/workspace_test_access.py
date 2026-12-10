@@ -65,6 +65,7 @@ def _controls(views, callbacks) -> dict[str, Any]:
         "accounting_warning": details.accounting_warning,
         "cluster_servers_box": cluster.servers_box,
         "cluster_status_text": cluster.status_text,
+        "cluster_last_update": cluster.last_update,
         "advanced_box": details.advanced_box,
         "files_browser": files.browser,
         "files_model": files.model,

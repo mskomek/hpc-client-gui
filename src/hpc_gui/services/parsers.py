@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from hpc_gui.services.cluster_server_status import ClusterServerStatus
+from hpc_gui.services.ansi_text import strip_ansi
 from hpc_gui.services.parser_registry import register_parser
 
 
@@ -253,14 +254,13 @@ def _parse_truba_lssrv_v1(raw_text: str, parser_config: dict[str, Any] | None = 
     waiting jobs (total), total nodes, maximum job time, minimum/maximum nodes
     per job, cores per node, and RAM (MB) per core.
     """
-    text = str(raw_text or "")
+    text = strip_ansi(str(raw_text or ""))
     if not text.strip():
         return []
 
-    ansi = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))")
     border = re.compile(r"[┌┐└┘├┤┬┴┼─═╔╗╚╝╠╣╦╩╬┏┓┗┛┣┫┳┻╋╭╮╯╰]")
     count = re.compile(r"(?:\d+|N/?A|-)", re.IGNORECASE)
-    lines = [ansi.sub("", line) for line in text.splitlines() if ansi.sub("", line).strip()]
+    lines = [line for line in text.splitlines() if line.strip()]
     header = " ".join(lines[:5]).lower()
     required_header_words = ("partition", "cpus", "wait", "jobs", "nodes", "max", "job", "time", "min", "core", "ram")
     if not all(word in header for word in required_header_words):
@@ -268,10 +268,14 @@ def _parse_truba_lssrv_v1(raw_text: str, parser_config: dict[str, Any] | None = 
 
     results: list[ClusterServerStatus] = []
     saw_row = False
+    update_match = re.search(r"LAST\s+UPDATE\s*:\s*([^\r\n]*)", text, re.IGNORECASE)
+    last_update = update_match.group(1).strip() if update_match else ""
 
     for raw_line in text.splitlines():
-        line = ansi.sub("", raw_line).strip()
+        line = raw_line.strip()
         if not line:
+            continue
+        if re.match(r"LAST\s+UPDATE\s*:", line, re.IGNORECASE):
             continue
 
         if any(separator in line for separator in ("|", "│", "┃")):
@@ -283,8 +287,9 @@ def _parse_truba_lssrv_v1(raw_text: str, parser_config: dict[str, Any] | None = 
         if len(fields) == 12 and fields[-1].upper() == "MB":
             fields[10] = f"{fields[10]} MB"
             fields.pop()
-        if len(fields) != 11 or not count.fullmatch(fields[1]) or not count.fullmatch(fields[2]):
+        if len(fields) < 3 or not count.fullmatch(fields[1]) or not count.fullmatch(fields[2]):
             continue
+        fields = (fields + [""] * 11)[:11]
 
         results.append(ClusterServerStatus(
             partition=fields[0],
@@ -299,6 +304,7 @@ def _parse_truba_lssrv_v1(raw_text: str, parser_config: dict[str, Any] | None = 
             cores_per_node=fields[9],
             memory_mb_per_core=fields[10],
             raw_row=raw_line,
+            last_update=last_update,
         ))
 
     if saw_row and not results:

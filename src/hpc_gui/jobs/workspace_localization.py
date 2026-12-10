@@ -44,6 +44,7 @@ class JobsLocalizationBindings:
     raw_accounting_button: Any
     cluster_heading: Any
     cluster_status_text: Any
+    cluster_last_update: Any
     cluster_servers_box: Any
     cluster_refresh_button: Any
     cluster_raw_button: Any
@@ -144,10 +145,19 @@ class JobsLocalizationController:
         b.cluster_status_text.SetLabel(t(b.state.get(
             "cluster_status_key", "jobs_outputs.no_cluster_connection"
         )))
+        last_update = b.state.get("cluster_last_update", "")
+        b.cluster_last_update.SetLabel(
+            t("jobs_outputs.last_update").format(value=last_update) if last_update else ""
+        )
         b.cluster_servers_box.SetLabel(t("jobs.cluster_servers"))
         b.cluster_refresh_button.SetLabel(t("jobs.refresh"))
         b.cluster_raw_button.SetLabel(t("raw_viewer.raw_server_status"))
-        for index, key in enumerate(("partition", "free_cpus", "total_cpus", "memory_per_core")):
+        cluster_columns = (
+            "partition", "free_cpus", "total_cpus", "cpu_usage_percent",
+            "waiting_resources", "waiting_total", "nodes", "max_job_time",
+            "min_nodes_per_job", "max_nodes_per_job", "cores_per_node", "memory_per_core",
+        )
+        for index, key in enumerate(cluster_columns):
             info = b.cluster_servers_table.GetColumn(index)
             info.Text = t(f"jobs.{key}")
             b.cluster_servers_table.SetColumn(index, info)

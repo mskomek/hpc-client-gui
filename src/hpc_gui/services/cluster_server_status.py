@@ -21,6 +21,7 @@ class ClusterServerStatus:
     cores_per_node: str = ""
     memory_mb_per_core: str = ""
     raw_row: str = ""
+    last_update: str = ""
 
     @property
     def name(self) -> str:

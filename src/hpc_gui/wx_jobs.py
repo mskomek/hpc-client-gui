@@ -20,9 +20,7 @@ from hpc_gui.jobs.job_list_controller import JobListBindings, JobListController
 from hpc_gui.jobs.jobs_refresh_controller import JobsRefreshBindings, JobsRefreshController
 from hpc_gui.jobs.job_selection_controller import JobSelectionBindings, JobSelectionController
 from hpc_gui.jobs.cancel_job_controller import CancelJobBindings, CancelJobController
-from hpc_gui.jobs.provider_status_controller import (
-    ProviderStatusBindings, ProviderStatusController,
-)
+from hpc_gui.jobs.workspace_provider_status import build_provider_status_controller
 from hpc_gui.jobs.workspace_localization import (
     JobsLocalizationBindings, JobsLocalizationController,
 )
@@ -137,15 +135,12 @@ def _build_jobs(parent, model: WxJobsModel | None, *, list_jobs, read_output, ca
                 alive=lambda: not state.get("closed", True),
             )
 
-    provider_status_controller = ProviderStatusController(ProviderStatusBindings(
+    provider_status_controller = build_provider_status_controller(
         state=state, state_lock=state_lock, kwargs=kwargs,
         refresh_status=callbacks.refresh_cluster_status,
         has_status_capability=has_status_capability, generation=generation,
-        post=post, table=views.cluster.servers_table, servers_text=views.cluster.servers_text,
-        servers_box=views.cluster.servers_box, status_text=views.cluster.status_text,
-        refresh_button=views.cluster.refresh, raw_button=views.cluster.raw_status,
-        page_sizer=views.cluster.sizer, host=host, show_raw_viewer=show_raw_viewer,
-    ))
+        post=post, cluster=views.cluster, host=host, show_raw_viewer=show_raw_viewer,
+    )
     _refresh_raw_server_status = provider_status_controller.refresh_raw_status
     _open_raw_server_status = provider_status_controller.open_raw_status
     _provider_connected = provider_status_controller.provider_connected
@@ -316,6 +311,7 @@ def _build_jobs(parent, model: WxJobsModel | None, *, list_jobs, read_output, ca
         accounting_warning=views.details.accounting_warning,
         raw_accounting_button=views.details.raw_accounting,
         cluster_heading=views.cluster.heading, cluster_status_text=views.cluster.status_text,
+        cluster_last_update=views.cluster.last_update,
         cluster_servers_box=views.cluster.servers_box,
         cluster_refresh_button=views.cluster.refresh,
         cluster_raw_button=views.cluster.raw_status,

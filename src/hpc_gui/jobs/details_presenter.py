@@ -8,6 +8,7 @@ from typing import Any
 
 from hpc_gui.core.i18n import current_language, t
 from hpc_gui.jobs.details_view_model import build_details_view_model
+from hpc_gui.services.ansi_text import strip_ansi
 
 
 @dataclass
@@ -123,8 +124,8 @@ class JobDetailsPresenter:
         control = self.bindings.raw_output
         if control is None:
             return
-        text = str(getattr(result, "stdout", "") or "")
-        stderr = str(getattr(result, "stderr", "") or "")
+        text = strip_ansi(str(getattr(result, "stdout", "") or ""))
+        stderr = strip_ansi(str(getattr(result, "stderr", "") or ""))
         exit_code = getattr(result, "exit_code", -1)
         if getattr(result, "has_error", False):
             if stderr:

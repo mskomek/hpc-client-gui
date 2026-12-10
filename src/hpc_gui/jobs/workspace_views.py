@@ -34,6 +34,7 @@ class ClusterPage:
     raw_status: Any
     servers_box: Any
     status_text: Any
+    last_update: Any
     servers_text: Any
     servers_table: Any
 
@@ -161,6 +162,7 @@ def _cluster_page(wx, notebook) -> ClusterPage:
     heading = wx.StaticText(page, label=t("jobs_outputs.cluster_status"))
     heading.SetFont(wx.Font(wx.FontInfo(11).Bold()))
     status_text = wx.StaticText(page, label="")
+    last_update = wx.StaticText(page, label="")
     status_text.Wrap(900)
     servers_box = wx.StaticBox(page, label=t("jobs.cluster_servers"))
     servers_sizer = wx.StaticBoxSizer(servers_box, wx.VERTICAL)
@@ -171,9 +173,14 @@ def _cluster_page(wx, notebook) -> ClusterPage:
     toolbar.Add(raw_status, 0)
     servers_text = wx.StaticText(servers_box, label="")
     servers_table = wx.ListCtrl(servers_box, style=wx.LC_REPORT | wx.LC_HRULES)
-    for index, key in enumerate(("partition", "free_cpus", "total_cpus", "memory_per_core")):
+    column_keys = (
+        "partition", "free_cpus", "total_cpus", "cpu_usage_percent",
+        "waiting_resources", "waiting_total", "nodes", "max_job_time",
+        "min_nodes_per_job", "max_nodes_per_job", "cores_per_node", "memory_per_core",
+    )
+    for index, key in enumerate(column_keys):
         servers_table.InsertColumn(index, t(f"jobs.{key}"))
-    for index, width in enumerate((150, 120, 80, 100)):
+    for index, width in enumerate((130, 85, 90, 105, 125, 110, 70, 120, 110, 110, 90, 110)):
         servers_table.SetColumnWidth(index, width)
     toolbar.AddStretchSpacer(1)
     servers_sizer.Add(toolbar, 0, wx.EXPAND | wx.ALL, 4)
@@ -181,10 +188,11 @@ def _cluster_page(wx, notebook) -> ClusterPage:
     servers_sizer.Add(servers_table, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 4)
     sizer = wx.BoxSizer(wx.VERTICAL)
     sizer.Add(heading, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
+    sizer.Add(last_update, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
     sizer.Add(status_text, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
     sizer.Add(servers_sizer, 1, wx.EXPAND | wx.ALL, 8)
     page.SetSizer(sizer)
-    return ClusterPage(page, sizer, heading, refresh, raw_status, servers_box, status_text, servers_text, servers_table)
+    return ClusterPage(page, sizer, heading, refresh, raw_status, servers_box, status_text, last_update, servers_text, servers_table)
 
 
 def _details_page(wx, notebook, state: dict[str, Any], kwargs=None) -> DetailsPage:
