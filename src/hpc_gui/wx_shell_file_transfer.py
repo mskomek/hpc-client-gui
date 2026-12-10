@@ -386,7 +386,7 @@ def _start_file_transfers(session_state, lifecycle, items, *, on_progress=None, 
             if existing_controller.enqueue_batch(controller, controller.engine.pending):
                 controller = existing_controller
             else:
-                raise RuntimeError("The embedded transfer queue is cancelling; try again after it finishes")
+                raise RuntimeError(t("transfer.queue_cancelling_busy"))
     if transfer_window:
         current_owner = getattr(transfer_window, "_wx_transfer_state", {}).get("controller")
         if current_owner is not controller:

@@ -1026,6 +1026,7 @@
     "no_active_transfer": "Aktif aktarım yok.",
     "active_item": "Çalışıyor: {item}",
     "cancelling": "İptal ediliyor…",
+    "queue_cancelling_busy": "Aktarım kuyruğu iptal ediliyor; bittikten sonra tekrar deneyin.",
     "session_owner_busy": "Mevcut aktarım kuyruğu başka bir oturuma ait ve çalışan, bekleyen ya da başarısız işleri var. Bu oturum için aktarımları başlatmadan önce bu işleri tamamlayın veya kaldırın.",
     "progress_detail": "{item} — {done}/{total}, {speed}, kalan {eta}",
     "stopped_after_current": "Geçerli aktarımdan sonra durduruldu.",
