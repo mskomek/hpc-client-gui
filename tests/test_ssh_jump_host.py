@@ -105,14 +105,19 @@ class JumpSequenceTests(unittest.TestCase):
 
         used_transports: list[Any] = []
 
-        def fake_from_transport(transport):
-            used_transports.append(transport)
-            return _FakeSFTP()
+        # Transfer channels are opened with an explicit setup deadline
+        # (open_session + bounded subsystem), so record which transport
+        # each isolated channel is opened on.
+        def fake_open_session(timeout=None):
+            used_transports.append(target.transport)
+            return mock.Mock()
 
         with mock.patch.object(
-            sftp_module.paramiko.SFTPClient,
-            "from_transport",
-            staticmethod(fake_from_transport),
+            target.transport, "open_session", fake_open_session, create=True,
+        ), mock.patch.object(
+            sftp_module, "_invoke_subsystem_bounded", lambda _channel, _timeout: None,
+        ), mock.patch.object(
+            sftp_module.paramiko, "SFTPClient", lambda _channel: _FakeSFTP(),
         ):
             wrapper.open_transfer_sftp()
             wrapper.open_transfer_sftp()
