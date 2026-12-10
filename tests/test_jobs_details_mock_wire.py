@@ -82,4 +82,10 @@ def test_selected_job_details_show_queue_and_scontrol_fields(tmp_path):
             storage.set_hide_finished_jobs_enabled(previous_hide_finished)
             if frame is not None:
                 frame.Destroy()
+                # Let wx really delete the window: on wxGTK a missed destroy
+                # event left the refresh timer firing at it (segfault).
+                for _ in range(60):
+                    app.ProcessPendingEvents()
+                    wx.SafeYield()
+                    wx.MilliSleep(10)
             ssh.close()

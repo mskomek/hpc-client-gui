@@ -67,6 +67,9 @@ class JobsWorkspaceLifecycle:
 
     def __init__(self, bindings: WorkspaceLifecycleBindings) -> None:
         self.bindings = bindings
+        # Captured while the host is whole: during teardown wxGTK hands the
+        # destroy handler a bare TopLevelWindow wrapper with no native handle.
+        self._host_id = _window_id(bindings.host)
 
     def _close_files_browser(self) -> None:
         bindings = self.bindings
@@ -119,7 +122,7 @@ class JobsWorkspaceLifecycle:
 
     def on_destroy(self, event) -> None:
         try:
-            if _is_same_window(event.GetEventObject(), self.bindings.host):
+            if _is_destroy_of(event, self.bindings.host, getattr(self, "_host_id", None)):
                 self._dispose_workspace()
         finally:
             event.Skip()
@@ -333,6 +336,32 @@ def _auto_refresh_due(state: dict) -> bool:
         return False
     state[LAST_JOBS_REFRESH_KEY] = now
     return True
+
+
+def _window_id(window: Any) -> int | None:
+    try:
+        window_id = int(window.GetId())
+    except Exception:
+        return None
+    return window_id if window_id != -1 else None
+
+
+def _is_destroy_of(event: Any, host: Any, host_id: int | None) -> bool:
+    """Whether a destroy event, possibly bubbled up from a child, is the host's.
+
+    The window id is checked first because a dying top-level window cannot
+    be matched by wrapper or native handle on wxGTK; missing that event
+    leaves the refresh timer firing at a deleted window, which crashes.
+    """
+    if host_id is not None:
+        try:
+            return int(event.GetId()) == host_id
+        except Exception:
+            pass
+    try:
+        return _is_same_window(event.GetEventObject(), host)
+    except Exception:
+        return False
 
 
 def _is_same_window(left: Any, right: Any) -> bool:
