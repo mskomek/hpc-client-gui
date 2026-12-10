@@ -51,7 +51,7 @@ def test_single_line_detail_fields_have_no_horizontal_scrollbar():
 
 @pytest.mark.gui
 @pytest.mark.wx
-def test_collapsed_sections_keep_their_headers():
+def test_collapsible_panes_keep_their_headers_and_content_state():
     _app, frame, panel = _build_panel()
     try:
         ctrls = panel._wx_jobs_controls
@@ -60,16 +60,39 @@ def test_collapsed_sections_keep_their_headers():
         reason = ctrls["detail_values"]["reason"]
         assert state["accounting_collapsed"] and state["advanced_collapsed"]
         assert accounting_box.IsShown() and advanced_box.IsShown()
-        assert not reason.IsShown()
-        assert not ctrls["accounting_table"].IsShown()
+        # Reason moved into the always-visible Overview card in the redesign.
+        assert reason.IsShown()
+        assert not accounting_box.IsExpanded()
 
         ctrls["collapse_advanced"]()
         ctrls["collapse_accounting"]()
-        assert reason.IsShown() and ctrls["accounting_table"].IsShown()
+        assert reason.IsShown() and accounting_box.IsExpanded()
 
         ctrls["collapse_advanced"]()
         ctrls["collapse_accounting"]()
-        assert not reason.IsShown() and not ctrls["accounting_table"].IsShown()
+        assert reason.IsShown() and not accounting_box.IsExpanded()
         assert accounting_box.IsShown() and advanced_box.IsShown()
+    finally:
+        _close(frame)
+
+
+@pytest.mark.gui
+@pytest.mark.wx
+def test_no_stray_labels_or_missing_translation_keys_on_details_page():
+    _app, frame, panel = _build_panel()
+    try:
+        ctrls = panel._wx_jobs_controls
+        labels = ctrls["detail_labels"]
+        # Legacy readback-only fields have no place in the layout; a shown
+        # label drew "NodeLists" over the state badge.
+        for key in ("partition", "elapsed", "resources", "nodelist"):
+            assert not labels[key].IsShown(), key
+        page = ctrls["details_page"]
+        pending = [page]
+        while pending:
+            window = pending.pop()
+            pending.extend(window.GetChildren())
+            label = window.GetLabel() if hasattr(window, "GetLabel") else ""
+            assert not (label.startswith("[") and label.endswith("]")), label
     finally:
         _close(frame)

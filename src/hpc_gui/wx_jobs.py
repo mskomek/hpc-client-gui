@@ -11,6 +11,7 @@ from hpc_gui.jobs.output_workspace import (
 )
 from hpc_gui.jobs.workspace_state import create_workspace_state
 from hpc_gui.jobs.workspace_views import build_workspace_views
+from hpc_gui.jobs.details_page_view import bind_details_actions
 from hpc_gui.jobs.job_rows import parse_job_row as _parse_job_row  # noqa: F401
 from hpc_gui.jobs.files_controller import JobFilesBindings, JobFilesController
 from hpc_gui.jobs.details_presenter import JobDetailsPresenter, JobDetailsViewBindings
@@ -220,6 +221,12 @@ def _build_jobs(parent, model: WxJobsModel | None, *, list_jobs, read_output, ca
         content_sizer=views.details.content_sizer, summary=views.details.summary,
         values=views.details.values, warning=views.details.warning,
         accounting_table=views.details.accounting_table, accounting_warning=views.details.accounting_warning,
+        state_badge=views.details.state_badge, updated=views.details.updated,
+        progress=views.details.progress, progress_text=views.details.progress_text,
+        pending_reason=views.details.pending_reason, all_fields_table=views.details.all_fields_table,
+        accounting_box=views.details.accounting_box,
+        labels=views.details.labels,
+        raw_output=views.details.raw_output,
     ))
     _show_details_content = details_presenter.show_content
     _clear_detail_values = details_presenter.clear_values
@@ -245,6 +252,7 @@ def _build_jobs(parent, model: WxJobsModel | None, *, list_jobs, read_output, ca
     _open_raw_accounting = details_controller.open_raw_accounting
     _refresh_sacct = details_controller.refresh_accounting
     _show_job_details = details_controller.show_job_details
+    bind_details_actions(wx, views.details, notebook, details_controller, _navigate_files_to_workdir, kwargs)
 
     # Selection and bulk-record actions are composed after cancel is bound.
 
@@ -324,6 +332,11 @@ def _build_jobs(parent, model: WxJobsModel | None, *, list_jobs, read_output, ca
         output_channel_status=views.outputs.channel_status,
         output_channel_status_keys=views.outputs.channel_status_keys,
         output_no_channels_label=views.outputs.no_channels_label,
+        details_page=views.details,
+        refresh_detail_values=lambda: (
+            details_presenter.show_details(state.get("details_fields", {}), {}),
+            details_presenter.show_raw_output(state.get("raw_details_result")),
+        ),
     ))
     refresh_labels = localization_controller.refresh_labels
 

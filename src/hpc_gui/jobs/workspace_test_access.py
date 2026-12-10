@@ -45,6 +45,7 @@ def _controls(views, callbacks) -> dict[str, Any]:
         "jobs_page": jobs.page,
         "cluster_page": cluster.page,
         "details_page": details.page,
+        "details_page_model": details,
         "files_page": files.page,
         "outputs_page": outputs.page,
         "accounting_table": details.accounting_table,

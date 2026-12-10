@@ -64,6 +64,8 @@ class JobsLocalizationBindings:
     output_channel_status: dict[str, Any]
     output_channel_status_keys: dict[str, str]
     output_no_channels_label: Any
+    details_page: Any = None
+    refresh_detail_values: Callable | None = None
     translate: Callable = t
 
 
@@ -131,8 +133,7 @@ class JobsLocalizationController:
         if b.accounting_warning.IsShown():
             b.accounting_warning.SetLabel(t("jobs_outputs.parse_error_accounting"))
         b.raw_details_button.SetLabel(t("raw_viewer.raw_job_details"))
-        prefix = "▸" if b.state["accounting_collapsed"] else "▾"
-        b.accounting_box.SetLabel(f"{prefix} {t('jobs_outputs.accounting_details')}")
+        b.accounting_box.SetLabel(t("jobs.details_accounting"))
         b.accounting_button.SetLabel(t("jobs_outputs.refresh_sacct"))
         for index, key in enumerate(b.accounting_column_keys):
             info = b.accounting_table.GetColumn(index)
@@ -150,8 +151,36 @@ class JobsLocalizationController:
             info = b.cluster_servers_table.GetColumn(index)
             info.Text = t(f"jobs.{key}")
             b.cluster_servers_table.SetColumn(index, info)
-        prefix = "▸" if b.state["advanced_collapsed"] else "▾"
-        b.advanced_box.SetLabel(f"{prefix} {t('jobs.advanced')}")
+        b.advanced_box.SetLabel(t("jobs.details_all_fields"))
+        if b.details_page is not None:
+            for key, control in b.details_page.section_titles.items():
+                control.SetLabel(t(key))
+            b.details_page.accounting_box.SetLabel(t("jobs.details_accounting"))
+            b.details_page.advanced_box.SetLabel(t("jobs.details_all_fields"))
+            b.details_page.raw_output_box.SetLabel(t("jobs.details_raw_output"))
+            b.details_page.copy_raw_output.SetLabel(t("jobs.details_copy_raw_output"))
+            b.details_page.refresh_raw_output.SetLabel(t("jobs.details_refresh"))
+            for key, label_key in b.details_page.detail_label_keys.items():
+                if key in b.details_page.labels:
+                    b.details_page.labels[key].SetLabel(t(label_key))
+            b.details_page.refresh_details.SetLabel(t("jobs.details_refresh"))
+            b.details_page.open_output.SetLabel(t("jobs.details_open_output"))
+            b.details_page.open_folder.SetLabel(t("jobs.details_open_folder"))
+            label_parts = b.details_page.updated.GetLabel().split()
+            timestamp = label_parts[-1] if label_parts else ""
+            b.details_page.updated.SetLabel(f"{t('jobs.details_updated')} {timestamp}".strip())
+            b.details_page.all_fields_search.SetDescriptiveText(t("common.filter"))
+            for control in b.details_page.action_buttons.values():
+                if control:
+                    action = control.GetName().rsplit("-", 2)[1]
+                    label_key = "raw_viewer.copy" if action == "open_script" and not b.details_page.script_editor_available else f"jobs.details_action_{action}"
+                    control.SetLabel(t(label_key))
+            for index, label_key in enumerate(("jobs.details_field", "jobs.details_value")):
+                info = b.details_page.all_fields_table.GetColumn(index)
+                info.Text = t(label_key)
+                b.details_page.all_fields_table.SetColumn(index, info)
+            if callable(b.refresh_detail_values):
+                b.refresh_detail_values()
         b.update_files_header()
         b.files_header.Layout()
         b.files_no_selection_panel.Layout()

@@ -124,6 +124,11 @@ def _parse_scontrol_fields(raw: str) -> dict[str, str]:
     return fields
 
 
+def parse_scontrol_fields(text: str) -> dict[str, str]:
+    """Return ordered scontrol key/value fields, including unknown fields."""
+    return _parse_scontrol_fields(text)
+
+
 def _parse_scontrol_v1(raw_text: str, parser_config: dict[str, Any] | None = None) -> ScontrolJobDetails:
     """Parse scontrol show job output into normalized model.
 

@@ -13,6 +13,7 @@ from hpc_gui.services.parser_registry import parse as parse_with_registry
 from hpc_gui.services.provider_contract import extract_contract
 from hpc_gui.services.raw_command_result import RawCommandResult
 from hpc_gui.services.slurm_models import parse_scontrol
+from hpc_gui.services.parsers import parse_scontrol_fields
 
 _log = logging.getLogger("hpc_gui.jobs")
 
@@ -265,8 +266,12 @@ class JobDetailsController:
         b = self.bindings
         table, state = b.accounting_table, b.state
         table.DeleteAllItems()
+        accounting_rows = []
         if not text:
             table.InsertItem(0, t("jobs_outputs.accounting_empty"))
+            state["accounting_rows"] = accounting_rows
+            if state.get("details_fields"):
+                b.presenter.show_details(state["details_fields"], {})
             return
         parsed_rows = None
         try:
@@ -283,6 +288,7 @@ class JobDetailsController:
         except Exception:
             pass
         if parsed_rows is not None:
+            accounting_rows = parsed_rows
             if not parsed_rows:
                 table.InsertItem(0, t("jobs_outputs.accounting_empty"))
             for row in parsed_rows:
@@ -301,6 +307,7 @@ class JobDetailsController:
                 if len(parts) < 2:
                     continue
                 valid_rows += 1
+                accounting_rows.append(type("AccountingRow", (), {"max_rss": parts[3] if len(parts) > 3 else ""})())
                 index = table.InsertItem(table.GetItemCount(), parts[0])
                 for column, value in enumerate(parts[1:6], start=1):
                     table.SetItem(index, column, value)
@@ -311,6 +318,9 @@ class JobDetailsController:
             b.accounting_warning.Show()
         else:
             b.accounting_warning.Hide()
+        state["accounting_rows"] = accounting_rows
+        if b.state.get("details_fields"):
+            b.presenter.show_details(b.state["details_fields"], {})
 
     def show_job_details(self, _event=None) -> None:
         b = self.bindings
@@ -361,6 +371,7 @@ class JobDetailsController:
                 result, source_id="scontrol", command=f"scontrol show job {job_id}", error=error,
             )
             state["raw_details_result"] = raw
+            b.presenter.show_raw_output(raw)
             if raw.has_error:
                 state["details_parse_error"] = raw.stderr or f"exit code {raw.exit_code}"
                 b.details_warning.SetLabel(t("jobs_outputs.parse_error_details"))
@@ -402,7 +413,6 @@ class JobDetailsController:
                 value = str(getattr(detail, detail_key, "") or "").strip()
                 if value:
                     updates[context_key] = value
-                    b.presenter.set_field(detail_key, value)
             _log.debug(
                 "jobs.details applied job=%s fields=%d error=%s",
                 job_id, len(updates), bool(state["details_parse_error"]),
@@ -414,6 +424,22 @@ class JobDetailsController:
                 b.update_files_header()
                 b.navigate_files()
                 b.refresh_outputs(force=True)
+            fields = parse_scontrol_fields(text)
+            provider_keys = {
+                "job_id": "JobId", "name": "JobName", "state": "JobState", "partition": "Partition",
+                "elapsed": "Elapsed", "nodes": "NumNodes", "cpus": "NumCPUs", "reason": "Reason",
+                "workdir": "WorkDir", "stdout_path": "StdOut", "stderr_path": "StdErr",
+                "script_path": "Command", "nodelist": "NodeList", "exit_code": "ExitCode",
+                "user": "UserId", "time_limit": "TimeLimit", "submit_time": "SubmitTime",
+                "eligible_time": "EligibleTime", "start_time": "StartTime", "end_time": "EndTime",
+                "requested_tres": "ReqTRES",
+            }
+            if detail is not None:
+                for model_key, field_key in provider_keys.items():
+                    value = str(getattr(detail, model_key, "") or "").strip()
+                    if value:
+                        fields[field_key] = value
+            b.presenter.show_details(fields, parse_job_row({"id": job_id}), detail)
             if state["details_parse_error"]:
                 self._show_detail_error()
             else:
