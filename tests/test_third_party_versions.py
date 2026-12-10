@@ -30,6 +30,7 @@ class ThirdPartyVersionsTests(unittest.TestCase):
                 content = output.read_text(encoding="utf-8")
                 self.assertNotIn("PySide6", content)
                 self.assertNotIn("Qt runtime", content)
+                self.assertIn("VcXsrv (Windows only): 21.1.16.1", content.splitlines())
 
 
 if __name__ == "__main__":

@@ -46,6 +46,40 @@ getirmek yerine başarısız olur.
 .\scripts\package_release.ps1 -Version 1.2.6
 ```
 
+### VcXsrv paketi (yalnızca Windows paketi)
+
+Windows paketi, X11 yönlendirme ek kurulum gerektirmesin diye VcXsrv X
+sunar. `scripts/build_release.ps1` onu Windows GUI derlemesinden önce
+kendiliğinden indirir; tek başına indirmek için:
+
+```powershell
+.\scripts\fetch_vcxsrv.ps1
+```
+
+Betik, sabitlenmiş yukarı akış kurulum dosyasını indirir
+(`vcxsrv-64.21.1.16.1.installer.exe`, 42993397 bayt), çıkarmadan önce
+boyutunu ve SHA-256 değerini (`Get-FileHash`) doğrular, 7-Zip ile çıkarır,
+gömülü sunucunun gereksiz dosyalarını temizler ve sonucu
+`third_party/vcxsrv/VCXSRV_VERSION.txt` dosyasına yazar. Başarısız ya da
+bozulmuş bir indirme, geçici dosyayı silip derlemeyi durdurur; yarım bir
+paket yayımlanmaz. İkili dosyalar `third_party/vcxsrv/` altında durur ve
+asla kaydedilmez (git tarafından yok sayılır); 7-Zip gereklidir
+(`winget install --id 7zip.7zip`).
+
+Her çalıştırma kurulum dosyasını yeniden doğrular ve yeni bir kopya çıkarır.
+Doğrulanmış kurulum dosyası
+`.cache/vcxsrv/vcxsrv-64.21.1.16.1.installer.exe` yolunda önbelleğe alınır;
+sonraki çalıştırma önbellek geçerliyken yeniden indirmez, böylece 43 MB
+indirme yalnızca bir kez yapılır. Yararlı seçenekler: `-InstallerPath`
+(indirmeden eldeki dosyayı doğrula ve çıkar), `-CacheDir`, `-Destination`,
+`-SevenZip` ve `-Offline` (asla indirmez: eksik ya da bozuk önbellek,
+beklenen önbellek yolunu söyleyen bir hatadır).
+`build_release.ps1 -Offline` bu bayrağı aynen aktarır. Yeniden derlemeden
+önce çalışan VcXsrv'yi (ve paketlenmiş uygulamayı) kapatın: kilitli hedef,
+uygulamayı ya da VcXsrv'yi kapatıp yeniden denemenizi söyleyen bir hatayla
+durur. PowerShell betiği engellerse önce yerel betiklere izin verin
+(`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`).
+
 ## Linux paketleme
 
 `scripts/release_linux.py`, Linux sürüm girdilerini doğrular ve Linux AppImage

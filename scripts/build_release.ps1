@@ -91,6 +91,24 @@ finally {
 }
 if ($linuxExitCode -ne 0) { throw "Linux release build failed with exit code $linuxExitCode." }
 
+$vcxsrvPreviousErrorActionPreference = $ErrorActionPreference
+$vcxsrvArguments = @("-NoProfile", "-File", "scripts/fetch_vcxsrv.ps1")
+if ($Offline) { $vcxsrvArguments += "-Offline" }
+try {
+    $ErrorActionPreference = "Continue"
+    powershell @vcxsrvArguments 2>&1
+    $vcxsrvExitCode = $LASTEXITCODE
+}
+finally {
+    $ErrorActionPreference = $vcxsrvPreviousErrorActionPreference
+}
+if ($vcxsrvExitCode -ne 0) { throw "VcXsrv fetch failed with exit code $vcxsrvExitCode." }
+if (-not (Test-Path -LiteralPath (Join-Path $Root "third_party/vcxsrv/vcxsrv.exe") -PathType Leaf)) {
+    throw "VcXsrv bundle missing after fetch: third_party/vcxsrv/vcxsrv.exe not found."
+}
+
+$previousHpcRequireVcxsrv = $env:HPC_REQUIRE_VCXSRV
+$env:HPC_REQUIRE_VCXSRV = "1"
 $guiPreviousErrorActionPreference = $ErrorActionPreference
 try {
     $ErrorActionPreference = "Continue"
@@ -99,6 +117,12 @@ try {
 }
 finally {
     $ErrorActionPreference = $guiPreviousErrorActionPreference
+    if ($null -eq $previousHpcRequireVcxsrv) {
+        Remove-Item Env:HPC_REQUIRE_VCXSRV -ErrorAction SilentlyContinue
+    }
+    else {
+        $env:HPC_REQUIRE_VCXSRV = $previousHpcRequireVcxsrv
+    }
 }
 if ($guiPyInstallerExitCode -ne 0) { throw "Windows GUI build failed with exit code $guiPyInstallerExitCode." }
 $cliPreviousErrorActionPreference = $ErrorActionPreference

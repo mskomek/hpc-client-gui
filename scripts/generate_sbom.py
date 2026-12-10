@@ -11,6 +11,27 @@ from typing import Mapping
 from packaging.markers import default_environment
 from packaging.requirements import Requirement
 
+try:
+    from scripts.vcxsrv_pin import SHA256 as VCXSRV_SHA256
+    from scripts.vcxsrv_pin import SOURCE_URL as VCXSRV_SOURCE_URL
+    from scripts.vcxsrv_pin import VERSION as VCXSRV_VERSION
+except ImportError:  # script run as scripts/generate_sbom.py
+    from vcxsrv_pin import SHA256 as VCXSRV_SHA256
+    from vcxsrv_pin import SOURCE_URL as VCXSRV_SOURCE_URL
+    from vcxsrv_pin import VERSION as VCXSRV_VERSION
+
+
+def vcxsrv_component() -> dict:
+    """CycloneDX component for the Windows-only VcXsrv binary payload."""
+    return {
+        "type": "application",
+        "name": "VcXsrv",
+        "version": VCXSRV_VERSION,
+        "licenses": [{"license": {"id": "GPL-3.0-or-later"}}],
+        "externalReferences": [{"type": "vcs", "url": VCXSRV_SOURCE_URL}],
+        "hashes": [{"alg": "SHA-256", "content": VCXSRV_SHA256}],
+    }
+
 
 def read_lock(path: Path, environment: Mapping[str, str] | None = None) -> list[tuple[str, str]]:
     marker_environment = default_environment()
@@ -46,6 +67,7 @@ def write_sbom(lock: Path, output: Path, application_version: str) -> None:
         }
         for name, version in read_lock(lock)
     ]
+    components.append(vcxsrv_component())
     document = {
         "bomFormat": "CycloneDX",
         "specVersion": "1.5",

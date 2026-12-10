@@ -2,6 +2,7 @@
 # build/windows/hpc-client-gui.spec
 
 from __future__ import annotations
+import os
 from pathlib import Path
 
 import wx
@@ -58,6 +59,20 @@ for _license_name in ("LICENSE", "COMMERCIAL_LICENSE.md", "THIRD_PARTY_NOTICES.m
 THIRD_PARTY_LICENSES_DIR = REPO_ROOT / "third_party_licenses"
 if THIRD_PARTY_LICENSES_DIR.exists():
     datas.append((str(THIRD_PARTY_LICENSES_DIR), "third_party_licenses"))
+VCXSRV_DIR = REPO_ROOT / "third_party" / "vcxsrv"
+VCXSRV_EXE = VCXSRV_DIR / "vcxsrv.exe"
+if VCXSRV_EXE.is_file():
+    # The frozen app looks this up as <_MEIPASS>/third_party/vcxsrv/vcxsrv.exe
+    # (see services/embedded_xserver_launch._bundled_candidates). The name
+    # below matches none of EXCLUDED_NAME_PATTERNS, so _keep_entry keeps it.
+    datas.append((str(VCXSRV_DIR), "third_party/vcxsrv"))
+elif os.environ.get("HPC_REQUIRE_VCXSRV") == "1":
+    raise SystemExit(
+        "[spec] VcXsrv bundle missing: third_party/vcxsrv/vcxsrv.exe not found. "
+        "Run scripts/fetch_vcxsrv.ps1 before the release GUI build."
+    )
+else:
+    print("[spec] warning: this build has no embedded X server (third_party/vcxsrv/vcxsrv.exe not found).")
 
 # W56 RUNTIME-DEPENDENCY-001 re-audit (V2 runtime decision
 # docs/decisions/V2_RUNTIME_DECISION.md): wx is the V2 production runtime and

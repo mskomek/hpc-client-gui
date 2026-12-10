@@ -21,6 +21,7 @@ in V2 production packages.
 | xterm.js / @xterm/addon-fit | MIT | Vendored embedded-terminal assets; license and provenance are in `src/hpc_gui/assets/terminal/NOTICE.md` |
 | paramiko | LGPL-2.1+ | SSHv2 protocol implementation |
 | cryptography | Apache-2.0 / BSD | Cryptographic primitives used by paramiko |
+| VcXsrv | GPL-3.0-or-later | Windows package only; unmodified upstream binaries (a subset: the installer, uninstaller and unused tools are removed) run as a separate program (not linked) |
 
 `cryptography`'s license texts (Apache-2.0, with additional terms under the
 BSD 3-Clause License) ship inside the packaged application's `_internal`
@@ -44,6 +45,31 @@ binary release are recorded in the generated `THIRD_PARTY_VERSIONS.txt`
 manifest, and the machine-readable dependency inventory is in
 `SBOM.cdx.json`. `QT_LGPL_SOURCE_OFFER.md` documents older releases that
 contained Qt and is not included in current V2 packages.
+
+## VcXsrv (Windows package only)
+
+The Windows package bundles unmodified upstream binaries (a subset: the installer, uninstaller and unused tools are removed), fetched at build
+time from the official upstream release:
+
+- Version: `21.1.16.1` (tag `21.1.16.1`)
+- Installer URL: `https://github.com/marchaesen/vcxsrv/releases/download/21.1.16.1/vcxsrv-64.21.1.16.1.installer.exe`
+- Installer SHA-256: `DF7FED8F49665D0592528AB6BE9D07111EA73C6848283D128B77690E05B8F90B`
+- Upstream source: `https://github.com/marchaesen/vcxsrv` (also mirrored at
+  `https://sourceforge.net/projects/vcxsrv/`)
+
+The bundled VcXsrv binaries run as a separate program started by the
+application; they are not linked into it. VcXsrv itself bundles further
+components under their own licences (including X.Org/MIT-licensed code,
+Mesa, FreeType, OpenSSL `libcrypto`, and the Microsoft VC++ runtime), whose
+terms are in the upstream source linked above.
+
+Written source offer: the corresponding VcXsrv source is available from the
+upstream links above, and on request from the project for three years from
+the date you received this package.
+
+- `third_party_licenses/vcxsrv-GPL-3.0.txt` — GNU General Public License v3,
+  covering VcXsrv (GPL-3.0-or-later; unmodified upstream binaries (a subset:
+  the installer, uninstaller and unused tools are removed)).
 
 ## License texts
 

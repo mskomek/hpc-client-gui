@@ -46,6 +46,38 @@ matching `.sha256` file next to it.
 .\scripts\package_release.ps1 -Version 1.2.6
 ```
 
+### VcXsrv bundle (Windows package only)
+
+The Windows package ships the VcXsrv X server so X11 forwarding works with
+no separate install. `scripts/build_release.ps1` fetches it automatically
+before the Windows GUI build; to fetch it on its own:
+
+```powershell
+.\scripts\fetch_vcxsrv.ps1
+```
+
+The script downloads the pinned upstream installer
+(`vcxsrv-64.21.1.16.1.installer.exe`, 42993397 bytes), verifies its size and
+SHA-256 (`Get-FileHash`) before extracting anything, extracts it with 7-Zip,
+prunes the files the embedded server does not need, and records the result
+in `third_party/vcxsrv/VCXSRV_VERSION.txt`. A failed or tampered download
+deletes the temporary file and stops the build instead of shipping a partial
+bundle. The binaries live in `third_party/vcxsrv/` and are never committed
+(git-ignored); 7-Zip is required (`winget install --id 7zip.7zip`).
+
+Every run re-verifies the installer and extracts a fresh copy. The verified
+installer is cached at `.cache/vcxsrv/vcxsrv-64.21.1.16.1.installer.exe`; a
+later run reuses the cache when it is still valid, so the 43 MB download
+happens only once. Useful options: `-InstallerPath` (verify and extract an
+already downloaded installer instead of downloading), `-CacheDir`,
+`-Destination`, `-SevenZip`, and `-Offline` (never download: a missing or
+invalid cache is an error naming the expected cache path).
+`build_release.ps1 -Offline` passes `-Offline` through. Close any running
+VcXsrv (and the packaged app) before rebuilding: a locked destination aborts
+with a message telling you to close the app or VcXsrv and retry. If
+PowerShell blocks the script, allow local scripts first
+(`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`).
+
 ## Linux packaging
 
 `scripts/release_linux.py` validates the Linux release inputs and produces the

@@ -76,6 +76,7 @@ CHECKS = (
     "plugin_provider_surface",
     "updater_trust",
     "provider_templates",
+    "vcxsrv_bundle",
 )
 
 
@@ -120,10 +121,14 @@ def _load_json(path: Path) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
-def check_bundle(bundle_dir: Path, *, source_root: Path = ROOT, exe_name: str = EXE_NAME) -> dict:
+def check_bundle(bundle_dir: Path, *, source_root: Path = ROOT, exe_name: str = EXE_NAME,
+                 target_platform: str | None = None) -> dict:
     """Inventory the exact bundle; every check is PASS/FAIL with details."""
     checks = {name: "FAIL" for name in CHECKS}
     details: dict[str, object] = {}
+    if target_platform is None:
+        plat = platform.system().lower()
+        target_platform = {"windows": "windows", "darwin": "macos"}.get(plat, "linux")
     bundle = bundle_dir
     exe = bundle / exe_name
     internal = bundle / "_internal"
@@ -287,6 +292,34 @@ def check_bundle(bundle_dir: Path, *, source_root: Path = ROOT, exe_name: str = 
             "exercised by packaged-smoke settings_opened + editor/files/jobs probes"
         )
 
+    # VcXsrv embedded X server: Windows onedir bundles must ship the exe the
+    # spec puts at _internal/third_party/vcxsrv/vcxsrv.exe (the first
+    # _bundled_candidates lookup); Linux/macOS bundles must not contain it.
+    if checks["bundle_layout"] == "PASS":
+        vcxsrv_exe = internal / "third_party" / "vcxsrv" / "vcxsrv.exe"
+        if target_platform == "windows":
+            if vcxsrv_exe.is_file():
+                checks["vcxsrv_bundle"] = "PASS"
+            else:
+                details["vcxsrv_bundle"] = (
+                    "missing: _internal/third_party/vcxsrv/vcxsrv.exe"
+                )
+        else:
+            stray_vcxsrv = sorted(
+                str(p.relative_to(bundle))
+                for p in bundle.rglob("vcxsrv.exe")
+                if p.is_file()
+            )
+            if stray_vcxsrv:
+                details["vcxsrv_bundle"] = (
+                    f"unexpected VcXsrv payload on {target_platform}: "
+                    f"{', '.join(stray_vcxsrv)}"
+                )
+            else:
+                checks["vcxsrv_bundle"] = "PASS"
+    else:
+        details["vcxsrv_bundle"] = "skipped: bundle layout failed"
+
     result = "PASS" if all(value == "PASS" for value in checks.values()) else "FAIL"
     commit = current_commit() or "unknown"
     exe_sha = _sha256(exe) if exe.is_file() else "0" * 64
@@ -328,7 +361,7 @@ def main(argv: list[str] | None = None) -> int:
     bundle = args.bundle_dir or (ROOT / "dist" / "hpc-client-gui")
     output = args.output or (ROOT / "build" / "audit" / f"w16-package-content-{plat}.json")
 
-    evidence = check_bundle(bundle, exe_name=args.exe_name)
+    evidence = check_bundle(bundle, exe_name=args.exe_name, target_platform=plat)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     # Machine-readable contract: stdout carries exactly the evidence JSON.

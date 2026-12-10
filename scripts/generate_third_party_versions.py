@@ -8,6 +8,11 @@ import os
 import sys
 from pathlib import Path
 
+try:
+    from scripts.vcxsrv_pin import VERSION as VCXSRV_VERSION
+except ImportError:  # script run as scripts/generate_third_party_versions.py
+    from vcxsrv_pin import VERSION as VCXSRV_VERSION
+
 PACKAGES = (
     ("wxPython", "wxPython"),
     ("PyInstaller", "PyInstaller"),
@@ -28,6 +33,7 @@ def package_version(distribution: str) -> str:
 def collect(version: str) -> list[tuple[str, str]]:
     values = [("HPC Client GUI", version), ("Python", sys.version.split()[0])]
     values.extend((name, package_version(distribution)) for name, distribution in PACKAGES)
+    values.append(("VcXsrv (Windows only)", VCXSRV_VERSION))
     return values
 
 
