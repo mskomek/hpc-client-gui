@@ -86,7 +86,8 @@ def test_parallel_stat_on_shared_client_completes(tmp_path):
                 try:
                     for _ in range(25):
                         for name in names:
-                            sizes.append(backend.stat(str(remote / name))[0])
+                            # Server-root-relative path: works on Windows and Linux.
+                            sizes.append(backend.stat(f"/remote/{name}")[0])
                 except BaseException as exc:  # pragma: no cover - surfaced below
                     errors.append(exc)
 

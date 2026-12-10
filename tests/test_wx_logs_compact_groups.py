@@ -197,8 +197,21 @@ def test_distinct_command_expansion_is_lazy_and_refresh_keeps_state(
     host._wx_logs_refresh()
     expected = initial + appended
     assert _pump_until(lambda: host._wx_logs_model.text == expected)
-    group, _cookie = tree.GetFirstChild(tree.GetRootItem())
-    command, _cookie = tree.GetFirstChild(group)
+    def first_command():
+        group, _cookie = tree.GetFirstChild(tree.GetRootItem())
+        if not group.IsOk():
+            return group, group
+        command, _cookie = tree.GetFirstChild(group)
+        return group, command
+
+    def rerendered():
+        _group, command = first_command()
+        return command.IsOk() and tree.GetChildrenCount(command, False) == 8
+
+    # The tree re-render can land on a later event-loop turn than the model
+    # text update (seen under GTK); wait for it instead of racing it.
+    assert _pump_until(rerendered)
+    group, command = first_command()
     assert tree.IsExpanded(group) and tree.IsExpanded(command)
     assert tree.GetChildrenCount(group, False) == 1
     assert tree.GetChildrenCount(command, False) == 8
