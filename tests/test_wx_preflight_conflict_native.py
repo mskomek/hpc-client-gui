@@ -257,9 +257,9 @@ def invalidate():
         return
     try:
         controls = dialogs[0]._wx_conflict_metadata_controls
-        assert controls["source"]["path"].GetValue() == item.src
-        assert "123 B" in controls["source"]["details"].GetLabel()
-        assert "456 B" in controls["target"]["details"].GetLabel()
+        assert controls["source"]["location"].GetToolTip().GetTip() == item.src
+        assert "123 B" in controls["source"]["size"].GetLabel()
+        assert "456 B" in controls["target"]["size"].GetLabel()
     except Exception:
         errors.append(traceback.format_exc())
     finally:
@@ -300,12 +300,15 @@ for action in ("skip", "overwrite", "overwrite_if_newer", "overwrite_if_size_dif
             }
             assert all(control is not None for control in controls.values())
             assert dialog.GetTitle() == t("transfer.conflict_title")
-            for control in (dialog._wx_conflict_apply_all, dialog._wx_conflict_always_use,
-                            dialog._wx_conflict_downloads_only):
-                assert not control.GetValue()
-                control.SetValue(True)
-            button = controls[action]
-            assert button.ProcessEvent(wx.CommandEvent(wx.wxEVT_BUTTON, button.GetId()))
+            assert not dialog._wx_conflict_apply_all.GetValue()
+            assert not dialog._wx_conflict_always_use.GetValue()
+            dialog._wx_conflict_scope_choice.SetSelection(2 if action == "resume" else 1)
+            dialog._wx_conflict_downloads_only.SetValue(True)
+            if action.startswith("overwrite_if_"):
+                assert dialog.ProcessEvent(wx.CommandEvent(wx.wxEVT_MENU, controls[action]))
+            else:
+                button = controls[action]
+                assert button.ProcessEvent(wx.CommandEvent(wx.wxEVT_BUTTON, button.GetId()))
         except Exception:
             errors.append(traceback.format_exc())
             if dialog.IsModal():
@@ -317,8 +320,8 @@ for action in ("skip", "overwrite", "overwrite_if_newer", "overwrite_if_size_dif
     worker.start()
     pump(lambda: bool(decisions))
     assert not errors, errors
-    assert decisions == [{"value": action, "apply_all": True,
-                          "always_use": True, "downloads_only": True}]
+    assert decisions == [{"value": action, "apply_all": action != "resume",
+                          "always_use": action == "resume", "downloads_only": True}]
     pump(lambda: not any(hasattr(w, "_wx_conflict_metadata_controls") for w in wx.GetTopLevelWindows()))
 
 assert not any(m.split(".")[0] in {"PySide6", "PyQt5", "PyQt6", "shiboken6"} for m in sys.modules)

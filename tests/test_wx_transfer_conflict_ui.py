@@ -4,6 +4,7 @@ wx = pytest.importorskip("wx")
 pytestmark = [pytest.mark.gui, pytest.mark.wx]
 from hpc_gui.services.transfer_controller import TransferItem
 from hpc_gui.services.transfer_session_controller import TransferSessionController
+from hpc_gui.services.transfer_conflict_policy import ConflictFileInfo
 from hpc_gui.wx_transfer_workspace import create_transfer_conflict_dialog
 from hpc_gui.wx_transfer_conflict_dialog import create_wx_transfer_conflict_dialog
 from hpc_gui.core.i18n import load_language
@@ -53,6 +54,7 @@ def test_wx_conflict_dialog_has_required_buttons(wx_app):
     assert ctrls["overwrite_if_newer"] is not None
     assert ctrls["overwrite_if_size_differs"] is not None
     assert ctrls["overwrite_if_size_differs_or_newer"] is not None
+    assert dlg._wx_conflict_conditional_button is not None
     dlg.Destroy()
     parent.Destroy()
     wx_app.ProcessPendingEvents()
@@ -64,6 +66,11 @@ def test_wx_conflict_dialog_exposes_session_queue_and_direction_scopes(wx_app):
     assert dlg._wx_conflict_apply_all is not None
     assert dlg._wx_conflict_always_use is not None
     assert dlg._wx_conflict_downloads_only is not None
+    assert dlg._wx_conflict_scope_choice.GetSelection() == 0
+    assert not dlg._wx_conflict_downloads_checkbox.IsEnabled()
+    dlg._wx_conflict_scope_choice.SetSelection(1)
+    dlg._wx_conflict_scope_choice.ProcessEvent(wx.CommandEvent(wx.wxEVT_CHOICE, dlg._wx_conflict_scope_choice.GetId()))
+    assert dlg._wx_conflict_downloads_checkbox.IsEnabled()
     dlg.Destroy()
     parent.Destroy()
     wx_app.ProcessPendingEvents()
@@ -247,6 +254,58 @@ def test_wx_conflict_dialog_overwrite_skip_cancel_return_values(wx_app):
     dlg3.Destroy()
     parent.Destroy()
     wx_app.ProcessPendingEvents()
+
+@pytest.mark.semantic
+@pytest.mark.parametrize("action", ["overwrite_if_newer", "overwrite_if_size_differs", "overwrite_if_size_differs_or_newer"])
+def test_wx_conflict_conditional_menu_returns_legacy_action(wx_app, action):
+    parent=wx.Frame(None)
+    dlg=create_transfer_conflict_dialog(parent, _Files(), TransferItem("upload", "src", "/dst/file.txt"))
+    dlg.ProcessEvent(wx.CommandEvent(wx.wxEVT_MENU, dlg._wx_conflict_controls[action]))
+    assert dlg._wx_conflict_result["value"] == action
+    dlg.Destroy()
+    parent.Destroy()
+    wx_app.ProcessPendingEvents()
+
+def test_wx_conflict_comparison_marks_newer_and_larger_values(wx_app):
+    parent=wx.Frame(None)
+    source=ConflictFileInfo("/remote/file.txt", 20, 200)
+    target=ConflictFileInfo("/local/file.txt", 10, 100)
+    dlg=create_transfer_conflict_dialog(parent, _Files(), TransferItem("download", "/remote/file.txt", "/local/file.txt"), metadata=(source, target))
+    assert "larger" in dlg._wx_conflict_metadata_controls["source"]["size"].GetLabel()
+    assert "newer" in dlg._wx_conflict_metadata_controls["source"]["time"].GetLabel()
+    dlg.Destroy()
+    parent.Destroy()
+    wx_app.ProcessPendingEvents()
+
+def test_wx_conflict_default_is_resume_for_smaller_partial_else_skip(wx_app):
+    parent=wx.Frame(None)
+    item=TransferItem("upload", "src", "/dst/file.txt")
+    smaller=create_transfer_conflict_dialog(parent, _ResumeFiles(), item, metadata=(
+        ConflictFileInfo(item.src, 100, 200), ConflictFileInfo(item.dst + ".part", 40, 100),
+    ))
+    assert smaller.GetDefaultItem() == smaller._wx_conflict_controls["resume"]
+    smaller.Destroy()
+    full=create_transfer_conflict_dialog(parent, _ResumeFiles(), item)
+    assert full.GetDefaultItem() == full._wx_conflict_controls["skip"]
+    full.Destroy()
+    parent.Destroy()
+    wx_app.ProcessPendingEvents()
+
+@pytest.mark.parametrize("language", ["en", "tr"])
+def test_wx_conflict_dialog_button_labels_fit_in_turkish_and_english(wx_app, language):
+    load_language(language)
+    parent=wx.Frame(None)
+    item=TransferItem("upload", "C:/kaynak/dosya.txt", "/uzak/hedef/dosya.txt")
+    dlg=create_wx_transfer_conflict_dialog(parent, _ResumeFiles(), item)
+    dlg.Layout()
+    for button in (dlg._wx_conflict_controls["overwrite"], dlg._wx_conflict_conditional_button,
+                   dlg._wx_conflict_controls["resume"], dlg._wx_conflict_controls["rename"],
+                   dlg._wx_conflict_controls["skip"], dlg._wx_conflict_controls["cancel"]):
+        assert button.GetBestSize().width <= button.GetSize().width
+    dlg.Destroy()
+    parent.Destroy()
+    wx_app.ProcessPendingEvents()
+load_language("en")
 
 class _Dialog:
     def __init__(self, value): self.value=value
