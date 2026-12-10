@@ -55,6 +55,11 @@ KNOWN_LICENSE_NAMES = (
     "QT_LGPL_SOURCES.json",
 )
 
+#: VcXsrv component notices required only in Windows bundles.
+WINDOWS_ONLY_LICENSE_NAMES = (
+    "third_party_licenses/vcxsrv-components-NOTICES.txt",
+)
+
 #: i18n namespaces the settings/updater/provider surfaces need at runtime.
 REQUIRED_I18N_NAMESPACES = ("settings", "updates", "connection", "plugins", "templates", "menu", "common")
 
@@ -231,6 +236,10 @@ def check_bundle(bundle_dir: Path, *, source_root: Path = ROOT, exe_name: str = 
         for name in expected_licenses:
             if not (internal / name).is_file():
                 problems.append(f"license {name}")
+        if target_platform == "windows":
+            for name in WINDOWS_ONLY_LICENSE_NAMES:
+                if (source_root / name).is_file() and not (internal / name).is_file():
+                    problems.append(f"license {name}")
         if problems:
             details["docs_and_licenses"] = f"missing: {', '.join(problems)}"
         else:

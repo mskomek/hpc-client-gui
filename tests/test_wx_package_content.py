@@ -193,6 +193,12 @@ def test_cli_stdout_is_pure_json(tmp_path):  # REQ-W16-CONTENT-CLI
     for name in content.KNOWN_LICENSE_NAMES:
         if (ROOT / name).is_file():
             (bundle / "_internal" / name).write_bytes(b"lic")
+    for name in content.WINDOWS_ONLY_LICENSE_NAMES:
+        src = ROOT / name
+        if src.is_file():
+            dest = bundle / "_internal" / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(b"lic")
     real_assets = ROOT / "src" / "hpc_gui" / "assets"
     for src_file in real_assets.rglob("*"):
         if src_file.is_file():

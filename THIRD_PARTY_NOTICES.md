@@ -60,8 +60,13 @@ time from the official upstream release:
 The bundled VcXsrv binaries run as a separate program started by the
 application; they are not linked into it. VcXsrv itself bundles further
 components under their own licences (including X.Org/MIT-licensed code,
-Mesa, FreeType, OpenSSL `libcrypto`, and the Microsoft VC++ runtime), whose
-terms are in the upstream source linked above.
+Mesa, FreeType, OpenSSL `libcrypto`, and the Microsoft VC++ runtime); the
+verbatim notices of the bundled components are in
+`third_party_licenses/vcxsrv-components-NOTICES.txt`.
+
+The `libiconv-2.dll` (LGPL), `libxml2-2.dll`, `libgcc_s_sjlj-1.dll` and
+`libwinpthread-1.dll` DLLs are only needed by the removed `xclock.exe` and
+`xlaunch.exe` helpers and are not shipped.
 
 Written source offer: the corresponding VcXsrv source is available from the
 upstream links above, and on request from the project for three years from
@@ -70,6 +75,9 @@ the date you received this package.
 - `third_party_licenses/vcxsrv-GPL-3.0.txt` — GNU General Public License v3,
   covering VcXsrv (GPL-3.0-or-later; unmodified upstream binaries (a subset:
   the installer, uninstaller and unused tools are removed)).
+- `third_party_licenses/vcxsrv-components-NOTICES.txt` — verbatim notices of
+  the components VcXsrv bundles, copied from upstream tag `21.1.16.1`
+  (commit `b1c7712a2584b263f44fa24e8c493f4f59c472ea`).
 
 ## License texts
 

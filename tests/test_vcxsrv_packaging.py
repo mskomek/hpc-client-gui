@@ -27,6 +27,8 @@ CLI_SPEC = REPO_ROOT / "build" / "windows" / "hpc-client-cli.spec"
 GITIGNORE = REPO_ROOT / ".gitignore"
 NOTICES = REPO_ROOT / "THIRD_PARTY_NOTICES.md"
 LICENCE_FILE = REPO_ROOT / "third_party_licenses" / "vcxsrv-GPL-3.0.txt"
+COMPONENT_NOTICES = REPO_ROOT / "third_party_licenses" / "vcxsrv-components-NOTICES.txt"
+BUILD_NOTICES = REPO_ROOT / "scripts" / "build_vcxsrv_notices.py"
 SETUP_LINKS = REPO_ROOT / "src" / "hpc_gui" / "services" / "x11_setup_links.py"
 LAUNCH = REPO_ROOT / "src" / "hpc_gui" / "services" / "embedded_xserver_launch.py"
 PIN_MODULE = REPO_ROOT / "scripts" / "vcxsrv_pin.py"
@@ -48,6 +50,10 @@ PRUNE_TOKENS = (
     "xlaunch.exe",
     "xcalc.exe",
     "xclock.exe",
+    "libxml2-2.dll",
+    "libiconv-2.dll",
+    "libgcc_s_sjlj-1.dll",
+    "libwinpthread-1.dll",
     "XCalc*",
     "XClock*",
 )
@@ -284,11 +290,31 @@ def test_notices_cover_vcxsrv_subset():
     assert SOURCE_URL in text
     assert PINNED_SHA256 in text
     assert "third_party_licenses/vcxsrv-GPL-3.0.txt" in text
+    assert "third_party_licenses/vcxsrv-components-NOTICES.txt" in text
     assert "a subset" in text
     assert "unmodified upstream binaries (a subset" in text
     head = LICENCE_FILE.read_text(encoding="utf-8")[:600]
     assert "GNU GENERAL PUBLIC LICENSE" in head
     assert "Version 3, 29 June 2007" in head
+
+
+def test_vcxsrv_component_notices_bundle():
+    assert BUILD_NOTICES.is_file(), "scripts/build_vcxsrv_notices.py missing"
+    assert COMPONENT_NOTICES.is_file(), "vcxsrv-components-NOTICES.txt missing"
+    text = COMPONENT_NOTICES.read_text(encoding="utf-8")
+    assert text.startswith("VcXsrv bundled component notices")
+    assert "b1c7712a2584b263f44fa24e8c493f4f59c472ea" in text
+    for section in (
+        "X.Org X server",
+        "Mesa",
+        "FreeType",
+        "OpenSSL",
+        "zlib",
+        "libX11",
+        "libxcb",
+        "libXau",
+    ):
+        assert section in text, f"component section missing: {section}"
 
 
 def test_setup_links_divergence_is_explicit():

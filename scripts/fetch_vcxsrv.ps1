@@ -168,7 +168,7 @@ try {
         throw "7-Zip extraction failed with exit code $sevenZipExitCode."
     }
 
-    $pruneNames = @('$PLUGINSDIR', 'uninstall.exe', 'plink.exe', 'xlaunch.exe', 'xcalc.exe', 'xclock.exe')
+    $pruneNames = @('$PLUGINSDIR', 'uninstall.exe', 'plink.exe', 'xlaunch.exe', 'xcalc.exe', 'xclock.exe', 'libxml2-2.dll', 'libiconv-2.dll', 'libgcc_s_sjlj-1.dll', 'libwinpthread-1.dll')
     foreach ($name in $pruneNames) {
         $target = Join-Path $staging $name
         if (Test-Path -LiteralPath $target) {
