@@ -214,6 +214,12 @@ def _cluster_page(wx, notebook) -> ClusterPage:
     return ClusterPage(page, sizer, heading, refresh, raw_status, servers_box, status_text, servers_text, servers_table)
 
 
+def _show_box_items(box_sizer, show: bool) -> None:
+    # ShowItems() would also hide the box and its clickable "▸" header.
+    for item in box_sizer.GetChildren():
+        item.Show(show)
+
+
 def _details_page(wx, notebook, state: dict[str, Any]) -> DetailsPage:
     page = wx.Panel(notebook)
     sizer = wx.BoxSizer(wx.VERTICAL)
@@ -247,7 +253,7 @@ def _details_page(wx, notebook, state: dict[str, Any]) -> DetailsPage:
     for key, label_key in keys[:6]:
         label = wx.StaticText(content, label=t(label_key))
         label.SetMinSize(wx.Size(78, -1))
-        value = wx.TextCtrl(content, style=wx.TE_READONLY | wx.HSCROLL)
+        value = wx.TextCtrl(content, style=wx.TE_READONLY)
         value.SetValue("—")
         labels[key], values[key] = label, value
         grid.Add(label, 0, wx.ALIGN_CENTER_VERTICAL)
@@ -257,7 +263,7 @@ def _details_page(wx, notebook, state: dict[str, Any]) -> DetailsPage:
         row = wx.BoxSizer(wx.HORIZONTAL)
         label = wx.StaticText(content, label=t(label_key))
         label.SetMinSize(wx.Size(78, -1))
-        value = wx.TextCtrl(content, style=wx.TE_READONLY | wx.HSCROLL)
+        value = wx.TextCtrl(content, style=wx.TE_READONLY)
         value.SetValue("—")
         labels[key], values[key] = label, value
         row.Add(label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
@@ -297,12 +303,12 @@ def _details_page(wx, notebook, state: dict[str, Any]) -> DetailsPage:
     accounting_sizer.Add(accounting_table, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 4)
     accounting_sizer.SetMinSize(wx.Size(-1, 90))
     content_sizer.Add(accounting_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 4)
-    accounting_sizer.ShowItems(False)
+    _show_box_items(accounting_sizer, False)
 
     def toggle_accounting(_event=None):
         state["accounting_collapsed"] = not state["accounting_collapsed"]
         collapsed = state["accounting_collapsed"]
-        accounting_sizer.ShowItems(not collapsed)
+        _show_box_items(accounting_sizer, not collapsed)
         marker = "▸" if collapsed else "▾"
         accounting_box.SetLabel(f"{marker} {t('jobs_outputs.accounting_details')}")
         content_sizer.Layout()
@@ -322,19 +328,19 @@ def _details_page(wx, notebook, state: dict[str, Any]) -> DetailsPage:
         row = wx.BoxSizer(wx.HORIZONTAL)
         label = wx.StaticText(advanced_box, label=t(label_key))
         label.SetMinSize(wx.Size(90, -1))
-        value = wx.TextCtrl(advanced_box, style=wx.TE_READONLY | wx.HSCROLL)
+        value = wx.TextCtrl(advanced_box, style=wx.TE_READONLY)
         value.SetValue("—")
         labels[key], values[key] = label, value
         row.Add(label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
         row.Add(value, 1, wx.EXPAND)
         advanced_sizer.Add(row, 0, wx.EXPAND | wx.ALL, 4)
-    advanced_sizer.ShowItems(False)
+    _show_box_items(advanced_sizer, False)
     content_sizer.Add(advanced_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 4)
 
     def toggle_advanced(_event=None):
         state["advanced_collapsed"] = not state["advanced_collapsed"]
         collapsed = state["advanced_collapsed"]
-        advanced_sizer.ShowItems(not collapsed)
+        _show_box_items(advanced_sizer, not collapsed)
         marker = "▸" if collapsed else "▾"
         advanced_box.SetLabel(f"{marker} {t('jobs.advanced')}")
         content_sizer.Layout()

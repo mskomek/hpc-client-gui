@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from threading import RLock
 import time
@@ -282,7 +283,9 @@ class JobsWorkspaceLifecycle:
                     actions.refresh_job_metadata()
                 actions.refresh_outputs_tab(force=True)
         except Exception:
-            pass
+            # Keep the page change working, but leave a trace: a silent
+            # failure here is indistinguishable from an empty Details page.
+            logging.getLogger("hpc_gui.jobs").exception("jobs.page_changed failed")
         event.Skip()
 
     def tick(self, event) -> None:

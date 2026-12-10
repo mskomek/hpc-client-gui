@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from threading import Thread
 from typing import Any, Callable
@@ -12,6 +13,8 @@ from hpc_gui.services.parser_registry import parse as parse_with_registry
 from hpc_gui.services.provider_contract import extract_contract
 from hpc_gui.services.raw_command_result import RawCommandResult
 from hpc_gui.services.slurm_models import parse_scontrol
+
+_log = logging.getLogger("hpc_gui.jobs")
 
 
 def normalize_raw_result(value, *, source_id: str, command: str, error=None) -> RawCommandResult:
@@ -341,11 +344,18 @@ class JobDetailsController:
             with b.state_lock:
                 state["details_requests"] = max(0, state["details_requests"] - 1)
                 state["details_in_flight"] = state["details_requests"] > 0
+            store = b.model.selected_job_store
             if state["closed"] or (
-                b.model.selected_job_store.job_id != job_id
-                or b.model.selected_job_store.generation != generation
+                store.job_id != job_id
+                or store.generation != generation
                 or response_id != state["details_request_id"]
             ):
+                _log.debug(
+                    "jobs.details dropped job=%s reason=stale closed=%s job_match=%s "
+                    "generation=%s/%s request=%s/%s",
+                    job_id, state["closed"], store.job_id == job_id, generation,
+                    store.generation, response_id, state["details_request_id"],
+                )
                 return
             raw = normalize_raw_result(
                 result, source_id="scontrol", command=f"scontrol show job {job_id}", error=error,
@@ -359,6 +369,7 @@ class JobDetailsController:
                 return
             text = raw.stdout.strip()
             if not text or not job_id:
+                _log.debug("jobs.details dropped job=%s reason=empty_output", job_id)
                 return
             state["details_parse_error"] = ""
             if not detail_response_has_fields(text):
@@ -392,6 +403,10 @@ class JobDetailsController:
                 if value:
                     updates[context_key] = value
                     b.presenter.set_field(detail_key, value)
+            _log.debug(
+                "jobs.details applied job=%s fields=%d error=%s",
+                job_id, len(updates), bool(state["details_parse_error"]),
+            )
             if updates:
                 b.model.selected_job_store.update(**updates)
                 context = b.model.selected_job_store.context
