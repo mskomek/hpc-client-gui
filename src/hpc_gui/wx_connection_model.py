@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from threading import Event
 from typing import Any, Callable
@@ -28,6 +29,8 @@ from hpc_gui.ssh.client import SSHClientWrapper
 from hpc_gui.ssh.jump import jump_info_from_settings
 from hpc_gui.wx_connection_prompts import format_host_key_prompt
 from hpc_gui.wx_connection_session_loss import _controller_disconnect_cb as _controller_disconnect_cb
+
+_log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -242,6 +245,12 @@ def connect_profile(
     )
     holder["ssh"] = ssh
     ssh._wx_output_subscribers = output_subscribers  # type: ignore[attr-defined]
+    try:
+        from hpc_gui.x11_session_support import configure_x11_provider_for_profile as _cfg_x11
+
+        _cfg_x11(profile, ssh)
+    except Exception as exc:
+        _log.warning("X11: provider wiring failed (%s: %s)", exc.__class__.__name__, exc)
     active_attempt = connection_attempt or getattr(model, "_wx_active_connection", None)
     if active_attempt is not None and not active_attempt.register(ssh):
         raise RuntimeError("connection cancelled")

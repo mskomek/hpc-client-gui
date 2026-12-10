@@ -47,6 +47,7 @@ from hpc_gui.ssh.command_runner import run_ssh_command
 from hpc_gui.ssh.bounded_command import run_bounded_ssh_command
 from hpc_gui.ssh.shell_session import InteractiveShellSession
 from hpc_gui.ssh.text import decode_remote_text as _decode_remote_text
+from hpc_gui.ssh.x11_shell import X11ShellOpener
 
 class _ConnectionAuthStrategy(_BaseConnectionAuthStrategy):
     """Compatibility facade keeping legacy source-injection hooks stable."""
@@ -84,6 +85,7 @@ class SSHClientWrapper:
         self._shell_output_cb = shell_output_cb
         self._disconnect_cb = disconnect_cb
         self._filelog = get_logger("hpc_gui.ssh")
+        self.x11 = X11ShellOpener(log=self.log)
 
     def log(self, msg: str) -> None:
         # File log
@@ -130,7 +132,7 @@ class SSHClientWrapper:
 
     def _invoke_shell(self, **kwargs):
         assert self.client is not None
-        return self.client.invoke_shell(**kwargs)
+        return self.x11.invoke_shell(self, **kwargs)
 
     def _on_shell_unexpected_disconnect(self, reason: str) -> None:
         try:
@@ -396,6 +398,7 @@ class SSHClientWrapper:
         self._ensure_shell_session().decode_bytes(data, final=final)
 
     def _stop_shell_session(self) -> None:
+        self.x11.shutdown()
         if self._shell_session is not None:
             try:
                 self._shell_session.stop()

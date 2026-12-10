@@ -1,12 +1,15 @@
 """wx shell connections workflows."""
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from hpc_gui.wx_shell_file_transfer import _cancel_transfer_sessions
 from hpc_gui.wx_shell_files import _remote_files_callbacks
 from hpc_gui.wx_shell_window_support import _update_shell_status_text
 from hpc_gui.wx_shell_quota import clear_shell_quota, start_shell_quota
 from hpc_gui.wx_terminal import close_session_terminals
+
+_log = logging.getLogger(__name__)
 
 
 def _connection_callbacks(session_state, parent, lifecycle):
@@ -84,9 +87,22 @@ def _connection_callbacks(session_state, parent, lifecycle):
                 panel._wx_terminal_set_ssh(ssh)
                 activate_output = getattr(ssh, "activate_shell_output", None)
                 if callable(activate_output):
+                    # Flush held remote output first, then announce: the X11
+                    # line is delivered through the same shell-session path,
+                    # so it always follows MOTD (never precedes it).
                     activate_output()
-        except Exception:
-            pass
+                try:
+                    from hpc_gui.x11_session_support import announce_x11_status_safe as _announce_x11
+
+                    _announce_x11(ssh)
+                except Exception as exc:
+                    _log.warning(
+                        "X11: status announcement failed (%s: %s)",
+                        exc.__class__.__name__,
+                        exc,
+                    )
+        except Exception as exc:
+            _log.warning("X11: terminal attach failed (%s: %s)", exc.__class__.__name__, exc)
         for panel_key in ("_embedded_jobs_panel", "_embedded_remote_files_panel"):
             try:
                 panel = session_state.get(panel_key)

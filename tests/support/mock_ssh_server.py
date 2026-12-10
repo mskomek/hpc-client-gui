@@ -25,6 +25,7 @@ from pathlib import Path
 
 import paramiko
 from support.mock_ssh_auth import MockSSHAuthMixin
+from support.mock_ssh_x11 import MockSSHX11Mixin
 
 MOCK_USERNAME = "mockuser"
 MOCK_PASSWORD = "mockpass123"  # Test-only fixture credential, not a real secret.
@@ -196,7 +197,7 @@ class _MockShell:
         return 1, "", f"mock server: unrecognized command: {command}"
 
 
-class _ServerInterface(MockSSHAuthMixin, paramiko.ServerInterface):
+class _ServerInterface(MockSSHX11Mixin, MockSSHAuthMixin, paramiko.ServerInterface):
     def __init__(self, shell: _MockShell, username: str, password: str, pty_sizes,
                  resize_sizes, shell_input_chunks, authorized_public_key=None,
                  keyboard_interactive_response=None) -> None:
@@ -208,6 +209,7 @@ class _ServerInterface(MockSSHAuthMixin, paramiko.ServerInterface):
         self.resize_sizes = resize_sizes
         self.shell_input_chunks = shell_input_chunks
         self.configure_auth(authorized_public_key, keyboard_interactive_response)
+        self.configure_x11()
 
     def check_channel_request(self, kind: str, chanid: int) -> int:
         return paramiko.OPEN_SUCCEEDED if kind == "session" else paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
@@ -385,6 +387,7 @@ class MockSSHServer:
         listen_host: str = "127.0.0.1",
         authorized_public_key=None,
         keyboard_interactive_response: str | None = None,
+        x11_refuse: bool = False,
     ) -> None:
         self.root_dir = root_dir
         self.username = username
@@ -393,6 +396,9 @@ class MockSSHServer:
         self.listen_host = str(listen_host)
         self.authorized_public_key = authorized_public_key
         self.keyboard_interactive_response = keyboard_interactive_response
+        self.x11_refuse = x11_refuse
+        self.server_transport: paramiko.Transport | None = None
+        self.server_interface: _ServerInterface | None = None
         self._host_key = paramiko.RSAKey.generate(2048)
         self._sock: socket.socket | None = None
         self._thread: threading.Thread | None = None
@@ -455,7 +461,10 @@ class MockSSHServer:
             self.keyboard_interactive_response,
         )
         try:
+            server.x11_refuse = self.x11_refuse
             transport.start_server(server=server)
+            self.server_interface = server
+            self.server_transport = transport
             channel = transport.accept(20)
             if channel is None:
                 return

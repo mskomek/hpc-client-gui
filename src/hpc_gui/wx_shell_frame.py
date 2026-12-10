@@ -15,6 +15,7 @@ from hpc_gui.wx_shell_teardown import build_shell_close_handler
 from hpc_gui.wx_shell_notebook import bind_notebook_page_resize
 from hpc_gui.core.i18n import current_language, set_language, t
 from hpc_gui.wx_view_support import mnemonic_safe, notebook_page_label
+from hpc_gui.x11_session_support import announce_x11_status_safe as _announce_x11_safe
 from hpc_gui.wx_shell_window_support import (
     _make_tray, _restore_main_window_state, _save_main_window_state,
     _update_shell_status_text,
@@ -201,6 +202,10 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
             activate_output = getattr(live_ssh, "activate_shell_output", None)
             if callable(activate_output):
                 activate_output()
+            # Deferred mount skipped the connect path's announcement; the
+            # once-guard (per shell-start sequence) prevents duplicates.
+            if live_ssh is not None:
+                _announce_x11_safe(live_ssh)
             controls = page_controls["NAV-TERMINAL"]
             term_controls = getattr(real_panel, "_wx_terminal_controls", {})
             controls.update(term_controls)
@@ -378,6 +383,16 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     if tray is not None:
         lifecycle.set_tray_notifier(tray.notify)
         lifecycle.register_cleanup(destroy_tray)
+
+    def _stop_embedded_xserver():
+        try:
+            from hpc_gui.services.embedded_xserver import get_embedded_xserver
+
+            get_embedded_xserver().stop()
+        except Exception:
+            pass
+
+    lifecycle.register_cleanup(_stop_embedded_xserver, worker_safe=True)
 
     # Backward compat aliases for old control dict
     menu = menu_menu

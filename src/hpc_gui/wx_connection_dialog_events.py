@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import logging
+
 from hpc_gui.core.i18n import t
+
+_log = logging.getLogger(__name__)
 
 class ConnectionDialogEventsMixin:
     def _bind_events(self, browse_key_btn, btn_jump_browse, btn_local_browse) -> None:
@@ -27,6 +31,27 @@ class ConnectionDialogEventsMixin:
         self.quota_backend_choice.Bind(wx.EVT_CHOICE, lambda e: self._update_quota_status())
         self.quota_command_ctrl.Bind(wx.EVT_TEXT, lambda e: self._update_quota_status())
         self.quota_scope_ctrl.Bind(wx.EVT_TEXT, lambda e: self._update_quota_status())
+        try:
+            self.btn_x11_guide.Bind(wx.EVT_BUTTON, lambda e: self._on_x11_guide())
+        except Exception as exc:
+            _log.warning("X11: guide button bind failed (%s: %s)", exc.__class__.__name__, exc)
+    def _on_x11_guide(self) -> None:
+        try:
+            from hpc_gui.wx_x11_setup_dialog import show_x11_setup_dialog
+
+            show_x11_setup_dialog(self.dlg)
+        except Exception as exc:
+            _log.warning("X11: setup guide failed to open (%s: %s)", exc.__class__.__name__, exc)
+            try:
+                wx = self._wx
+                wx.MessageBox(
+                    t("x11setup.open_failed"),
+                    t("x11setup.title"),
+                    wx.OK | wx.ICON_ERROR,
+                    self.dlg,
+                )
+            except Exception as exc2:
+                _log.warning("X11: guide error box failed (%s: %s)", exc2.__class__.__name__, exc2)
     def _set_cluster_visible(self, visible: bool) -> None:
         label_base = t("connection.system_settings")
         self.cluster_toggle.SetLabel(f"{label_base}  {'▼' if visible else '▶'}")
