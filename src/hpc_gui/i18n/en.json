@@ -1569,7 +1569,7 @@
     "macos_step3": "Reconnect with X11 forwarding ticked.",
     "cluster_body": "The server must allow X11 forwarding and have xauth installed. If the terminal says it did not allow forwarding, ask the cluster's support team.",
     "howto_step1": "Tick X11 forwarding in this profile and connect.",
-    "howto_step2": "Type the program in the terminal: xclock, or module load matlab then matlab.",
+    "howto_step2": "Type the program in the terminal, for example xclock, or find it with module avail and load it with module load. If the terminal says xclock: command not found, test with: python3 -c \"import tkinter as t; r=t.Tk(); t.Label(r,text='X11 works').pack(); r.after(8000,r.destroy); r.mainloop()\"",
     "howto_step3": "The window opens on your desktop.",
     "howto_step4": "Heavy 3D programs can be slow over X11.",
     "trusted_note": "Restricted mode is the default (like ssh -X). Trusted X11 (like ssh -Y) lets programs read other windows and keystrokes; use it only when a program does not work otherwise."

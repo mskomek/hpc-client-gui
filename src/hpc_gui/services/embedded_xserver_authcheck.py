@@ -29,7 +29,11 @@ __all__ = [
 # Empty-auth X11 setup (little-endian): 'l', unused, major 11, minor 0,
 # name length 0, data length 0, 2 pad bytes (12 bytes total).
 UNAUTH_SETUP_REQUEST = b"l\x00\x0b\x00\x00\x00\x00\x00\x00\x00\x00\x00"
-AUTH_PROBE_TIMEOUT_SECONDS = 2.0
+# The probe is often the server's first client (always with clipboard sharing
+# off). VcXsrv then reads the auth file and runs xkbcomp twice before it
+# answers, which took over 2 s on a real Windows 11 desktop. A longer wait
+# does not weaken the check: only a refusal byte (0 or 2) passes.
+AUTH_PROBE_TIMEOUT_SECONDS = 10.0
 
 AuthProbe = Callable[[int], "int | None"]
 

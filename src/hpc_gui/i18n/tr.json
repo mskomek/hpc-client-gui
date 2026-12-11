@@ -1569,7 +1569,7 @@
     "macos_step3": "X11 yönlendirmeyi işaretleyip yeniden bağlanın.",
     "cluster_body": "Sunucuda X11 yönlendirmeye izin verilmeli ve xauth kurulu olmalı. Terminal izin verilmedi diyorsa kümenin destek ekibine danışın.",
     "howto_step1": "Bu profilde X11 yönlendirmeyi işaretleyip bağlanın.",
-    "howto_step2": "Programı terminale yazın: xclock ya da önce module load matlab, sonra matlab.",
+    "howto_step2": "Terminale programın adını yazın, örneğin xclock; ya da programı module avail ile bulup module load ile yükleyin. Terminal xclock: command not found yazarsa şununla deneyin: python3 -c \"import tkinter as t; r=t.Tk(); t.Label(r,text='X11 calisiyor').pack(); r.after(8000,r.destroy); r.mainloop()\"",
     "howto_step3": "Pencere masaüstünüzde açılır.",
     "howto_step4": "Ağır 3B programlar X11 üzerinde yavaş olabilir.",
     "trusted_note": "Varsayılan kısıtlı moddur (ssh -X gibi). Güvenilir X11 (ssh -Y gibi), programların diğer pencereleri ve tuş vuruşlarını okumasına izin verir; yalnızca bir program başka türlü çalışmadığında kullanın."

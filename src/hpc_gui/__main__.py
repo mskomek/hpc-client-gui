@@ -12,6 +12,14 @@ import os
 import sys
 from pathlib import Path
 
+# Packaged app only: VcXsrv runs its keymap compiler through COMSPEC, and this
+# executable answers that call without a console window or the GUI.
+if getattr(sys, "frozen", False) and os.environ.get("HPC_GUI_HIDDEN_COMSPEC") == "1":
+    from hpc_gui.services.hidden_comspec import is_shim_invocation, run_shim
+
+    if is_shim_invocation(sys.argv):
+        sys.exit(run_shim())
+
 
 def _load_source_performance_probe():
     """Load the optional source-only profiler without packaging it."""

@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Callable
 
 from hpc_gui.services import xserver_manager
+from hpc_gui.services.hidden_comspec import vcxsrv_environment
 
 __all__ = [
     "AUTH_DIRNAME",
@@ -326,6 +327,9 @@ def base_vcxsrv_args(
         "-wgl",
         "-noreset",
         "-notrayicon",
+        # No modal error dialog (e.g. a display taken by another instance):
+        # the error goes to the log and the caller tries the next display.
+        "-silent-dup-error",
         "-listen",
         "tcp",
     ]
@@ -415,6 +419,7 @@ def spawn_vcxsrv_process(
             stdout=log_file,
             stderr=log_file,
             creationflags=creationflags,
+            env=vcxsrv_environment(),
         )
     finally:
         try:
