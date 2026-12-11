@@ -14,10 +14,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import generate_release_security as sec  # noqa: E402
+import final_acceptance_schema as acceptance_schema  # noqa: E402
 import release_gate as gate  # noqa: E402
 
 ALL_OK_SIGNED = {
     "build-linux": "success",
+    "appimage-distribution-compatibility": "success",
     "build-windows": "success",
     "build-macos-arm64": "success",
     "build-macos-x86_64": "success",
@@ -39,6 +41,20 @@ def test_signed_gate_passes_when_everything_succeeded():
 
 def test_unsigned_gate_passes_with_skipped_signing_jobs():
     assert gate.evaluate_gate("unsigned", ALL_OK_UNSIGNED) == []
+
+
+def test_gate_rejects_missing_or_failed_appimage_distribution_compatibility():
+    missing = dict(ALL_OK_SIGNED)
+    del missing["appimage-distribution-compatibility"]
+    assert any(
+        "appimage-distribution-compatibility" in violation
+        for violation in gate.evaluate_gate("signed", missing)
+    )
+    failed = dict(ALL_OK_SIGNED, **{"appimage-distribution-compatibility": "failure"})
+    assert any(
+        "appimage-distribution-compatibility" in violation
+        for violation in gate.evaluate_gate("signed", failed)
+    )
 
 
 def test_gate_rejects_signed_mode_without_verification():
@@ -118,9 +134,10 @@ def test_cli_writes_metadata_file(tmp_path: Path):
 
 
 @pytest.mark.parametrize("mode", ("signed-notarized", "unsigned"))
-def test_manifest_includes_security_json(tmp_path: Path, mode):
+def test_manifest_includes_security_json(tmp_path: Path, mode, monkeypatch):
     sys.path.insert(0, str(ROOT / "scripts"))
     import generate_release_manifest as gen
+    monkeypatch.setattr(gen, "source_fingerprint", lambda _root: "a" * 64)
 
     (tmp_path / "hpc-client-gui_macos_arm64.dmg").write_bytes(b"dmg")
     sec.main([
@@ -139,7 +156,68 @@ FROZEN_PLUGIN_IDENTITY = "in-tree at 0eb4f0d5026f87ba1aaad0dc1ba301590d82ca7d"
 
 
 def _passing_acceptance(**overrides):
+    package_files = {
+        "windows": "hpc-client-gui_windows_onedir.zip",
+        "linux": "hpc-client-gui-1.5.9-x86_64.AppImage",
+        "macos_arm64": "hpc-client-gui_macos_arm64.dmg",
+        "macos_x86_64": "hpc-client-gui_macos_x86_64.dmg",
+    }
+    package_hashes = {name: f"{index + 1:x}" * 64
+                      for index, name in enumerate(package_files)}
+    manual = {}
+    for name, package_hash in package_hashes.items():
+        scenarios = {}
+        for scenario_id in acceptance_schema.MANUAL_SCENARIOS:
+            refs = [{"path": f"evidence/{name}/{scenario_id}.png", "sha256": "d" * 64}]
+            scenarios[scenario_id] = {
+                "status": "PASS", "evidence_refs": refs,
+                "evidence_sha256": acceptance_schema.canonical_sha256(refs),
+            }
+        record = {
+            "schema": acceptance_schema.MANUAL_SCHEMA_ID,
+            "result": "PASS", "commit": "a" * 40,
+            "package_input_fingerprint": "b" * 64,
+            "package_sha256": package_hash,
+            "tester_id": "synthetic-unit-fixture",
+            "tested_at": "2026-12-05T12:00:00+03:00",
+            "checks": {key: "PASS" for key in acceptance_schema.MANUAL_CHECKS},
+            "scenarios": scenarios,
+        }
+        record["record_sha256"] = acceptance_schema.canonical_sha256(record)
+        manual[name] = record
+    jobs = [{"name": name, "conclusion": "success"} for name in (
+        *acceptance_schema.REQUIRED_PACKAGE_JOBS,
+        *acceptance_schema.REQUIRED_COMPATIBILITY_JOBS,
+        "Verify signed macOS candidate artifacts",
+    )]
+    automated = {
+        "schema": "github-actions-job-inventory/1",
+        "candidate_run_id": "123", "candidate_commit": "a" * 40,
+        "package_input_fingerprint": "b" * 64, "macos_mode": "signed",
+        "run": {"id": 123, "head_sha": "a" * 40}, "jobs": jobs,
+    }
+    automated["evidence_sha256"] = acceptance_schema.canonical_sha256(automated)
     payload = {
+        "schema": acceptance_schema.SCHEMA_ID,
+        "release_version": "1.5.9", "candidate_commit": "a" * 40,
+        "candidate_release_run_id": "123", "acceptance_workflow_run_id": "456",
+        "manual_evidence_run_id": "789",
+        "manual_evidence_bundle": {
+            "schema": acceptance_schema.BUNDLE_SCHEMA_ID,
+            "workflow_run_id": "789",
+            "producer_commit": "c" * 40,
+            "source_commit": "d" * 40,
+            "manifest_sha256": "e" * 64,
+        },
+        "submitted_by": "synthetic-unit-fixture",
+        "package_input_fingerprint": "b" * 64,
+        "package_set_sha256": FROZEN_SHA,
+        "platform_packages": {
+            name: {"file": package_files[name], "sha256": package_hashes[name]}
+            for name in package_files
+        },
+        "automated_test_evidence": automated,
+        "manual_acceptance": manual,
         "verdict": "PASS",
         "mandatory_fail": 0,
         "mandatory_blocked": 0,
@@ -167,6 +245,9 @@ def _passing_acceptance(**overrides):
         },
     }
     payload.update(overrides)
+    payload["evidence_sha256"] = acceptance_schema.canonical_sha256(
+        {key: value for key, value in payload.items() if key != "evidence_sha256"}
+    )
     return payload
 
 

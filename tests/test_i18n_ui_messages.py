@@ -51,6 +51,9 @@ def test_wx_terminal_accessible_label_tracks_live_language_changes():
             self._webview = FakeWebView()
             self._page_loaded = False
 
+        def _run_js(self, script):
+            self._webview.RunScript(script)
+
     previous = current_language()
     try:
         harness = Harness()

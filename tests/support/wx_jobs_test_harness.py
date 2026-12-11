@@ -30,6 +30,13 @@ def build_workspace(**kwargs):
     load_language("en")
     app = wx.App.Get() or wx.App(False)
     frame = wx.Frame(None)
+    session_state = kwargs.get("session_state")
+    if isinstance(session_state, dict) and "remote_files_callbacks" not in kwargs:
+        from hpc_gui.wx_shell import _remote_files_callbacks
+
+        kwargs["remote_files_callbacks"] = _remote_files_callbacks(
+            session_state, frame, kwargs.get("lifecycle")
+        )
     panel = build_jobs_panel(
         frame, list_jobs=kwargs.pop("list_jobs", jobs_fixture_rows), **kwargs
     )

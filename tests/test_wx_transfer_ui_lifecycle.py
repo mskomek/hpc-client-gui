@@ -9,7 +9,7 @@ from hpc_gui.services.transfer_controller import TransferItem
 from hpc_gui.wx_shell import _start_file_transfers
 from hpc_gui.wx_transfer_workspace import create_transfer_progress
 from hpc_gui.core.i18n import load_language, set_language, t
-from support.wx_event_coords import context_menu_screen_point
+from support.wx_event_coords import context_menu_screen_point, prepare_visible_frame
 
 @pytest.fixture
 def wx_app():
@@ -324,7 +324,7 @@ def test_wx_local_browser_upload_reaches_visible_transfer_and_backend(wx_app, tm
         _start_file_transfers(state, lifecycle, items, files_backend=files, parent=parent)
     show_local_files(parent=parent, path=tmp_path, upload=upload_callback)
     frame=[w for w in wx.GetTopLevelWindows() if hasattr(w, "_wx_local_controls")][-1]
-    # pump to populate
+    prepare_visible_frame(wx_app, frame, wx)
     for _ in range(20):
         wx_app.ProcessPendingEvents()
         wx.MilliSleep(10)

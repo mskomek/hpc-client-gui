@@ -42,7 +42,7 @@ def test_groups_adjacent_squeue_queries_and_preserves_every_raw_line():
     assert "".join(line for entry in entries for line in entry.raw_lines) == text
 
 
-def test_groups_sacct_and_tail_commands_even_when_tail_paths_differ():
+def test_groups_sacct_and_tail_commands_in_one_polling_run():
     sacct = _query(1, "sacct -n -P -j 1001 -o JobID,State") + _query(
         2, "sacct -n -P -j 1002 -o JobID,State"
     )
@@ -52,12 +52,11 @@ def test_groups_sacct_and_tail_commands_even_when_tail_paths_differ():
 
     entries = group_repeated_ssh_commands(sacct + tail)
 
-    assert [(entry.command_family, entry.command_count) for entry in entries] == [
-        ("sacct", 2),
-        ("tail", 2),
+    assert [(entry.command_count, entry.family_counts) for entry in entries] == [
+        (4, (("sacct", 2), ("tail", 2)))
     ]
-    assert "/scratch/run one/slurm.out" in "".join(entries[1].raw_lines)
-    assert "/scratch/run two/slurm.out" in "".join(entries[1].raw_lines)
+    assert "/scratch/run one/slurm.out" in "".join(entries[0].raw_lines)
+    assert "/scratch/run two/slurm.out" in "".join(entries[0].raw_lines)
 
 
 def test_different_commands_and_intervening_lines_end_groups():
@@ -73,10 +72,9 @@ def test_different_commands_and_intervening_lines_end_groups():
 
     entries = group_repeated_ssh_commands(text)
 
-    assert [(entry.command_family, entry.command_count) for entry in _groups(text)] == [
-        ("squeue", 2),
-        ("sacct", 2),
-        ("squeue", 2),
+    assert [(entry.command_count, entry.family_counts) for entry in _groups(text)] == [
+        (4, (("squeue", 2), ("sacct", 2))),
+        (2, (("squeue", 2),)),
     ]
     rendered = "".join(line for entry in entries for line in entry.raw_lines)
     assert "SSH: reconnecting" in rendered
@@ -213,25 +211,37 @@ def test_wx_tree_group_click_refresh_copy_and_normal_view(tmp_path, wx_app, engl
     log_file.write_text(original, encoding="utf-8")
     parent = wx.Frame(None, title="logs-groups-test", size=(900, 600))
     parent.Show()
+    parent.SetSize((900, 600))
+    assert _pump_until(
+        lambda: parent.GetClientSize().width >= 800
+        and parent.GetClientSize().height >= 500
+    )
     host = build_logs_panel(parent, model=WxLogsModel(log_file))
+    host.SetSize(parent.GetClientSize())
     host.Show()
-    parent.Layout()
+    host.Layout()
     controls = host._wx_logs_controls
     tree = controls["grouped"]
 
     assert _pump_until(lambda: controls["text"].GetValue() == original)
     _checkbox_event(wx, controls["collapse_repeats"])
     assert tree.IsShown()
+    host.Layout()
+    assert _pump_until(
+        lambda: tree.GetClientSize().width >= 100
+        and tree.GetClientSize().height >= 100
+    )
     tree_root = tree.GetRootItem()
     item, cookie = tree.GetFirstChild(tree_root)
     assert item.IsOk()
     assert "squeue" in tree.GetItemText(item)
     assert "2" in tree.GetItemText(item)
-    assert "2 runs" in tree.GetItemText(item)
-    assert tree.GetChildrenCount(item, False) == 4
+    assert "2 commands" in tree.GetItemText(item)
+    assert "squeue ×2" in tree.GetItemText(item)
+    assert tree.GetChildrenCount(item, False) == 1
 
     i18n.set_language("tr")
-    assert "2 çalıştırma" in tree.GetItemText(tree.GetFirstChild(tree.GetRootItem())[0])
+    assert "2 komut" in tree.GetItemText(tree.GetFirstChild(tree.GetRootItem())[0])
     i18n.set_language("en")
     tree_root = tree.GetRootItem()
     item, cookie = tree.GetFirstChild(tree_root)
@@ -240,21 +250,55 @@ def test_wx_tree_group_click_refresh_copy_and_normal_view(tmp_path, wx_app, engl
 
     bounds = tree.GetBoundingRect(item, True)
     rect = bounds[0] if isinstance(bounds, tuple) else bounds
-    click = wx.MouseEvent(wx.wxEVT_LEFT_DOWN)
-    click.SetId(tree.GetId())
-    click.SetEventObject(tree)
-    click.SetPosition(wx.Point(rect.x + max(2, rect.width // 2), rect.y + rect.height // 2))
-    tree.GetEventHandler().ProcessEvent(click)
-    wx.Yield()
-    assert tree.IsExpanded(item)
+    click_position = None
+    native_hits = []
+    for fraction in (0.5, 0.75, 0.9, 0.25):
+        candidate = wx.Point(
+            rect.x + min(max(1, rect.width - 1), int(rect.width * fraction)),
+            rect.y + rect.height // 2,
+        )
+        hit_item, hit_flags = tree.HitTest(candidate)
+        native_hits.append(
+            (
+                candidate.x,
+                candidate.y,
+                tree.GetItemText(hit_item) if hit_item.IsOk() else "",
+                int(hit_flags),
+                hit_item == item,
+            )
+        )
+        if hit_item == item and not (hit_flags & wx.TREE_HITTEST_ONITEMBUTTON):
+            click_position = candidate
+            break
+    assert click_position is not None, (
+        f"no native label hit point for grouped item {tree.GetItemText(item)!r}: "
+        f"rect={rect!r} frame={parent.GetClientSize()!r} host={host.GetClientSize()!r} "
+        f"tree={tree.GetClientSize()!r} hits={native_hits!r}"
+    )
+    click_event = wx.MouseEvent(wx.wxEVT_LEFT_DOWN)
+    click_event.SetPosition(click_position)
+    processed = tree.GetEventHandler().ProcessEvent(click_event)
+    selection = tree.GetSelection()
+    selected_text = tree.GetItemText(selection) if selection.IsOk() else ""
+    assert processed and selection == item and _pump_until(
+        lambda: tree.IsExpanded(item), timeout_s=2.0
+    ), (
+        f"group click event did not select and expand its target: processed={processed!r} "
+        f"selected={selected_text!r} target={tree.GetItemText(item)!r} "
+        f"position={click_position!r} hits={native_hits!r}"
+    )
 
-    child, child_cookie = tree.GetFirstChild(item)
-    visible_lines = []
-    while child.IsOk():
-        visible_lines.append(tree.GetItemText(child))
-        child, child_cookie = tree.GetNextChild(item, child_cookie)
-    assert sum("SSH$ squeue" in line for line in visible_lines) == 2
-    assert sum("exit=0 duration" in line for line in visible_lines) == 2
+    command, _command_cookie = tree.GetFirstChild(item)
+    assert "×2" in tree.GetItemText(command)
+    assert tree.GetChildrenCount(command, False) == 1
+    tree.Expand(command)
+    raw_lines = []
+    raw, raw_cookie = tree.GetFirstChild(command)
+    while raw.IsOk():
+        raw_lines.append(tree.GetItemText(raw))
+        raw, raw_cookie = tree.GetNextChild(command, raw_cookie)
+    assert sum("SSH$ squeue" in line for line in raw_lines) == 2
+    assert sum("exit=0 duration" in line for line in raw_lines) == 2
 
     with open(log_file, "a", encoding="utf-8") as stream:
         stream.write(_query(3, "squeue -h -u alice") + _query(4, "squeue -h -u alice"))
@@ -264,19 +308,29 @@ def test_wx_tree_group_click_refresh_copy_and_normal_view(tmp_path, wx_app, engl
     refreshed_root = tree.GetRootItem()
     refreshed_item, refreshed_cookie = tree.GetFirstChild(refreshed_root)
     assert tree.IsExpanded(refreshed_item)
-    assert tree.GetChildrenCount(refreshed_item, False) == 8
+    assert tree.GetChildrenCount(refreshed_item, False) == 1
+    refreshed_command, _ = tree.GetFirstChild(refreshed_item)
+    assert tree.IsExpanded(refreshed_command)
+    assert tree.GetChildrenCount(refreshed_command, False) == 8
 
     copy_event = wx.CommandEvent(wx.EVT_BUTTON.evtType[0], controls["copy"].GetId())
     controls["copy"].GetEventHandler().ProcessEvent(copy_event)
-    copied = wx.TextDataObject()
-    assert wx.TheClipboard.Open()
-    try:
-        assert wx.TheClipboard.GetData(copied)
-        clipboard_text = copied.GetText()
-        normalized_clipboard = clipboard_text.replace("\r\n", "\n").replace("\r", "\n")
-        assert normalized_clipboard == host._wx_logs_model.text
-    finally:
-        wx.TheClipboard.Close()
+    host._wx_logs_copy_all()
+    clipboard_text = None
+    clipboard_deadline = time.monotonic() + 3.0
+    while clipboard_text is None and time.monotonic() < clipboard_deadline:
+        if wx.TheClipboard.Open():
+            try:
+                copied = wx.TextDataObject()
+                if wx.TheClipboard.GetData(copied):
+                    clipboard_text = copied.GetText()
+            finally:
+                wx.TheClipboard.Close()
+        if clipboard_text is None:
+            wx.Yield()
+    assert clipboard_text is not None
+    normalized_clipboard = clipboard_text.replace("\r\n", "\n").replace("\r", "\n")
+    assert normalized_clipboard == host._wx_logs_model.text
 
     _checkbox_event(wx, controls["collapse_repeats"])
     assert controls["text"].IsShown()

@@ -1,5 +1,6 @@
 """Private wx local-file lifecycle component."""
 
+from hpc_gui.wx_view_support import bind_owner_destroy
 from hpc_gui.core.i18n import t, unsubscribe_language_change
 
 def install_lifecycle(view):
@@ -160,13 +161,11 @@ def install_lifecycle(view):
         unsubscribe_language_change(refresh_labels)
         event.Skip()
 
-    def on_host_destroy(event):
-        if event.GetEventObject() is host:
-            _mark_closed()
-            unsubscribe_language_change(refresh_labels)
-        event.Skip()
+    def dispose_owner():
+        _mark_closed()
+        unsubscribe_language_change(refresh_labels)
 
-    host.Bind(wx.EVT_WINDOW_DESTROY, on_host_destroy)
+    bind_owner_destroy(wx, host, dispose_owner)
 
     view.on_page_changed = on_page_changed
     view._patched_set = _patched_set

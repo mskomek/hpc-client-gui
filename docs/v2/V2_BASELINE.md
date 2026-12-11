@@ -19,8 +19,8 @@ registry release `hpc-client-gui-plugins v1.0.0`, commit
 ## Release surface
 
 Supported packaged targets are Windows 10/11 x86_64 portable ZIP, macOS 13+
-Apple Silicon and Intel DMGs, and Linux x86_64 AppImage or Debian `.deb`.
-Flatpak is optional; there is no ARM64 Linux build. Source use requires Python
+Apple Silicon and Intel DMGs, and Linux x86_64 AppImage only. DEB and Flatpak
+release support is retired; there is no ARM64 Linux build. Source use requires Python
 3.14.x. The user experience is Windows-first; Slurm parsing varies with site
 customization, and X11 responsiveness depends on network quality.
 

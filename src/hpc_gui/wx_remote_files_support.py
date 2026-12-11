@@ -4,6 +4,9 @@ from hpc_gui.core.i18n import t
 from hpc_gui.services.remote_entry_format import category as _shared_category, file_type as _shared_file_type, fmt_mtime as _shared_fmt_mtime, fmt_size as _shared_fmt_size
 
 def _entry_name(entry) -> str:
+    if isinstance(entry, str):
+        # Toolbar actions pass selected paths rather than listing entries.
+        return entry.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
     name = getattr(entry, "name", "") or ""
     if name:
         return str(name)

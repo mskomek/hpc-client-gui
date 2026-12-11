@@ -22,6 +22,9 @@ def read_versions(path: Path) -> dict[str, str]:
         name, separator, version = line.partition(": ")
         if separator:
             versions[name] = version
+    present = [name for name in COMPONENTS if name in versions]
+    if not present:
+        return {}
     missing = [name for name in COMPONENTS if name not in versions]
     if missing:
         raise ValueError(f"Version manifest is missing: {', '.join(missing)}")
@@ -49,6 +52,9 @@ def verify_url(url: str) -> None:
 
 def write_sources(versions_path: Path, output: Path) -> None:
     versions = read_versions(versions_path)
+    if not versions:
+        output.unlink(missing_ok=True)
+        return
     version = versions[COMPONENTS[0]]
     pyside_url = f"https://code.qt.io/cgit/pyside/pyside-setup.git/tag/?h=v{version}"
     qt_url = f"https://code.qt.io/cgit/qt/qt5.git/tag/?h=v{version}"

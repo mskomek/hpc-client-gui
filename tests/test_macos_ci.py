@@ -21,7 +21,11 @@ def test_archived_macos_matrix_covers_both_native_architectures():
     assert "python scripts/ci.py macos" in text
     active = ACTIVE_WORKFLOW.read_text(encoding="utf-8")
     assert "os: [ubuntu-latest, windows-latest]" in active
-    assert "macos" not in active.lower()
+    # The Linux/Windows job runs macOS contract tests too; only reject a
+    # macOS-hosted runner from the active workflow.
+    active_lower = active.lower()
+    assert "macos-latest" not in active_lower
+    assert "os: macos-" not in active_lower
 
 
 def test_archived_macos_job_has_no_release_upload_or_signing_step():

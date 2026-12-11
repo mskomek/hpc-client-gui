@@ -19,16 +19,16 @@ wx = pytest.importorskip("wx")
 pytestmark = pytest.mark.wx
 
 from hpc_gui.wx_terminal_webview import _is_webview_available
+from support.webview2_profile import run_isolated_webview2
 
 
 def _run_subprocess_test(code_str, timeout=20):
     import os
-    import subprocess
     import sys
 
     env = os.environ.copy()
     env["PYTHONPATH"] = "src"
-    return subprocess.run(
+    return run_isolated_webview2(
         [sys.executable, "-c", code_str],
         capture_output=True, text=True, timeout=timeout, env=env,
     )
@@ -135,10 +135,16 @@ frame = wx.Frame(None, size=(900, 600))
 panel = WxTerminalWebViewPanel(frame, ssh=FailSSH())
 panel._ready = True
 panel._is_parity = True
+panel._active_document_id = "a" * 32
 
 class FakeEvent:
     def GetString(self):
-        return json.dumps({"type": "input", "data": "echo via bridge"})
+        return json.dumps({
+            "type": "input",
+            "data": "echo via bridge",
+            "sessionGeneration": panel._generation,
+            "documentId": panel._active_document_id,
+        })
 
 panel._on_script_message(FakeEvent())
 diag = panel._status_label.GetLabel()
@@ -164,6 +170,9 @@ def test_w20_pre_ready_paste_is_queued_and_delivered():
 frame = wx.Frame(None, size=(900, 600))
 panel = WxTerminalWebViewPanel(frame, ssh=OkSSH())
 assert panel._ready is False
+# Model an available WebView with its bridge still waiting for ready.
+panel._is_parity = True
+panel._webview = object()
 calls = []
 panel._run_js = calls.append
 # Pre-ready paste queues (truthful True) without touching JS yet
@@ -182,6 +191,13 @@ assert panel._pending_paste == []
 calls.clear()
 assert panel.hpc_paste("live-paste") is True
 assert any("hpcPaste" in c and "live-paste" in c for c in calls), calls
+calls.clear()
+fit_requests = []
+panel._schedule_fit = lambda: fit_requests.append(True)
+panel._on_bridge_ready()
+assert any("hpcSetSessionGeneration" in c for c in calls), calls
+assert fit_requests == [True], fit_requests
+assert not any("hpcPaste" in c for c in calls), calls
 panel.close()
 frame.Destroy()
 os._exit(0)
@@ -200,6 +216,9 @@ def test_w20_paste_negative_and_close_lifecycle():
     code = _SETUP + """
 frame = wx.Frame(None, size=(900, 600))
 panel = WxTerminalWebViewPanel(frame, ssh=OkSSH())
+# Keep this queue contract independent from platform WebView creation timing.
+panel._is_parity = True
+panel._webview = object()
 calls = []
 panel._run_js = calls.append
 # Negative: empty paste is dropped

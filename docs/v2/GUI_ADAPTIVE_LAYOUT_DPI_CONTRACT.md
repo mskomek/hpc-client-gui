@@ -18,13 +18,17 @@ The acceptance matrix is: 1280×720 @100%, 1366×768 @100%, 1920×1080
 checks cover Windows per-monitor DPI and monitor removal; Linux X11/Wayland
 and macOS Retina/mixed displays remain platform-specific manual checks.
 
-The current Qt implementation is the compatibility baseline. Its existing
-scrollable forms, screen-height clamping, splitter behavior, and terminal PTY
-resize behavior are preserved. This wave adds a reusable geometry recovery
-policy; it does not redesign screens or implement wx screens.
+The Qt screens remain the historical compatibility baseline for this
+contract. The wx implementation now covers the workspace, Connection, Jobs,
+Files, Editor, Settings, Help, Plugins, ANSYS, and Terminal surfaces. This
+contract applies to those wx screens and to detached windows; it does not
+record unverified behavior as accepted.
 
 Geometry stores only window coordinates and dimensions, never profiles,
 remote paths, credentials, or other connection data. Invalid values fall back
-to a safe default. Every downstream wx screen wave must verify resize,
-1366×768, 150/200% DPI, scrolling, primary-action reachability, clipping,
-on-screen restore, keyboard focus, and translated-label growth.
+to a safe default. Automated logical-size and translated-label tests cover
+part of this contract. Each wx screen still requires resize, 1366×768,
+150/200% DPI, scrolling, primary-action reachability, clipping, on-screen
+restore, keyboard focus, and translated-label review. Actual OS scaling,
+monitor changes, Linux desktop behavior, and macOS Retina remain separate
+platform acceptance evidence.

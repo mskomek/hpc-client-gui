@@ -23,8 +23,25 @@ def _saved_ratio(key: str, default: float) -> float:
     try:
         settings = load_settings()
         ratios = settings.get("wx_splitter_ratios", {})
-        value = ratios.get(key) if isinstance(ratios, dict) else None
-        return _coerce_ratio(value, default)
+        if isinstance(ratios, dict) and key in ratios:
+            return _coerce_ratio(ratios[key], default)
+        # Preserve the two legacy browser proportions when a user first
+        # opens V2. The new wx preference always wins, including an invalid
+        # value (which falls back to the current default).
+        if key in {"directories_remote_panels", "files_local_remote"}:
+            legacy = settings.get("splitter_ratios")
+            if isinstance(legacy, dict) and key in legacy:
+                return _coerce_ratio(legacy[key], default)
+        if key == "files_local_remote":
+            sizes = settings.get("ftp_splitter_sizes")
+            if isinstance(sizes, list) and len(sizes) == 2:
+                try:
+                    first, second = (max(0, int(value)) for value in sizes)
+                    if first + second:
+                        return _coerce_ratio(first / (first + second), default)
+                except (TypeError, ValueError, OverflowError):
+                    pass
+        return default
     except Exception:
         return default
 
@@ -87,9 +104,17 @@ def install_splitter_ratio(
             extent = _extent(splitter, orientation)
             if extent <= 0:
                 return
-            splitter.SetSashPosition(
-                _position_for_ratio(splitter, extent, state["ratio"])
-            )
+            minimum_pane = max(0, int(splitter.GetMinimumPaneSize()))
+            if extent < minimum_pane * 2:
+                # A newly created splitter reports its default 20x20 size before
+                # its parent lays it out. Restoring against that allocation makes
+                # wx clamp the sash to a minimum pane and keep that pixel position
+                # after the real size arrives. Wait for the next size event.
+                return
+            position = _position_for_ratio(splitter, extent, state["ratio"])
+            splitter.SetSashPosition(position)
+            if abs(int(splitter.GetSashPosition()) - position) > 2:
+                return
             splitter.SetSashGravity(state["ratio"])
             state["restored"] = True
         except Exception:

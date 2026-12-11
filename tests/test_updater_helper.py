@@ -10,10 +10,7 @@ from hpc_gui.services.updater_helper import (
     APP_ID,
     HelperConfig,
     ProgressGuard,
-    flatpak_command,
     install_appimage,
-    install_deb,
-    install_flatpak,
     install_macos,
 )
 
@@ -78,90 +75,6 @@ def test_appimage_rolls_back_when_new_process_fails(monkeypatch, tmp_path: Path)
         install_appimage(config(tmp_path, "linux-appimage", package, target), lambda *_: None, popen)
     assert target.read_bytes() == b"old"
     assert len(launches) == 2
-
-
-@pytest.mark.release
-def test_deb_delegates_to_pkexec_apt_verifies_and_restarts(tmp_path: Path):
-    package = tmp_path / "update.deb"
-    target = tmp_path / "hpc-client-gui"
-    package.write_bytes(b"deb")
-    target.write_bytes(b"exe")
-    commands = []
-
-    def runner(command, **_kwargs):
-        commands.append(command)
-        stdout = {
-            "dpkg-query": "2.0.0",
-        }.get(command[0], "")
-        if command == ["pkcon", "install-local"]:
-            return subprocess.CompletedProcess(command, 1, "", "A filename to install is required")
-        return subprocess.CompletedProcess(command, 0, stdout, "")
-
-    launches = []
-    install_deb(config(tmp_path, "linux-deb", package, target), lambda *_: None, runner, lambda command, **_kwargs: launches.append(command))
-    assert commands[0] == ["pkcon", "install-local"]
-    assert commands[1] == ["pkcon", "install-local", str(package.resolve())]
-    assert commands[2][0] == "dpkg-query"
-    assert commands[3] == ["dpkg", "--compare-versions", "2.0.0", "ge", "2.0.0"]
-    assert launches == [[str(target)]]
-
-
-@pytest.mark.release
-def test_deb_stops_when_packagekit_local_install_is_unavailable(tmp_path: Path):
-    package = tmp_path / "update.deb"
-    package.write_bytes(b"deb")
-    commands = []
-
-    def runner(command, **_kwargs):
-        commands.append(command)
-        return subprocess.CompletedProcess(command, 1, "", "Command 'install-local' is not supported")
-
-    with pytest.raises(RuntimeError, match="does not support local package installation"):
-        install_deb(config(tmp_path, "linux-deb", package, tmp_path / "app"), lambda *_: None, runner)
-    assert commands == [["pkcon", "install-local"]]
-
-
-@pytest.mark.release
-def test_deb_authentication_failure_is_not_repaired_manually(tmp_path: Path):
-    package = tmp_path / "update.deb"
-    package.write_bytes(b"deb")
-    result = subprocess.CompletedProcess([], 126, "", "authorization cancelled")
-    launches = []
-    def runner(command, **_kwargs):
-        if command == ["pkcon", "install-local"]:
-            return subprocess.CompletedProcess(command, 1, "", "A filename to install is required")
-        return result
-
-    with pytest.raises(RuntimeError, match="authorization cancelled"):
-        install_deb(config(tmp_path, "linux-deb", package, tmp_path / "app"), lambda *_: None, runner, lambda command, **_kwargs: launches.append(command))
-    assert launches == [[str(tmp_path / "app")]]
-
-
-@pytest.mark.release
-def test_flatpak_uses_flatpak_for_bundle_and_restart(monkeypatch, tmp_path: Path):
-    package = tmp_path / "update.flatpak"
-    package.write_bytes(b"bundle")
-    cfg = config(tmp_path, "linux-flatpak", package, tmp_path / "ignored")
-    monkeypatch.delenv("FLATPAK_ID", raising=False)
-    commands = []
-
-    def runner(command, **_kwargs):
-        commands.append(command)
-        return subprocess.CompletedProcess(command, 0, "ok", "")
-
-    launches = []
-    install_flatpak(cfg, lambda *_: None, runner, lambda command, **_kwargs: launches.append(command))
-    assert commands[0][:5] == ["flatpak", "install", "--user", "--reinstall", "-y"]
-    assert launches == [["flatpak", "run", APP_ID]]
-    assert flatpak_command(cfg, False)[0] == "flatpak"
-
-
-@pytest.mark.release
-def test_flatpak_system_scope_remote_update_uses_manager_only(tmp_path: Path):
-    cfg = HelperConfig("linux-flatpak", tmp_path / "missing.flatpak", tmp_path / "ignored", 1, "2.0", "x86_64", "system")
-    assert flatpak_command(cfg, False) == [
-        "flatpak", "update", "--system", "-y", APP_ID
-    ]
 
 
 @pytest.mark.release

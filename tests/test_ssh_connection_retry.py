@@ -8,7 +8,7 @@ from hpc_gui.config.storage import get_ssh_connection_attempts, set_ssh_connecti
 from hpc_gui.ssh.client import SSHClientWrapper
 from hpc_gui.ssh.host_keys import HostKeyRejectedError
 from hpc_gui.ssh.jump import JumpAuthenticationError, JumpForwardingDeniedError
-from hpc_gui.ssh.retry import retry_connection
+from hpc_gui.ssh.retry import ConnectionAttemptCancelled, retry_connection
 
 
 @pytest.fixture
@@ -38,6 +38,29 @@ def test_retry_connection_stops_after_configured_attempts(monkeypatch):
         retry_connection(operation, attempts=2, on_retry=lambda _message: None)
 
     assert operation.call_count == 2
+
+
+def test_retry_connection_does_not_retry_after_cancel(monkeypatch):
+    from threading import Event
+
+    cancelled = Event()
+
+    def fail_and_cancel():
+        cancelled.set()
+        raise OSError("transport closed")
+
+    operation = Mock(side_effect=fail_and_cancel)
+    monkeypatch.setattr("hpc_gui.ssh.retry.time.sleep", lambda _seconds: None)
+
+    with pytest.raises(ConnectionAttemptCancelled, match="connection cancelled"):
+        retry_connection(
+            operation,
+            attempts=5,
+            on_retry=lambda _message: None,
+            is_cancelled=cancelled.is_set,
+        )
+
+    assert operation.call_count == 1
 
 
 def test_host_key_rejection_is_never_retried(monkeypatch):

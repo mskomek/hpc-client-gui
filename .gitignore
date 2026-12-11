@@ -43,6 +43,8 @@ venv/
 src/hpc_gui/third_party/
 third_party/
 **/third_party/
+# Pinned VcXsrv bundle for the Windows package (fetched at build time, never committed).
+/third_party/vcxsrv/
 
 # OS
 .DS_Store

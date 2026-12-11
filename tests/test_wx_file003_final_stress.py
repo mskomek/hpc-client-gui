@@ -18,6 +18,10 @@ from support.wx_file003_stress_support import (
     wx,
 )
 from support.wx_file003_stress_support import wx_app, _cleanup_windows_after_test  # noqa: F401
+from support.wx_event_coords import (
+    context_menu_background_screen_point,
+    prepare_visible_frame,
+)
 from hpc_gui.wx_local_files import LocalBrowserModel
 from mock_hpc_files import MockRemoteFilesBackend
 
@@ -33,6 +37,12 @@ def test_stress_a_right_click_retarget(wx_app, monkeypatch):
     frame = _remote_frame(wx_app, backend)
     listing = frame._wx_remote_controls["listing"]
     _pump(wx_app, lambda: listing.GetItemCount() >= 5)
+    # _remote_frame may populate the remaining rows after its initial map.
+    # Size the native list after the complete fixture is visible so GTK does
+    # not hit-test against a stale notebook allocation.
+    listing.SetMinSize(wx.Size(800, 500))
+    prepare_visible_frame(wx_app, frame, wx, frame_size=(1400, 1000))
+    _pump(wx_app, lambda: listing.GetClientSize().height >= 500)
 
     observed = []
     original_visible_actions = view.visible_actions
@@ -70,7 +80,7 @@ def test_stress_a_right_click_retarget(wx_app, monkeypatch):
             expected = tuple(sorted((paths[first], paths[second])))
         elif mode == 3:  # background, below the last row
             _select_only(listing, 0)
-            position = listing.ClientToScreen(wx.Point(5, listing.GetSize().height - 4))
+            position = context_menu_background_screen_point(listing, wx)
             listing.ProcessEvent(_context_event(listing, position))
             expected = ()
         else:  # keyboard context menu key

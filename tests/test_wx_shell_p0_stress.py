@@ -194,6 +194,9 @@ def test_wx_shell_p0_stress_real_wx_paths(wx_shell_runtime, tmp_path, monkeypatc
             self.started = threading.Event()
             self.release = threading.Event()
 
+        def exists(self, _path):
+            return False
+
         def upload(self, _src, _dst):
             self.started.set()
             self.release.wait(2)

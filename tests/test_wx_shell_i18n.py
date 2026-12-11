@@ -90,6 +90,33 @@ def test_wx_shell_language_selection_retranslates_open_jobs_window(shell_i18n):
 @pytest.mark.gui
 @pytest.mark.wx
 @pytest.mark.semantic
+def test_wx_shell_open_jobs_round_trips_turkish_english_turkish(shell_i18n):
+    _app, frame, _lifecycle = shell_i18n
+    notebook = frame._wx_shell_controls["notebook"]
+    jobs = next(
+        window for window in wx.GetTopLevelWindows()
+        if hasattr(window, "_wx_jobs_state") and window.GetParent() is frame
+    )
+    english_pages = [notebook.GetPageText(index) for index in range(notebook.GetPageCount())]
+    assert jobs.GetTitle() == "Jobs"
+
+    _choose(frame, "tr")
+    turkish_pages = [notebook.GetPageText(index) for index in range(notebook.GetPageCount())]
+    assert turkish_pages != english_pages
+    assert "İş" in jobs.GetTitle()
+
+    _choose(frame, "en")
+    assert [notebook.GetPageText(index) for index in range(notebook.GetPageCount())] == english_pages
+    assert jobs.GetTitle() == "Jobs"
+
+    _choose(frame, "tr")
+    assert [notebook.GetPageText(index) for index in range(notebook.GetPageCount())] == turkish_pages
+    assert "İş" in jobs.GetTitle()
+
+
+@pytest.mark.gui
+@pytest.mark.wx
+@pytest.mark.semantic
 def test_wx_shell_exposes_navigation_tabs_and_terminal(shell_i18n):
     _app, frame, _lifecycle = shell_i18n
     controls = frame._wx_shell_controls
@@ -101,7 +128,10 @@ def test_wx_shell_exposes_navigation_tabs_and_terminal(shell_i18n):
         assert expected in page_texts, f"missing {expected} in {page_texts}"
     # Terminal is wx-only, should be present
     assert "Terminal" in page_texts
-    assert controls["pages"]["NAV-TERMINAL"]["output"].IsEnabled()
+    terminal = controls["pages"]["NAV-TERMINAL"]
+    assert terminal["panel"].IsEnabled()
+    if terminal.get("output") is not None:
+        assert terminal["output"].IsEnabled()
     # GUI-WORKSPACE-001: no primary page may be a bare launcher button.
     import wx
 

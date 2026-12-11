@@ -6,6 +6,7 @@ from threading import Thread
 from typing import Any, Callable
 
 from hpc_gui.core.i18n import t
+from hpc_gui.services.ansi_text import ansi_segments, strip_ansi
 from hpc_gui.services.raw_command_result import RawCommandResult
 
 
@@ -82,7 +83,7 @@ def show_raw_viewer(
     # Exit code
     exit_label = wx.StaticText(
         dialog,
-        label=f"{t('raw_viewer.exit_code')}: {result.exit_code}",
+        label=_exit_label(result.exit_code),
     )
     root.Add(exit_label, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
@@ -121,16 +122,17 @@ def show_raw_viewer(
 
     stdout_text = wx.TextCtrl(
         dialog,
-        value=result.stdout or "",
+        value=strip_ansi(result.stdout or ""),
         style=wx.TE_READONLY | wx.TE_MULTILINE | wx.HSCROLL | wx.TE_RICH2,
     )
     stdout_text.SetFont(wx.Font(wx.FontInfo(10).Family(wx.FONTFAMILY_TELETYPE)))
+    _set_ansi_text(stdout_text, result.stdout or "")
     root.Add(stdout_text, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 4)
 
     # Initialize stderr if needed
     if result.stderr:
         _ensure_stderr(True)
-        _stderr_state["ctrl"].SetValue(result.stderr)
+        _set_ansi_text(_stderr_state["ctrl"], result.stderr)
 
     # Button bar
     btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
@@ -199,12 +201,12 @@ def show_raw_viewer(
             if new_source:
                 src_label.SetLabel(f"{t('raw_viewer.source')}: {new_source}")
             cmd_text.SetValue(new_result.display_command)
-            exit_label.SetLabel(f"{t('raw_viewer.exit_code')}: {new_result.exit_code}")
-            stdout_text.SetValue(new_result.stdout or "")
+            exit_label.SetLabel(_exit_label(new_result.exit_code))
+            _set_ansi_text(stdout_text, new_result.stdout or "")
             # Handle stderr dynamically
             if new_result.stderr:
                 _ensure_stderr(True)
-                _stderr_state["ctrl"].SetValue(new_result.stderr)
+                _set_ansi_text(_stderr_state["ctrl"], new_result.stderr)
             else:
                 _ensure_stderr(False)
             dialog.Layout()
@@ -232,3 +234,36 @@ def show_raw_viewer(
 
 
 __all__ = ["show_raw_viewer"]
+
+
+def _exit_label(exit_code: int) -> str:
+    value = t("jobs_outputs.details_raw_exit_code_not_reported") if exit_code == -1 else str(exit_code)
+    return f"{t('raw_viewer.exit_code')}: {value}"
+
+
+def _set_ansi_text(control, value: str) -> None:
+    """Set plain text, then apply ANSI foreground/background/bold ranges."""
+    # One position per line break, so span offsets match the control's.
+    value = str(value or "").replace("\r\n", "\n").replace("\r", "\n")
+    plain = strip_ansi(value)
+    control.SetValue(plain)
+    try:
+        import wx
+    except ImportError:
+        return
+    segments = ansi_segments(value)
+    terminal = any(style["fg"] or style["bg"] or style["bold"] for _text, style in segments)
+    # Coloured output is drawn like the terminal it came from: dark canvas.
+    control.SetBackgroundColour(wx.Colour("#000000") if terminal else wx.NullColour)
+    default_fg = wx.Colour("#cccccc") if terminal else wx.NullColour
+    default_bg = wx.Colour("#000000") if terminal else wx.NullColour
+    offset = 0
+    for segment, style in segments:
+        end = offset + len(segment)
+        if end > offset:
+            foreground = wx.Colour(style["fg"]) if style["fg"] else default_fg
+            background = wx.Colour(style["bg"]) if style["bg"] else default_bg
+            attr = wx.TextAttr(foreground, background)
+            attr.SetFontWeight(wx.FONTWEIGHT_BOLD if style["bold"] else wx.FONTWEIGHT_NORMAL)
+            control.SetStyle(offset, end, attr)
+        offset = end

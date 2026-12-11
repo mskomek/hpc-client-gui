@@ -11,13 +11,15 @@ def _logs_callbacks(session_state, parent, lifecycle):
 def _directories_callbacks(session_state, parent, lifecycle):
     # Share single implementation between embedded tab and dispatch
     # Pass session_state so view can derive scratch/home via system_profile helpers
-    # Reuse the remote file surface's live Slurm capability and submission path.
+    # Reuse the remote file surface's live Slurm capability and submission path,
+    # and its file operations: the view's own fallback has no upload/new_file.
     from hpc_gui.wx_shell_files import _remote_files_callbacks
 
     remote_callbacks = _remote_files_callbacks(session_state, parent, lifecycle)
     submit = remote_callbacks["submit_slurm"]
     return {
         "session_state": session_state,
+        "operation": remote_callbacks["operation"],
         "submit": submit,
         "submit_slurm": submit,
         "submit_slurm_supported": remote_callbacks["submit_slurm_supported"],

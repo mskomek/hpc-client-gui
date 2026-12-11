@@ -10,6 +10,7 @@ from hpc_gui.cli.errors import ExitCode, emit_error
 from hpc_gui.cli.session import CLIConnectionError, CLISession, build_ssh_conn_info
 from hpc_gui.services.connection_diagnostics import run_connection_diagnostics
 from hpc_gui.services.sftp_smoke import run_sftp_smoke
+from .environment_diagnostics import runtime_environment_diagnostics
 from ._shared import _emit
 
 def _run_doctor(args: argparse.Namespace) -> int:
@@ -71,5 +72,6 @@ def _run_doctor(args: argparse.Namespace) -> int:
         "config_dir": str(app_data_dir()),
         "profiles": len(load_profiles()),
     }
+    payload.update(runtime_environment_diagnostics())
     _emit(payload, output_format=args.format, quiet=args.quiet)
     return ExitCode.SUCCESS

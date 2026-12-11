@@ -312,14 +312,15 @@ Kurum banner/alias/modül çıktıları farklıysa bazı parse senaryolarında l
 
 ## Linux destegi
 
-Linux x86_64 sürümü GitHub Releases sayfasında AppImage, Debian `.deb` ve
-Flatpak paketleri olarak yayımlanır. Her paketin yanında SHA-256 dosyası bulunur.
+Linux x86_64 sürümü GitHub Releases sayfasında yalnızca AppImage olarak
+yayımlanır. Her paketin yanında SHA-256 dosyası bulunur. DEB ve Flatpak
+sürümleri sonlandırılmıştır.
 
 ### Gereksinimler
 
 - Desteklenen bir Linux dagitim (su an Ubuntu LTS, Fedora veya openSUSE), x86_64.
 - Python 3.14.x.
-- PySide6'nin ihtiyac duydugu Qt platform kutuphaneleri (orn. Ubuntu/Debian'da libegl1).
+- Kullandiginiz Linux dagitiminin gerektirdigi wxPython platform kutuphaneleri.
 
 ### Kaynak kodundan calistirma
 

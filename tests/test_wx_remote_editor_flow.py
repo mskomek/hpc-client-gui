@@ -98,7 +98,11 @@ def test_wx_remote_browser_edit_reuses_primary_editor(wx_app):
     _pump(wx_app, lambda: manager.primary_frame is not None)
     primary = manager.primary_frame
     _activate(browser, 1)
-    _pump(wx_app, lambda: primary._wx_editor_model.controller.active.path == "/remote/B.sh")
+    _pump(
+        wx_app,
+        lambda: primary._wx_editor_model.controller.active.path == "/remote/B.sh"
+        and primary._wx_editor_controls["editor"].GetValue() == "content-B.sh",
+    )
     assert manager.primary_frame is primary
     assert primary._wx_editor_controls["editor"].GetValue() == "content-B.sh"
     _close(browser, wx_app)

@@ -14,6 +14,7 @@ pytestmark = [pytest.mark.gui, pytest.mark.wx]
 
 from hpc_gui.wx_local_files import show_local_files
 from hpc_gui.core.i18n import load_language, t
+from support.wx_event_coords import context_menu_screen_point
 
 
 def _pump(app, pred, timeout=2):
@@ -65,7 +66,7 @@ def _context_action(listing, label, index="selected"):
         else:
             if index == "selected":
                 index = next((i for i in range(listing.GetItemCount()) if listing.IsSelected(i)), 0)
-            point = listing.ClientToScreen(wx.Point(5, listing.GetItemRect(index).y + 2))
+            point = context_menu_screen_point(listing, index, wx)
         event = wx.ContextMenuEvent(wx.wxEVT_CONTEXT_MENU, listing.GetId())
         event.SetPosition(point)
         listing.ProcessEvent(event)

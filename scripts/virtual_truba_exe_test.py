@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -77,7 +76,6 @@ def run_exe(exe: Path, args: list[str]) -> None:
         capture_output=True,
         text=True,
         timeout=30,
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
     )
     if result.returncode:
         raise RuntimeError(

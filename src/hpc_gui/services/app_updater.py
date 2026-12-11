@@ -44,9 +44,8 @@ SECURITY_SIGNED = "signed-notarized"
 SECURITY_UNSIGNED = "unsigned"
 SECURITY_UNKNOWN = "unknown"
 SELF_UPDATE_STRATEGIES = {"windows-portable", "macos-bundle", "linux-appimage"}
-PACKAGE_MANAGER_UPDATE_STRATEGIES = {"linux-deb", "linux-flatpak"}
-MANUAL_UPDATE_STRATEGIES = {"source", "unsupported"}
-AUTOMATIC_INSTALL_STRATEGIES = SELF_UPDATE_STRATEGIES | PACKAGE_MANAGER_UPDATE_STRATEGIES
+MANUAL_UPDATE_STRATEGIES = {"source", "unsupported", "linux-retired-package"}
+AUTOMATIC_INSTALL_STRATEGIES = SELF_UPDATE_STRATEGIES
 ProgressCallback = Callable[[int, str, int, int], None]
 CancelCallback = Callable[[], bool]
 _VERIFIED_UPDATE_ARTIFACTS: dict[Path, Mapping[str, Any]] = {}
@@ -101,8 +100,6 @@ def release_asset_names(
         ),
         "linux_x86_64": {
             "linux-appimage": f"hpc-client-gui-{version}-x86_64.AppImage",
-            "linux-deb": f"hpc-client-gui_{version}_amd64.deb",
-            "linux-flatpak": f"hpc-client-gui-{version}.flatpak",
         }.get(install_strategy or ""),
     }
     if key not in names:
@@ -412,7 +409,6 @@ def _launch_packaged_helper(package_path: Path, new_version: str, strategy: str)
                 "current_pid": os.getpid(),
                 "version": new_version,
                 "architecture": installation.architecture,
-                "flatpak_scope": installation.reason.partition("scope=")[2] or "user",
                 "source_bundle": source_bundle,
                 "mount_point": mount_point,
             }

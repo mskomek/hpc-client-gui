@@ -140,7 +140,10 @@ def build_local_files_navigation(wx, parent, browser, translate):
 
     navigation.AddSpacer(4)
     navigation.Add(wx.StaticLine(sidebar), 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
-    drives = wx.Button(sidebar, label=translate("ftp.local_nav_drives"), style=wx.BU_LEFT)
+    import sys
+
+    drives_key = "ftp.local_nav_drives" if sys.platform == "win32" else "ftp.local_nav_computer"
+    drives = wx.Button(sidebar, label=translate(drives_key), style=wx.BU_LEFT)
     drives.SetMinSize(wx.Size(150, 34))
 
     def show_drives(_event=None):

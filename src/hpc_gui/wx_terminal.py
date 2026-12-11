@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 
-from hpc_gui.core.i18n import subscribe_language_change, t, unsubscribe_language_change
-
-
 from hpc_gui.wx_terminal_model import TerminalModel, TerminalSize
+from hpc_gui.wx_terminal_detached import close_session_terminals, show_detached_terminal
 
 
 def build_terminal_panel(
@@ -30,45 +28,45 @@ def build_terminal_panel(
         )
 
 
-def show_terminal(parent=None, send_input=None, resize_pty=None, *, ssh=None, lifecycle=None) -> int:
-    try:
-        import wx
-    except ImportError as exc:
-        raise RuntimeError("wxPython is not installed") from exc
-    if ssh is None and send_input is None:
-        wx.MessageBox(t("login.status_disconnected"), t("login.err_title"), wx.OK | wx.ICON_WARNING)
-        return wx.ID_CANCEL
-    if ssh is not None:
-        send_input = getattr(ssh, "send_shell_input", send_input)
-        resize_pty = getattr(ssh, "resize_shell_pty", resize_pty)
-    model = TerminalModel(send_input, resize_pty)
-    frame = wx.Frame(parent, title=t("help.section_terminal"), size=(900, 600))
-    frame._terminal_model = model
-    panel = build_terminal_panel(frame, model=model, ssh=ssh, lifecycle=lifecycle)
-    sizer = wx.BoxSizer(wx.VERTICAL)
-    sizer.Add(panel, 1, wx.EXPAND)
-    frame.SetSizer(sizer)
-    # panel already handles i18n, font, find/clear, PTY; frame just delegates title and cleanup
-    def refresh_labels(_language=None):
-        frame.SetTitle(t("help.section_terminal"))
-    subscribe_language_change(refresh_labels)
-    def close(_event=None):
-        try:
-            panel._wx_terminal_close()
-        except Exception:
-            pass
-        try:
-            unsubscribe_language_change(refresh_labels)
-        except Exception:
-            pass
-        frame.Destroy()
-    frame.Bind(wx.EVT_CLOSE, close)
-    frame._wx_terminal_panel = panel
-    frame._wx_terminal_controls = panel._wx_terminal_controls
-    if lifecycle is not None:
-        lifecycle.register_cleanup(close)
-    frame.Show()
-    return wx.ID_OK
+def show_terminal(
+    parent=None,
+    send_input=None,
+    resize_pty=None,
+    *,
+    ssh=None,
+    lifecycle=None,
+    session_owner=None,
+    session_generation=None,
+) -> int:
+    model = TerminalModel(
+        getattr(ssh, "send_shell_input", send_input) if ssh is not None else send_input,
+        getattr(ssh, "resize_shell_pty", resize_pty) if ssh is not None else resize_pty,
+    )
+
+    def build_panel(frame, *, ssh, send_input, resize_pty):
+        frame._terminal_model = model
+        return build_terminal_panel(
+            frame,
+            model=model,
+            ssh=ssh,
+            send_input=send_input,
+            resize_pty=resize_pty,
+            lifecycle=None,
+        )
+
+    return show_detached_terminal(
+        parent,
+        ssh=ssh,
+        send_input=send_input,
+        resize_pty=resize_pty,
+        lifecycle=lifecycle,
+        build_panel=build_panel,
+        session_owner=session_owner,
+        session_generation=session_generation,
+    )
 
 
-__all__ = ["TerminalModel", "TerminalSize", "build_terminal_panel", "show_terminal"]
+__all__ = [
+    "TerminalModel", "TerminalSize", "build_terminal_panel", "show_terminal",
+    "close_session_terminals",
+]

@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import sys
+import tomllib
 import unicodedata
 
 import pytest
@@ -73,19 +75,23 @@ class TestRepositoryBaseline:
     @pytest.mark.contract
     def test_wx_production_dependencies_match_runtime_decision(self):
         # V2 runtime decision (docs/decisions/V2_RUNTIME_DECISION.md,
-        # RUNTIME-DEPENDENCY-001): wx is the V2 production runtime, Qt is
-        # legacy-only via the unadvertised `legacy-qt` extra and must not be
-        # a mandatory production dependency.
+        # RUNTIME-DEPENDENCY-001): wx is the V2 production runtime. Qt remains
+        # only in the separate optional test lock for preserved legacy code.
         pyproject = ROOT / "pyproject.toml"
         content = pyproject.read_text(encoding="utf-8")
-        assert "wxPython" in content, "wxPython not in dependencies"
-        assert "legacy-qt" in content, "legacy-qt extra missing"
-        assert "PySide6" in content, "PySide6 legacy-qt extra missing"
-        mandatory = content.split("[project.optional-dependencies]")[0]
-        assert "PySide6" not in mandatory, (
-            "PySide6 must not be a mandatory production dependency "
-            "(legacy-qt extra only)"
-        )
+        project = tomllib.loads(content)["project"]
+        dependency_specs = list(project.get("dependencies", []))
+        for group in project.get("optional-dependencies", {}).values():
+            dependency_specs.extend(group)
+        dependency_names = {
+            re.split(r"[\s<>=!~;\[]", spec, maxsplit=1)[0].lower()
+            for spec in dependency_specs
+        }
+        assert "wxpython" in dependency_names, "wxPython not in dependencies"
+        qt_names = {"pyside6", "pyside2", "pyqt5", "pyqt6", "shiboken6"}
+        assert not qt_names.intersection(dependency_names), "Qt must not be a runtime extra"
+        legacy_lock = ROOT / "legacy_qt" / "requirements-test.lock"
+        assert "PySide6==" in legacy_lock.read_text(encoding="utf-8")
         # requirements.txt is a gate-scanned production dependency file
         # (scripts/qt_removal_gate.py): it must ship the wx runtime, not Qt.
         req_lines = (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
@@ -94,7 +100,7 @@ class TestRepositoryBaseline:
         )
         assert not any("PySide6" in line or "shiboken6" in line for line in req_lines), (
             "Qt must not remain in requirements.txt production dependencies "
-            "(legacy-qt extra only)"
+            "(optional legacy test lock only)"
         )
 
     @pytest.mark.audit
@@ -302,11 +308,14 @@ class TestEncodingBoundaryInventory:
 
     @pytest.mark.audit
     def test_files_ssh_uses_utf8(self):
-        """services/files_ssh.py should use UTF-8 for SFTP text operations."""
-        ssh_files = ROOT / "src" / "hpc_gui" / "services" / "files_ssh.py"
-        if ssh_files.is_file():
-            content = ssh_files.read_text(encoding="utf-8")
-            assert "utf-8" in content.lower(), "SFTP backend should use UTF-8"
+        """The extracted SSH text mixin decodes and encodes through UTF-8."""
+        backend = ROOT / "src" / "hpc_gui" / "services" / "files_ssh.py"
+        text_access = ROOT / "src" / "hpc_gui" / "services" / "files_ssh_text.py"
+        assert "SSHTextMixin" in backend.read_text(encoding="utf-8")
+        content = text_access.read_text(encoding="utf-8")
+        assert 'bytes(data).decode("utf-8", errors=errors)' in content
+        assert 'errors="replace"' in content and 'errors="strict"' in content
+        assert 'text.encode("utf-8")' in content
 
     @pytest.mark.audit
     def test_shell_session_uses_utf8_decoder(self):

@@ -48,7 +48,7 @@ enough to check the whole release offline.
 ## 3. Verify build provenance (GitHub artifact attestations)
 
 The release workflow signs SLSA build provenance for the final ZIP, AppImage,
-`.deb`, Flatpak, and DMG artifacts plus `MANIFEST.json` and
+and DMG artifacts plus `MANIFEST.json` and
 `RELEASE_SECURITY.json` using GitHub's official
 [`actions/attest-build-provenance`](https://github.com/actions/attest-build-provenance)
 action. Verify with the GitHub CLI against this repository:

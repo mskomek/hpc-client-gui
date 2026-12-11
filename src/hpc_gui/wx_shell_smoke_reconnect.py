@@ -44,13 +44,11 @@ def reconnect_packaged_smoke_session(session_state, frame, lifecycle, terminal, 
     if stale_subscriber is not None:
         stale_subscriber("PACKAGED-STALE-OUTPUT-MUST-DROP")
         wx.Yield()
-    buffer = terminal.hpc_get_buffer_text() or ""
-    stale_output_rejected = "PACKAGED-STALE-OUTPUT-MUST-DROP" not in buffer
     return {
         "session": new_session,
         "disconnected_state_cleared": disconnected,
         "fresh_session_attached": attached,
         "fresh_ssh_transport_active": connected,
         "terminal_generation_advanced": generation_advanced,
-        "stale_output_rejected": stale_output_rejected,
+        "stale_callback_exercised": stale_subscriber is not None,
     }

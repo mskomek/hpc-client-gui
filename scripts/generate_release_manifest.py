@@ -22,21 +22,22 @@ from pathlib import Path
 
 try:
     from artifact_identity import format_artifact_identity
+    from package_source_identity import PackageSourceIdentityError, source_fingerprint
 except ImportError:  # pragma: no cover - direct script execution without scripts/ on sys.path
     from scripts.artifact_identity import format_artifact_identity
+    from scripts.package_source_identity import PackageSourceIdentityError, source_fingerprint
 
 ROOT = Path(__file__).resolve().parents[1]
 UNKNOWN = "unknown"
 
 MANIFEST_NAME = "MANIFEST.json"
+RETIRED_LINUX_SUFFIXES = frozenset({".deb", ".flatpak"})
 
 _PLATFORM_HINTS = {
     "windows": "windows",
     ".exe": "windows",
     "onedir.zip": "windows",
     "appimage": "linux",
-    ".deb": "linux",
-    "flatpak": "linux",
     "macos": "macos",
     ".dmg": "macos",
 }
@@ -45,8 +46,6 @@ _FORMAT_HINTS = {
     ".zip": "zip",
     ".sha256": "checksum",
     ".appimage": "appimage",
-    ".deb": "deb",
-    ".flatpak": "flatpak",
     ".dmg": "dmg",
     ".md": "text",
 }
@@ -145,13 +144,15 @@ def build_manifest(
     Required provenance fields (WAVE_V2_FINAL_04 Workstream B): main commit,
     plugin commit/bundle revision, UTC build timestamp, application version,
     runtime version, packager version, target OS/arch, build command,
-    dependency lock/reference, artifact filename and artifact SHA256 (the
+    package-input fingerprint, dependency lock/reference, artifact filename and artifact SHA256 (the
     last two per staged artifact).
     """
     artifacts = []
     for path in sorted(release_dir.iterdir(), key=lambda item: item.name):
         if not path.is_file() or path.name == MANIFEST_NAME:
             continue
+        if path.suffix.lower() in RETIRED_LINUX_SUFFIXES:
+            raise ValueError(f"retired Linux release format is not publishable: {path.name}")
         artifacts.append(
             {
                 "file": path.name,
@@ -162,12 +163,14 @@ def build_manifest(
             }
         )
     provenance = dict(provenance) if provenance else {}
+    package_input_fingerprint = source_fingerprint(ROOT)
     manifest = {
         "schema": 1,
         "release": version,
         "sbom": None,
         "artifacts": artifacts,
         "main_commit": provenance.get("main_commit") or _git_head(ROOT),
+        "package_input_fingerprint": package_input_fingerprint,
         "plugin_commit": provenance.get("plugin_commit") or _plugin_commit(),
         "plugin_bundle_revision": provenance.get("plugin_commit") or _plugin_commit(),
         "build_timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -175,7 +178,10 @@ def build_manifest(
         "python_runtime": platform.python_version(),
         "packager_version": _packager_version(),
         "target_os_arch": f"{platform.system().lower()}/{platform.machine().lower()}",
-        "build_command": build_command or " ".join(sys.argv),
+        # ``sys.argv`` can contain absolute paths to a local virtualenv (or a
+        # temporary test runner). Keep the default reproducible and let release
+        # automation pass its exact, reviewed command explicitly.
+        "build_command": build_command or "python scripts/generate_release_manifest.py",
         "dependency_lock_sha256": provenance.get("dependency_lock_sha256") or _dependency_lock_ref(),
     }
     return manifest
@@ -211,7 +217,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     version = args.version or release_dir.name
 
-    manifest = build_manifest(release_dir, version, build_command=args.build_command)
+    try:
+        manifest = build_manifest(release_dir, version, build_command=args.build_command)
+    except PackageSourceIdentityError as exc:
+        print(f"cannot establish package-input fingerprint: {exc}", file=sys.stderr)
+        return 2
     if not manifest["artifacts"]:
         print(f"no artifacts found in {release_dir}", file=sys.stderr)
         return 2

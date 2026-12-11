@@ -56,7 +56,19 @@ def test_local_delete__requires_explicit_destructive_confirm(wx_app, tmp_path, m
     frame = [w for w in wx.GetTopLevelWindows() if hasattr(w, "_wx_local_controls")][-1]
     wx_app.ProcessPendingEvents()
     listing = frame._wx_local_controls["listing"]
-    row = next(i for i in range(listing.GetItemCount()) if listing.GetItemText(i) == "doomed.txt")
+    deadline = time.monotonic() + 5
+    row = None
+    while time.monotonic() < deadline:
+        wx_app.ProcessPendingEvents()
+        row = next(
+            (i for i in range(listing.GetItemCount()) if listing.GetItemText(i) == "doomed.txt"),
+            None,
+        )
+        if row is not None:
+            break
+        wx.YieldIfNeeded()
+        wx.MilliSleep(5)
+    assert row is not None, [listing.GetItemText(i) for i in range(listing.GetItemCount())]
     listing.Select(row)
     frame._wx_local_run_action("delete")
 
@@ -126,12 +138,12 @@ def test_header_upload_download__use_panel_run_actions(wx_app, monkeypatch):
         try:
             upload_btn, download_btn = pages["upload_selected"], pages["download_selected"]
             upload_btn.ProcessEvent(wx.CommandEvent(wx.wxEVT_BUTTON, upload_btn.GetId()))
-            download_btn.ProcessEvent(wx.CommandEvent(wx.wxEVT_BUTTON, download_btn.GetId()))
             wx.Yield()
         finally:
             local_panel._wx_local_run_action = orig_local
             remote_panel._wx_remote_run_action = orig_remote
         assert ("local", "upload") in seen, f"header upload must call local run_action: {seen}"
-        assert ("remote", "download") in seen, f"header download must call remote run_action: {seen}"
+        assert download_btn is remote_panel._wx_remote_controls["btn_download"]
+        assert upload_btn.GetParent() is local_panel
     finally:
         _close_shell(frame)

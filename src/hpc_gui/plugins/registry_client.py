@@ -29,6 +29,7 @@ from hpc_gui.plugins.validator import validate_registry_dict
 OFFICIAL_REGISTRY_URL = (
     "https://raw.githubusercontent.com/mskomek/hpc-client-gui-plugins/main/registry.json"
 )
+OFFICIAL_PLUGIN_REPOSITORY_URL = "https://github.com/mskomek/hpc-client-gui-plugins"
 OFFICIAL_RAW_BASE = (
     "https://raw.githubusercontent.com/mskomek/hpc-client-gui-plugins/main/"
 )

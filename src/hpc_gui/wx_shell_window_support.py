@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from hpc_gui.core.i18n import t
+from hpc_gui.wx_shell_quota import shell_quota_label
 
 
 def _flag_bitmap(wx, language):
@@ -209,6 +210,9 @@ def _update_shell_status_text(frame, session_state) -> None:
                 name = profile.get("name") if isinstance(profile, dict) else None
                 label = t("login.status_connected")
                 text = f"{label}: {name}" if name else str(label)
+                quota = shell_quota_label(session_state)
+                if quota:
+                    text = f"{text} | {quota}"
             elif is_connecting:
                 text = t("login.status_connecting")
             elif state == "failed":

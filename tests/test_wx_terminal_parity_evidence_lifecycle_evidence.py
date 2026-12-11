@@ -21,12 +21,26 @@ import pytest
 from hpc_gui.wx_terminal_webview import _is_webview_available
 
 def _run(code, timeout=15):
+    import shutil
+    import tempfile
+
     env = os.environ.copy()
     env["PYTHONPATH"] = "src"
-    return subprocess.run(
-        [sys.executable, "-c", code],
-        capture_output=True, text=True, timeout=timeout, env=env,
-    )
+    # Each test exits with os._exit, so its msedgewebview2.exe children can
+    # still hold a shared WebView2 profile when the next test starts; on
+    # Windows that aborts controller creation with E_ABORT (0x80004004).
+    # Give every subprocess its own user-data folder, as test_w21 does.
+    profile_root = pathlib.Path(".tmp") / "lifecycle-evidence-webview2-profiles"
+    profile_root.mkdir(parents=True, exist_ok=True)
+    profile = tempfile.mkdtemp(prefix="le-", dir=profile_root)
+    env["WEBVIEW2_USER_DATA_FOLDER"] = profile
+    try:
+        return subprocess.run(
+            [sys.executable, "-c", code],
+            capture_output=True, text=True, timeout=timeout, env=env,
+        )
+    finally:
+        shutil.rmtree(profile, ignore_errors=True)
 
 def _wrap(code):
     return textwrap.dedent(code)

@@ -190,17 +190,20 @@ class ConnectionDialogStorageMixin:
         backend_id = str(source.get("backend_id") or "").strip()
         # Populate backend choices from production registry plus current
         try:
-            from hpc_gui.services.quota_monitor import build_production_quota_backend_registry
-            registry_ids = sorted(build_production_quota_backend_registry().ids)
+            from hpc_gui.services.session_quota import session_quota_backend_ids
+            registry_ids = sorted(session_quota_backend_ids())
         except Exception:
             registry_ids = []
         choices = [t("connection.quota_status_unconfigured")]
+        self._quota_backend_ids = [""]
         # Build choices list including registry ids and current if unsupported
         for bid in registry_ids:
             if bid not in choices:
                 choices.append(bid)
+                self._quota_backend_ids.append(bid)
         if backend_id and backend_id not in choices:
             choices.append(f"{backend_id} (unsupported)")
+            self._quota_backend_ids.append(backend_id)
         self.quota_backend_choice.Clear()
         for c in choices:
             self.quota_backend_choice.Append(c)

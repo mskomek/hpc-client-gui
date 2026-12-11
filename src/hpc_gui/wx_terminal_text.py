@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from hpc_gui.core.i18n import subscribe_language_change, t, unsubscribe_language_change
 from hpc_gui.wx_terminal_model import TerminalModel
+from hpc_gui.wx_view_support import bind_owner_destroy
 
 
 def build_text_terminal_panel(
@@ -136,7 +137,7 @@ def build_text_terminal_panel(
                             )
                     finally:
                         wx.TheClipboard.Close()
-            elif event.CmdDown() or event.ShiftDown():
+            elif event.ShiftDown():
                 text.Copy()
             else:
                 model.key_input("C")
@@ -234,57 +235,43 @@ def build_text_terminal_panel(
             except (ValueError, AttributeError):
                 pass
         subscription_refs.clear()
+        panel._terminal_ssh = None
+        panel._terminal_subscriber = None
+        panel._terminal_subscribers = None
+        model._send_input = None
+        model._resize_pty = None
         try:
             unsubscribe_language_change(refresh_labels)
         except Exception:
             pass
 
     def set_ssh(new_ssh):
-        # swap underlying PTY callbacks; keep same model/text so find/clear persist
-        panel._terminal_ssh = new_ssh
-        # Every swap mints a fresh generation: output queued under the old
-        # session must not render into the new one (LIFE-066 stale-output).
-        generation["v"] += 1
-        if new_ssh is None:
-            # Disconnected: neutralize the write path so keystrokes can no
-            # longer reach the dead transport (CONN-020), and detach the
-            # previous session's output subscriber so late output cannot
-            # render into the disconnected view (RECON-006).
-            model._send_input = None
-            model._resize_pty = None
-            for registered_subscribers, registered_callback in subscription_refs:
-                try:
-                    registered_subscribers.remove(registered_callback)
-                except (ValueError, AttributeError):
-                    pass
-            subscription_refs.clear()
-            panel._terminal_subscriber = None
+        if closed["v"]:
             return
-        if new_ssh is not None:
-            model._send_input = getattr(new_ssh, "send_shell_input", model._send_input)
-            model._resize_pty = getattr(new_ssh, "resize_shell_pty", model._resize_pty)
-            # re-subscribe
-            subs = getattr(new_ssh, "_wx_output_subscribers", None)
-            if subs is not None:
-                _new_gen = generation["v"]
-                def new_sub(data, _gen=_new_gen):
-                    try:
-                        import wx as _wx3
-                        _wx3.CallAfter(render_output, data, _gen)
-                    except Exception:
-                        pass
-                # Remove every callback owned by this panel before attaching
-                # the replacement, including callbacks from prior swaps.
-                for registered_subscribers, registered_callback in subscription_refs:
-                    try:
-                        registered_subscribers.remove(registered_callback)
-                    except (ValueError, AttributeError):
-                        pass
-                subscription_refs.clear()
-                subs.append(new_sub)
-                subscription_refs.append((subs, new_sub))
-                panel._terminal_subscriber = new_sub
-                panel._terminal_subscribers = subs
+        panel._terminal_ssh = new_ssh
+        generation["v"] += 1
+        for registered_subscribers, registered_callback in subscription_refs:
+            try:
+                registered_subscribers.remove(registered_callback)
+            except (ValueError, AttributeError):
+                pass
+        subscription_refs.clear()
+        panel._terminal_subscriber = None
+        panel._terminal_subscribers = None
+        model._send_input = getattr(new_ssh, "send_shell_input", None)
+        model._resize_pty = getattr(new_ssh, "resize_shell_pty", None)
+        subs = getattr(new_ssh, "_wx_output_subscribers", None)
+        if subs is not None:
+            _new_gen = generation["v"]
+            def new_sub(data, _gen=_new_gen):
+                try:
+                    wx.CallAfter(render_output, data, _gen)
+                except Exception:
+                    pass
+            subs.append(new_sub)
+            subscription_refs.append((subs, new_sub))
+            panel._terminal_subscriber = new_sub
+            panel._terminal_subscribers = subs
 
     # Spec §69-71: terminal canvas uses single TextCtrl for both output and input; expose both keys for test seam
     panel._wx_terminal_controls = {"find": find_ctrl, "find_btn": find_btn, "clear": clear_btn, "font_down": font_down_btn, "font_up": font_up_btn, "output": text, "input": text, "model": model}
@@ -303,7 +290,7 @@ def build_text_terminal_panel(
         lifecycle.register_cleanup(close)
     apply_font()
     # keep reference for shell to call close on detach
-    panel.Bind(wx.EVT_WINDOW_DESTROY, lambda e: close() or e.Skip())
+    bind_owner_destroy(wx, panel, close)
     return panel
 
 

@@ -24,6 +24,8 @@ def _profile_dialog() -> SimpleNamespace:
     dialog.home_dir_ctrl = _TextControl("/custom/home/vmmig")
     dialog.scratch_dir_ctrl = _TextControl("/custom/scratch/vmmig")
     dialog._initial_profile = {"system": {}}
+    dialog._template_action_taken = False
+    dialog._selected_system_settings = {}
     dialog._legacy_storage_snapshot = {
         "home_dir": "/custom/home/vmmig",
         "scratch_dir": "/custom/scratch/vmmig",
@@ -101,6 +103,7 @@ def test_editing_structured_home_area_updates_legacy_field() -> None:
 
 def test_migrated_storage_override_survives_config_round_trip(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("HPC_GUI_CONFIG_ROOT", str(tmp_path / "config-root"))
     dialog = _profile_dialog()
     system = ConnectionDialogProfileMixin._system_form_values(dialog)
     profile = {

@@ -7,9 +7,11 @@ from typing import Any, Callable
 
 from hpc_gui.config.storage import coerce_profile_ssh_timeout, coerce_profile_transfer_parallelism
 from hpc_gui.core.i18n import subscribe_language_change, t, unsubscribe_language_change
-from hpc_gui.services.quota_monitor import quota_gate
+from hpc_gui.services.session_quota import session_quota_status
 from hpc_gui.ssh.client import coerce_keepalive_interval
+from hpc_gui.wx_connection_dialog_geometry import ConnectionDialogGeometryMixin
 from hpc_gui.wx_connection_dialog_view import ConnectionDialogViewMixin
+from hpc_gui.wx_connection_dialog_translation import ConnectionDialogTranslationMixin
 from hpc_gui.wx_connection_dialog_events import ConnectionDialogEventsMixin
 from hpc_gui.wx_connection_dialog_profile import ConnectionDialogProfileMixin
 from hpc_gui.wx_connection_dialog_templates import ConnectionDialogTemplateMixin
@@ -19,6 +21,8 @@ from hpc_gui.wx_connection_dialog_self_test import ConnectionDialogSelfTestMixin
 
 class WxConnectionDialog(
     ConnectionDialogViewMixin,
+    ConnectionDialogGeometryMixin,
+    ConnectionDialogTranslationMixin,
     ConnectionDialogEventsMixin,
     ConnectionDialogProfileMixin,
     ConnectionDialogTemplateMixin,
@@ -100,6 +104,7 @@ class WxConnectionDialog(
             "edit": t("connection.edit_dialog_title"),
             "duplicate": t("login.duplicate"),
         }.get(self.mode, t("connection.dialog_title")))
+        self._refresh_translated_controls()
         self.btn_system_templates.SetLabel(t("connection.system_templates_menu"))
         self.btn_save_system_template.SetLabel(t("connection.save_system_template"))
         self.rb_prompt_when_needed.SetLabel(t("connection.password_prompt_when_needed"))
@@ -129,7 +134,7 @@ class WxConnectionDialog(
         self.quota_subject_ctrl.SetHint(t("connection.quota_subject"))
         self._update_provider_labels()
         self._update_quota_status()
-        self.dlg.Layout()
+        self._relayout()
 
     def _pick_key(self, target: Any) -> None:
         dlg = self._wx.FileDialog(self.dlg, t("login.ssh_key"), style=self._wx.FD_OPEN | self._wx.FD_FILE_MUST_EXIST)
@@ -177,29 +182,38 @@ class WxConnectionDialog(
     def _update_quota_status(self) -> None:
         if not self._quota_source_declared:
             self.quota_status_label.SetLabel(t("connection.quota_status_unconfigured"))
-            self.quota_status_label.Wrap(500)
+            self.quota_status_label.Wrap(self._dip(500))
             return
-        state = quota_gate(
-            {
-                "enabled": self.quota_enabled_cb.GetValue(),
-                "consent": self.quota_consent_cb.GetValue(),
-                "backend_id": str(self.quota_backend_choice.GetStringSelection() or "").strip() if self.quota_backend_choice.GetStringSelection() != t("connection.quota_status_unconfigured") else "",
-                "command_template": self.quota_command_ctrl.GetValue().strip(),
-                "scope": self.quota_scope_ctrl.GetValue().strip(),
-            },
-            backend_ids=(),
-        )
-        # Map to label; avoid color-only signal
-        if state == "disabled":
-            self.quota_status_label.SetLabel(t("connection.quota_status_off"))
-        elif state == "not_configured":
-            self.quota_status_label.SetLabel(t("connection.quota_status_unconfigured"))
-        elif state == "invalid_configuration":
-            self.quota_status_label.SetLabel(t("connection.quota_status_invalid"))
-        else:
-            self.quota_status_label.SetLabel(t("connection.quota_status_backend_required"))
-        self.quota_status_label.Wrap(500)
+        template = dict(self._provider_template or {})
+        sources = template.get("quota_sources")
+        preserved = [dict(item) for item in sources if isinstance(item, dict)] if isinstance(sources, list) else []
+        source = dict(preserved[0]) if preserved else {}
+        source.update({
+            "enabled": self.quota_enabled_cb.GetValue(),
+            "consent": self.quota_consent_cb.GetValue(),
+            "backend_id": self._selected_quota_backend_id(),
+            "command_template": self.quota_command_ctrl.GetValue().strip(),
+            "scope": self.quota_scope_ctrl.GetValue().strip(),
+            "subject_template": self.quota_subject_ctrl.GetValue().strip(),
+        })
+        template["quota_sources"] = [source, *preserved[1:]]
+        profile = {
+            "username": self.username_ctrl.GetValue().strip(),
+            "provider_template": template,
+        }
+        state = session_quota_status(profile).state
+        state_keys = {
+            "disabled": "connection.quota_status_off",
+            "not_configured": "connection.quota_status_unconfigured",
+            "invalid_configuration": "connection.quota_status_invalid",
+            "incomplete/unsupported": "connection.quota_runtime_unsupported",
+            "ready_not_enabled": "connection.quota_status_backend_required",
+            "ready": "connection.quota_status_ready",
+        }
+        self.quota_status_label.SetLabel(t(state_keys.get(state, "connection.quota_runtime_unsupported")))
+        self.quota_status_label.Wrap(self._dip(500))
         self.scrolled.Layout()
+        self.scrolled.FitInside()
 
 
 

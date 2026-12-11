@@ -124,6 +124,7 @@ class ReleaseTestSuiteTests(unittest.TestCase):
                 return SimpleNamespace(returncode=0)
 
             with (
+                patch.dict("os.environ", {"HPC_GUI_JUNIT_DIR": ""}),
                 patch("scripts.release_test_suite.REPO_ROOT", Path(temp_dir)),
                 patch("scripts.release_test_suite._evidence_failures", return_value=()),
                 patch(
@@ -139,6 +140,8 @@ class ReleaseTestSuiteTests(unittest.TestCase):
         self.assertEqual(
             run_mock.call_args_list[0].args[0][1:4], ("-m", "build", "--wheel")
         )
+        package_cwd = Path(run_mock.call_args_list[0].kwargs["cwd"])
+        self.assertTrue(package_cwd.name.startswith("release-wheel-"))
         candidate_environment = run_mock.call_args_list[1].kwargs["env"]
         candidate_wheel = Path(candidate_environment["HPC_GUI_W31_PACKAGE_WHEEL"])
         self.assertEqual(candidate_wheel.name, "candidate.whl")
@@ -210,9 +213,7 @@ class ReleaseTestSuiteTests(unittest.TestCase):
             "tests/test_wx_terminal_parity_evidence.py",
             "tests/test_wx_terminal_parity_evidence_input_resize.py",
             "tests/test_wx_terminal_webview_lifecycle.py",
-            "tests/test_remote_accordion.py",
             "tests/test_startup_changelog.py",
-            "tests/test_transfer_performance_scenarios.py",
         }
         self.assertTrue(required_boundaries.issubset(ISOLATED_NATIVE_GUI_FILES))
         self.assertIn("tests/test_updater_helper.py", ISOLATED_FILESYSTEM_FILES)
@@ -275,7 +276,10 @@ class ReleaseTestSuiteTests(unittest.TestCase):
         )
 
         with (
-            patch.dict("os.environ", {"HPC_GUI_CONFIG_ROOT": ""}),
+            patch.dict(
+                "os.environ",
+                {"HPC_GUI_CONFIG_ROOT": "", "HPC_GUI_JUNIT_DIR": ""},
+            ),
             patch("scripts.release_test_suite.subprocess.run", run),
             redirect_stdout(StringIO()),
             redirect_stderr(StringIO()),

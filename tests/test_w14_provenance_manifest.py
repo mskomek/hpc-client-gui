@@ -33,8 +33,14 @@ import artifact_identity as identity  # noqa: E402
 import capture_build_provenance as prov  # noqa: E402
 import generate_release_manifest as gen  # noqa: E402
 
+
+@pytest.fixture(autouse=True)
+def _stable_package_input_fingerprint(monkeypatch):
+    monkeypatch.setattr(gen, "source_fingerprint", lambda _root: "a" * 64)
+
 REQUIRED_MANIFEST_FIELDS = (
     "main_commit",
+    "package_input_fingerprint",
     "plugin_commit",
     "plugin_bundle_revision",
     "build_timestamp_utc",

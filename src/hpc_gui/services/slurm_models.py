@@ -35,7 +35,9 @@ def _observed_fields(raw: str) -> dict[str, str]:
         "Command", "FailedNode", "WorkDir", "StdOut", "StdErr",
     )
     pattern = re.compile(
-        r"(?P<key>[A-Za-z][A-Za-z0-9_:/.-]*)\s*=\s*"
+        # No whitespace after "=": an empty field (``NodeList=`` on a pending
+        # job) must stay empty instead of swallowing the next key=value.
+        r"(?P<key>[A-Za-z][A-Za-z0-9_:/.-]*)\s*="
         r'(?P<value>"[^"]*"|\'[^\']*\'|.*?)'
         r"(?=\s+[A-Za-z][A-Za-z0-9_:/.-]*\s*=|$)",
         re.IGNORECASE,

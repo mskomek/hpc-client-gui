@@ -1,10 +1,12 @@
 import time
+from threading import Event
 
 import pytest
 
 wx = pytest.importorskip("wx")
 
 from hpc_gui.wx_jobs import build_jobs_panel
+from hpc_gui import wx_jobs
 
 
 def _pump(app, predicate, timeout=8):
@@ -21,8 +23,8 @@ def _pump(app, predicate, timeout=8):
 @pytest.mark.gui
 @pytest.mark.wx
 @pytest.mark.regression
-def test_jobs_table_supports_bulk_delete_without_changing_primary_selection(monkeypatch):
-    app = wx.App.Get() or wx.App(False)
+def test_jobs_table_supports_bulk_delete_without_changing_primary_selection(monkeypatch, wx_app):
+    app = wx_app
     deleted = []
     rows = [
         {"job_id": "101", "name": "first", "state": "COMPLETED"},
@@ -49,4 +51,47 @@ def test_jobs_table_supports_bulk_delete_without_changing_primary_selection(monk
         assert panel._wx_jobs_state["selected_job"] == ""
     finally:
         frame.Destroy()
+        app.ProcessPendingEvents()
+
+
+@pytest.mark.gui
+@pytest.mark.wx
+@pytest.mark.regression
+def test_jobs_refresh_result_is_not_posted_after_owner_destruction(monkeypatch, wx_app):
+    app = wx_app
+    entered = Event()
+    release = Event()
+    checked = Event()
+    posted = []
+    original_post = wx_jobs.call_after_if_alive
+
+    def delayed_list_jobs():
+        entered.set()
+        assert release.wait(3)
+        return []
+
+    def observe_post(*args, **kwargs):
+        posted.append(original_post(*args, **kwargs))
+        checked.set()
+        return posted[-1]
+
+    monkeypatch.setattr(wx_jobs, "call_after_if_alive", observe_post)
+    frame = wx.Frame(None)
+    build_jobs_panel(frame, list_jobs=delayed_list_jobs)
+    frame_destroyed = False
+    try:
+        assert entered.wait(2)
+        frame.Close(True)
+        frame_destroyed = True
+        for _ in range(3):
+            app.ProcessPendingEvents()
+            wx.YieldIfNeeded()
+            wx.MilliSleep(5)
+        release.set()
+        assert checked.wait(2)
+        assert posted == [False]
+    finally:
+        release.set()
+        if not frame_destroyed:
+            frame.Close(True)
         app.ProcessPendingEvents()

@@ -160,7 +160,6 @@ class TestReleaseGate:
         """Verify no known P0 Unicode bugs in critical paths."""
         # Check critical files for known issues
         critical_paths = [
-            "services/files_ssh.py",
             "ssh/text.py",
             "ssh/shell_session.py",
             "services/private_profile_data.py",
@@ -172,6 +171,10 @@ class TestReleaseGate:
             assert "utf-8" in content.lower() or "utf8" in content.lower(), f"No UTF-8 handling in {rel_path}"
         ssh_client = ROOT / "src" / "hpc_gui" / "ssh" / "client.py"
         ssh_decoder = ROOT / "src" / "hpc_gui" / "ssh" / "text.py"
+        ssh_files = ROOT / "src" / "hpc_gui" / "services" / "files_ssh.py"
+        ssh_file_text = ROOT / "src" / "hpc_gui" / "services" / "files_ssh_text.py"
+        assert "SSHTextMixin" in ssh_files.read_text(encoding="utf-8")
+        assert "utf-8" in ssh_file_text.read_text(encoding="utf-8").lower()
         assert "decode_remote_text" in ssh_client.read_text(encoding="utf-8")
         assert "utf-8" in ssh_decoder.read_text(encoding="utf-8").lower()
 

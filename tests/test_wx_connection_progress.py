@@ -49,3 +49,30 @@ def test_connection_progress_view_shows_stages_and_monotonic_gradient(english_la
         frame.Destroy()
         app.ProcessPendingEvents()
         load_language(original_language)
+
+
+def test_connection_progress_ignores_late_callbacks_and_scheduler_shutdown(english_language, monkeypatch):
+    wx = pytest.importorskip("wx")
+    from hpc_gui.wx_connection_progress import ConnectionProgressView
+
+    app = wx.App.Get() or wx.App(False)
+    frame = wx.Frame(None, title="connection-progress-lifecycle-test")
+    root = wx.BoxSizer(wx.VERTICAL)
+    view = ConnectionProgressView(wx, frame, root)
+    frame.SetSizer(root)
+    frame.Show()
+    original_label = view.stage.GetLabel()
+
+    view.set_stage("queued before dispose", 45)
+    view.dispose()
+    wx.YieldIfNeeded()
+    assert view.stage.GetLabel() == original_label
+
+    view._closed = False
+    monkeypatch.setattr(wx, "CallAfter", lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("app is closing")))
+    view.set_stage("must not run on worker", 95)
+    assert view.stage.GetLabel() == original_label
+    assert view.bar._value == 0
+    view.dispose()
+    frame.Destroy()
+    app.ProcessPendingEvents()

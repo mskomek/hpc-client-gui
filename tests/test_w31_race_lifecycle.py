@@ -389,6 +389,87 @@ def test_w31_wx_cancel_after_profile_switch_blocked(wx_app, monkeypatch):
 @pytest.mark.wx
 @pytest.mark.semantic
 @pytest.mark.regression
+def test_w31_wx_late_cancel_completion_cannot_mutate_replacement_job(
+    wx_app, monkeypatch
+):
+    """RACE-021: a late cancel completion remains owned by its old profile."""
+    rows = {"items": [{"id": "42", "name": "old-session", "state": "RUNNING"}]}
+    cancel_started = threading.Event()
+    release_cancel = threading.Event()
+    cancel_returned = threading.Event()
+    calls = {"refresh": 0}
+    final_state_calls = []
+    messages = []
+
+    def list_jobs():
+        calls["refresh"] += 1
+        return list(rows["items"])
+
+    def cancel(job_id):
+        assert job_id == "42"
+        cancel_started.set()
+        release_cancel.wait(timeout=10)
+        cancel_returned.set()
+        return "OK"
+
+    monkeypatch.setattr(
+        wx, "MessageBox", lambda *args, **kwargs: messages.append(args) or wx.YES
+    )
+    frame = _open(
+        wx_app,
+        list_jobs=list_jobs,
+        read_output=lambda _job: "",
+        cancel=cancel,
+        final_state=lambda job: final_state_calls.append(job) or "CANCELLED",
+        profile_id="p1",
+    )
+    try:
+        _pump(wx_app, lambda: frame._wx_jobs_controls["jobs"].GetItemCount() == 1)
+        _select_first(wx_app, frame, "42")
+        frame._wx_jobs_cancel()
+        _pump(wx_app, cancel_started.is_set)
+
+        rows["items"] = [
+            {"id": "42", "name": "replacement-session", "state": "RUNNING"}
+        ]
+        frame._wx_jobs_set_session({"id": "p2-session", "profile": {"id": "p2"}})
+
+        def replacement_job_is_listed():
+            return any(
+                isinstance(item, dict) and item.get("name") == "replacement-session"
+                for item in frame._wx_jobs_state.get("raw_items", ())
+            )
+
+        _pump(wx_app, replacement_job_is_listed)
+        assert frame._wx_jobs_state["cancel_in_flight"] is False
+        frame._wx_jobs_state["last_cancel_outcome"] = "replacement-session-sentinel"
+        refreshes_after_switch = calls["refresh"]
+
+        release_cancel.set()
+        _pump(wx_app, cancel_returned.is_set)
+        deadline = time.monotonic() + 0.4
+        _pump(wx_app, lambda: time.monotonic() >= deadline)
+
+        replacement = next(
+            item
+            for item in frame._wx_jobs_state["raw_items"]
+            if isinstance(item, dict) and item.get("id") == "42"
+        )
+        assert replacement["name"] == "replacement-session"
+        assert replacement["state"] == "RUNNING"
+        assert frame._wx_jobs_state["last_cancel_outcome"] == "replacement-session-sentinel"
+        assert frame._wx_jobs_state["cancel_in_flight"] is False
+        assert final_state_calls == []
+        assert calls["refresh"] == refreshes_after_switch
+        assert len(messages) == 1
+    finally:
+        release_cancel.set()
+
+
+@pytest.mark.gui
+@pytest.mark.wx
+@pytest.mark.semantic
+@pytest.mark.regression
 def test_w31_wx_reconnect_then_refresh_recovers(wx_app):
     """RACE-023: reconnect then refresh yields an unambiguous fresh success."""
     frame = _open(

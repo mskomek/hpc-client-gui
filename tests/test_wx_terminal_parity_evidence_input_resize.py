@@ -6,7 +6,6 @@ panel's bridge payloads without claiming that xterm rendered visible output.
 
 import os
 
-import subprocess
 
 import sys
 
@@ -15,11 +14,12 @@ import textwrap
 import pytest
 
 from hpc_gui.wx_terminal_webview import _is_webview_available
+from support.webview2_profile import run_isolated_webview2
 
 def _run(code, timeout=15):
     env = os.environ.copy()
     env["PYTHONPATH"] = "src"
-    return subprocess.run(
+    return run_isolated_webview2(
         [sys.executable, "-c", code],
         capture_output=True, text=True, timeout=timeout, env=env,
     )

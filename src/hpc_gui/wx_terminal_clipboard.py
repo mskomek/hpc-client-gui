@@ -40,8 +40,8 @@ def install_terminal_clipboard_shortcuts(panel, wx_module=None) -> None:
             if wx_module.TheClipboard.GetData(value):
                 text = value.GetText()
                 if text:
-                    panel.hpc_paste(text)
-            return True
+                    return bool(panel.hpc_paste(text))
+            return False
         except Exception:
             return False
         finally:
@@ -52,6 +52,8 @@ def install_terminal_clipboard_shortcuts(panel, wx_module=None) -> None:
                     pass
 
     def handle_input(data: str) -> bool:
+        if getattr(panel, "_closed", False):
+            return False
         if data == CLIPBOARD_PASTE_REQUEST:
             return paste_from_clipboard()
         if data.startswith(CLIPBOARD_COPY_PREFIX):

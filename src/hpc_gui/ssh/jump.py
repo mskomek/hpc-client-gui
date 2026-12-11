@@ -39,8 +39,14 @@ class JumpForwardingDeniedError(paramiko.SSHException):
     """The jump host refused the direct-tcpip channel."""
 
 
-def jump_info_from_settings(value: object) -> Optional[SSHJumpInfo]:
-    """Build typed runtime info from persisted settings; None if unused."""
+def jump_info_from_settings(
+    value: object, keepalive_interval_seconds: object = 30
+) -> Optional[SSHJumpInfo]:
+    """Build typed runtime info from persisted settings; None if unused.
+
+    The hop carries the target session, so it uses the profile's keepalive:
+    a jump transport dropped as idle would take the target session with it.
+    """
     normalized = normalize_jump_host_settings(value)
     if not normalized.get("enabled") or not normalized.get("host"):
         return None
@@ -51,6 +57,7 @@ def jump_info_from_settings(value: object) -> Optional[SSHJumpInfo]:
         username=str(normalized["username"]),
         key_path=str(normalized["key_path"]),
         host_key_policy=str(normalized["host_key_policy"]),
+        keepalive_interval_seconds=coerce_keepalive_interval(keepalive_interval_seconds),
     )
 
 

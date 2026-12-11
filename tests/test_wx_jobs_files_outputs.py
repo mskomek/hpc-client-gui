@@ -7,6 +7,8 @@ import pytest
 wx = pytest.importorskip("wx")
 
 from hpc_gui.wx_jobs import build_jobs_panel
+from hpc_gui.wx_shell_jobs_context import JobsCallbackContext
+from hpc_gui.wx_shell_jobs_persistence import make_persistence_callbacks
 
 from mock_hpc_files import MockRemoteFilesBackend
 
@@ -239,21 +241,35 @@ def test_wx_jobs_accounting_latest_selection_wins_over_slow_sacct():
 
 @pytest.mark.gui
 @pytest.mark.wx
-def test_wx_jobs_provider_output_definitions_refresh_after_reconnect():
-    definitions = [{
-        "streams": [{
-            "id": "stdout", "role": "stdout", "labels": {"en": "Output"},
-            "resolver": "slurm.stdout", "order": 0,
-        }, {
-            "id": "stderr", "role": "stderr", "labels": {"en": "Error"},
-            "resolver": "slurm.stderr", "order": 1,
-        }],
-    }]
+def test_wx_jobs_provider_output_definitions_refresh_after_session_replacement():
+    def profile_with(*stream_ids):
+        roles = {"stdout": "stdout", "stderr": "stderr"}
+        return {
+            "profile_id": "provider-test",
+            "provider_template": {
+                "job_outputs": {
+                    "streams": [{
+                        "id": stream_id,
+                        "role": roles.get(stream_id, "custom"),
+                        "labels": {"en": stream_id.title()},
+                        "resolver": (
+                            f"slurm.{stream_id}" if stream_id in roles
+                            else "workdir.relative"
+                        ),
+                        **({"relative_path": f"{stream_id}.log"} if stream_id not in roles else {}),
+                        "order": index,
+                    } for index, stream_id in enumerate(stream_ids)]
+                }
+            },
+        }
 
-    def current_defs():
-        return definitions_from_provider(definitions[0])
-
-    app, frame, panel = _build_panel(output_channel_defs_provider=current_defs)
+    session_state = {"session": {"profile": profile_with("stdout", "stderr")}}
+    context = JobsCallbackContext(session_state, None, None)
+    persistence = make_persistence_callbacks(context)
+    _app, frame, panel = _build_panel(
+        output_channel_defs_provider=persistence["output_channel_defs_provider"],
+        session_state=session_state,
+    )
     try:
         ctrls = panel._wx_jobs_controls
         panel._wx_jobs_refresh_jobs()
@@ -273,22 +289,89 @@ def test_wx_jobs_provider_output_definitions_refresh_after_reconnect():
                 break
         assert set(ctrls["output_channels"]) == {"stdout", "stderr"}
 
-        definitions[0] = {"streams": []}
+        definitions = session_state["session"]["profile"]["provider_template"]["job_outputs"]
+        assert {item.id for item in definitions_from_provider(definitions)} == {"stdout", "stderr"}
+
+        session_state["session"] = {"profile": profile_with("stdout", "stderr", "summary")}
+        panel._wx_jobs_refresh_outputs()
+        for _ in range(30):
+            wx.Yield()
+            wx.MilliSleep(10)
+            if set(ctrls["output_channels"]) == {"stdout", "stderr", "summary"}:
+                break
+        assert set(ctrls["output_channels"]) == {"stdout", "stderr", "summary"}
+        assert ctrls["output_channel_paths"]["summary"].GetValue() == "/work/summary.log"
+    finally:
+        _close(frame)
+
+
+@pytest.mark.gui
+@pytest.mark.wx
+def test_wx_jobs_outputs_render_zero_and_multiple_provider_channels():
+    definitions = [{"streams": []}]
+
+    def current_defs():
+        return definitions_from_provider(definitions[0])
+
+    _app, frame, panel = _build_panel(output_channel_defs_provider=current_defs)
+    try:
+        ctrls = panel._wx_jobs_controls
+        panel._wx_jobs_refresh_jobs()
+        for _ in range(30):
+            wx.Yield()
+            if ctrls["jobs"].GetItemCount() >= 1:
+                break
+            wx.MilliSleep(10)
+        evt = wx.ListEvent(wx.wxEVT_LIST_ITEM_SELECTED, ctrls["jobs"].GetId())
+        evt.SetIndex(0)
+        ctrls["jobs"].GetEventHandler().ProcessEvent(evt)
+
         panel._wx_jobs_refresh_outputs()
         for _ in range(30):
             wx.Yield()
             wx.MilliSleep(10)
             if ctrls["output_channel_notebook"].GetPageCount() == 1:
                 break
+        assert ctrls["output_channels"] == {}
         assert ctrls["output_channel_notebook"].GetPageCount() == 1
 
-        definitions[0] = None
+        stream_ids = ("stdout", "stderr", "progress", "metrics")
+        roles = {"stdout": "stdout", "stderr": "stderr"}
+        definitions[0] = {"streams": [
+            {
+                "id": channel_id,
+                "role": roles.get(channel_id, "custom"),
+                "labels": {"en": channel_id.title()},
+                "resolver": "workdir.relative",
+                "relative_path": f"{channel_id}.log",
+                "order": index,
+            }
+            for index, channel_id in enumerate(stream_ids)
+        ]}
         panel._wx_jobs_refresh_outputs()
         for _ in range(30):
             wx.Yield()
             wx.MilliSleep(10)
-            if set(ctrls["output_channels"]) == {"stdout", "stderr"}:
+            if set(ctrls["output_channels"]) == set(stream_ids):
                 break
-        assert set(ctrls["output_channels"]) == {"stdout", "stderr"}
+
+        assert set(ctrls["output_channels"]) == set(stream_ids)
+        assert ctrls["output_channel_notebook"].GetPageCount() == 4
+        assert {
+            channel_id: field.GetValue()
+            for channel_id, field in ctrls["output_channel_paths"].items()
+        } == {channel_id: f"/work/{channel_id}.log" for channel_id in stream_ids}
+
+        definitions[0] = {"streams": []}
+        panel._wx_jobs_refresh_outputs()
+        for _ in range(30):
+            wx.Yield()
+            wx.MilliSleep(10)
+            if not ctrls["output_channels"]:
+                break
+
+        assert ctrls["output_channels"] == {}
+        assert panel._wx_jobs_state["followers"] == {}
+        assert ctrls["output_channel_notebook"].GetPageCount() == 1
     finally:
         _close(frame)

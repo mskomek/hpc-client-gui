@@ -9,7 +9,6 @@ class _FakeSsh:
     def __init__(self):
         self.inputs = []
         self.sizes = []
-        self.output_activations = 0
 
     def send_shell_input(self, text):
         self.inputs.append(text)
@@ -18,20 +17,14 @@ class _FakeSsh:
     def resize_shell_pty(self, columns, rows):
         self.sizes.append((columns, rows))
 
-    def activate_shell_output(self):
-        self.output_activations += 1
-
 
 @pytest.mark.unit
-@pytest.mark.qt
 class TerminalBridgeTests(unittest.TestCase):
     def test_orders_events_and_detach_is_idempotent(self):
-        bridge = TerminalBridge()
         ssh = _FakeSsh()
         output = []
         states = []
-        bridge.output.connect(output.append)
-        bridge.state_changed.connect(states.append)
+        bridge = TerminalBridge(on_output=output.append, on_state=states.append)
 
         bridge.attach(ssh)
         bridge.receive_output("one")
@@ -46,24 +39,31 @@ class TerminalBridgeTests(unittest.TestCase):
         self.assertEqual(ssh.inputs, ["two"])
         self.assertEqual(ssh.sizes, [(80, 24)])
 
-    def test_startup_output_activates_after_terminal_ready(self):
-        bridge = TerminalBridge()
+
+    def test_readiness_errors_minimum_size_and_replacement(self):
+        states, errors, ready = [], [], []
+        bridge = TerminalBridge(
+            on_state=states.append, on_error=errors.append, on_ready=lambda: ready.append(True),
+        )
         ssh = _FakeSsh()
-
         bridge.attach(ssh)
-        self.assertEqual(ssh.output_activations, 0)
-
         bridge.terminal_ready()
-        self.assertEqual(ssh.output_activations, 1)
+        bridge.resize(0, -1)
+        self.assertEqual(ssh.sizes, [(1, 1)])
+        ssh.send_shell_input = lambda _text: False
+        bridge.send_input("input")
+        self.assertEqual(errors, ["interactive shell unavailable"])
 
-    def test_attach_after_terminal_ready_activates_startup_output(self):
-        bridge = TerminalBridge()
-        ssh = _FakeSsh()
+        def fail(*args):
+            raise OSError("closed")
 
-        bridge.terminal_ready()
-        bridge.attach(ssh)
-
-        self.assertEqual(ssh.output_activations, 1)
+        ssh.resize_shell_pty = fail
+        bridge.resize(80, 24)
+        self.assertEqual(errors[-1], "closed")
+        bridge.attach(_FakeSsh())
+        bridge.detach()
+        self.assertEqual(states, ["open", "closed", "open", "closed"])
+        self.assertEqual(ready, [True])
 
 
 if __name__ == "__main__":

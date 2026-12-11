@@ -1,6 +1,18 @@
 $ErrorActionPreference = 'Stop'
 $LabRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$StateRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'hpc-client-gui-lab'
+$LocalApplicationData = [Environment]::GetFolderPath('LocalApplicationData')
+if ([string]::IsNullOrWhiteSpace($LocalApplicationData)) {
+  if (-not [string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
+    $LocalApplicationData = $env:LOCALAPPDATA
+  } elseif (-not [string]::IsNullOrWhiteSpace($env:XDG_DATA_HOME)) {
+    $LocalApplicationData = $env:XDG_DATA_HOME
+  } elseif (-not [string]::IsNullOrWhiteSpace($env:HOME)) {
+    $LocalApplicationData = Join-Path $env:HOME '.local/share'
+  } else {
+    $LocalApplicationData = [IO.Path]::GetTempPath()
+  }
+}
+$StateRoot = Join-Path $LocalApplicationData 'hpc-client-gui-lab'
 $EvidenceRoot = Join-Path $LabRoot 'evidence'
 $Config = Get-Content (Join-Path $LabRoot 'config.json') -Raw | ConvertFrom-Json
 
@@ -104,7 +116,13 @@ function Invoke-LabBoundedCommand {
   if ($TimeoutSeconds -le 0) { $TimeoutSeconds = 180 }
   $startInfo = New-Object System.Diagnostics.ProcessStartInfo
   $startInfo.FileName = $FilePath
-  $startInfo.Arguments = ConvertTo-LabProcessArguments $ArgumentList
+  if ($null -ne $startInfo.GetType().GetProperty('ArgumentList')) {
+    foreach ($argument in $ArgumentList) {
+      $null = $startInfo.ArgumentList.Add([string]$argument)
+    }
+  } else {
+    $startInfo.Arguments = ConvertTo-LabProcessArguments $ArgumentList
+  }
   $startInfo.UseShellExecute = $false
   $startInfo.CreateNoWindow = $true
   $startInfo.RedirectStandardOutput = $true

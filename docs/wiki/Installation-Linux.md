@@ -2,8 +2,7 @@
 
 > Türkçe: [[Installation-Linux-TR]]
 
-Linux releases target **x86_64** and are published as an AppImage and a `.deb`
-package. Flatpak is optional and not part of the standard release set. There is
+Linux releases target **x86_64** and are published only as an AppImage. There is
 no ARM64 build.
 
 ## Artifact names
@@ -11,7 +10,6 @@ no ARM64 build.
 For version 1.5.9 the release tooling produces:
 
 - `hpc-client-gui-1.5.9-x86_64.AppImage`
-- `hpc-client-gui_1.5.9_amd64.deb`
 
 Each artifact is published with a matching `.sha256` file.
 
@@ -32,11 +30,10 @@ chmod +x hpc-client-gui-1.5.9-x86_64.AppImage
 
 The AppImage runs without installation.
 
-## Debian package
-
-```bash
-sudo apt install ./hpc-client-gui_1.5.9_amd64.deb
-```
+Previous `.deb` and Flatpak installations are no longer updated by the
+application. Download the AppImage and migrate manually; remove the old
+package with your distribution's package manager when convenient. Your
+application data remains in `~/.truba_slurm_gui`.
 
 ## wxWidgets system libraries
 

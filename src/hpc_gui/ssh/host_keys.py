@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import os
+import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
 import paramiko
+
+SLOW_HOST_KEY_PROMPT_SECONDS = 5.0
+# Per connecting thread: paramiko runs the policy on the thread that retries.
+_prompt_timing = threading.local()
 
 
 @dataclass(frozen=True)
@@ -45,9 +51,14 @@ class _KnownHostsPolicy(paramiko.MissingHostKeyPolicy):
 
     def missing_host_key(self, client, hostname, key) -> None:
         fingerprint = getattr(key, "fingerprint", "") or key.get_fingerprint().hex()
+        started = time.monotonic()
         decision = self.decide(
             HostKeyInfo(hostname, key.get_name(), fingerprint, role=self.role)
         ) if self.decide else "save"
+        # Remembered so a retry caused by a slow answer is not reported as a
+        # credential failure (the server's login timer runs during the prompt).
+        _prompt_timing.seconds = time.monotonic() - started
+        _prompt_timing.answered_at = time.monotonic()
         if decision == "once":
             return
         if decision != "save":
@@ -57,6 +68,21 @@ class _KnownHostsPolicy(paramiko.MissingHostKeyPolicy):
         client.save_host_keys(str(self.path))
         if os.name == "posix" and self.path.exists():
             self.path.chmod(0o600)
+
+
+def host_key_retry_reason(exc: BaseException) -> str:
+    """Explain a retry that followed a long host-key prompt on this thread."""
+    waited = float(getattr(_prompt_timing, "seconds", 0) or 0)
+    answered_at = float(getattr(_prompt_timing, "answered_at", 0) or 0)
+    _prompt_timing.seconds = 0
+    if time.monotonic() - answered_at > 120:
+        waited = 0  # a stale answer from an earlier connection on this thread
+    if waited >= SLOW_HOST_KEY_PROMPT_SECONDS:
+        return (
+            f"the server ended the login while the host key prompt was open for {waited:.0f} s, "
+            f"not a credential failure ({type(exc).__name__})"
+        )
+    return type(exc).__name__
 
 
 def configure_known_hosts(

@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import pathlib
-import subprocess
 import sys
 import time
 
 import wx
 from support.subprocess_environment import project_python_environment
+from support.webview2_profile import run_isolated_webview2
 
 ASSETS = pathlib.Path(__file__).parents[1] / "src" / "hpc_gui" / "assets" / "terminal"
 
@@ -64,7 +64,7 @@ def _show_frame_with_panel(frame, panel):
 def _run_subprocess_test(code_str, timeout=15):
     """Run an isolated wx test with the project source on PYTHONPATH."""
     env = project_python_environment(pathlib.Path(__file__).parents[1])
-    return subprocess.run(
+    return run_isolated_webview2(
         [sys.executable, "-c", code_str],
         capture_output=True,
         text=True,

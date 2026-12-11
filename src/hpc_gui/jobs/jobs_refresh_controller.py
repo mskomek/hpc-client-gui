@@ -5,11 +5,24 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from threading import Thread
+import time
 from typing import Any, Callable
 
 from hpc_gui.core.i18n import t
 from hpc_gui.jobs.job_rows import parse_job_row
 from hpc_gui.services.slurm_models import is_active_state
+
+# Monotonic start time of the latest scheduler query; auto refresh counts its
+# interval from here so a window-open or manual refresh is not repeated a tick later.
+LAST_JOBS_REFRESH_KEY = "_last_auto_jobs_refresh"
+
+
+def display_refresh_time(timestamp: str) -> str:
+    """Local wall-clock time for the "Updated" label; the raw UTC ISO stamp stays in state."""
+    try:
+        return datetime.fromisoformat(str(timestamp)).astimezone().strftime("%H:%M:%S")
+    except (TypeError, ValueError):
+        return str(timestamp or "")
 
 
 @dataclass
@@ -60,6 +73,7 @@ class JobsRefreshController:
             request_seq = state["jobs_refresh_seq"]
             machine = state["jobs_refresh"]
             machine.begin()
+            state[LAST_JOBS_REFRESH_KEY] = time.monotonic()
             state["jobs_refresh_status"] = "refreshing"
             try:
                 b.refresh_label.SetLabel(b.translate("jobs.refreshing"))
@@ -132,10 +146,11 @@ class JobsRefreshController:
         state["jobs_refresh_stale"] = False
         try:
             key = "jobs.refresh_updated"
+            shown = display_refresh_time(machine.last_success_ts)
             label = (
-                f"{b.translate(key)}: {machine.last_success_ts}"
+                f"{b.translate(key)}: {shown}"
                 if self._has_key(key, b.translate)
-                else f"Updated: {machine.last_success_ts}"
+                else f"Updated: {shown}"
             )
             b.refresh_label.SetLabel(label)
         except Exception:

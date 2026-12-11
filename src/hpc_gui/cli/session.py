@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import getpass
+import logging
 import sys
 from dataclasses import dataclass
 from typing import Any
@@ -15,6 +16,8 @@ from hpc_gui.services.connection_profile_service import (
 from hpc_gui.services.files_ssh import SSHFilesBackend
 from hpc_gui.services.files_ftp import FTPFilesBackend
 from hpc_gui.ssh.client import SSHClientWrapper, SSHConnInfo, coerce_keepalive_interval
+
+_log = logging.getLogger(__name__)
 
 
 def resolve_profile(name: str) -> dict[str, Any] | None:
@@ -198,6 +201,8 @@ def build_ssh_conn_info(args) -> SSHConnInfo:
         password=password,
         key_path=key_path,
         host_key_policy=host_key_policy,
+        x11_forwarding=bool((profile or {}).get("x11_forwarding", False)),
+        x11_trusted=bool((profile or {}).get("x11_trusted", False)),
         timeout=timeout,
         keepalive_interval_seconds=keepalive_interval_seconds,
         keyboard_interactive_handler=keyboard_interactive_handler,
@@ -248,9 +253,23 @@ class CLISession:
 
         ssh = SSHClientWrapper(info=info, logger=logger, shell_output_cb=shell_output_cb)
         try:
+            from hpc_gui.x11_session_support import configure_x11_provider_for_info as _cfg_x11_cli
+
+            _cfg_x11_cli(info, ssh)
+        except Exception as exc:
+            _log.warning("X11: CLI provider setup failed (%s: %s)", exc.__class__.__name__, exc)
+        try:
             ssh.connect()
             if shell_output_cb is not None:
                 ssh.activate_shell_output()
+                # Terminal sessions print the same translated X11 status line
+                # once after connect, through the shell delivery path.
+                try:
+                    from hpc_gui.x11_session_support import announce_x11_status_safe as _announce_cli
+
+                    _announce_cli(ssh)
+                except Exception as exc:
+                    _log.warning("X11: CLI announcement failed (%s: %s)", exc.__class__.__name__, exc)
             files = SSHFilesBackend(ssh)
         except Exception as exc:
             try:

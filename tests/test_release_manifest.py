@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 import pytest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -16,6 +17,17 @@ import generate_release_manifest as gen  # noqa: E402
 
 
 class ReleaseManifestTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._source_fingerprint_patch = patch.object(
+            gen, "source_fingerprint", return_value="a" * 64
+        )
+        cls._source_fingerprint_patch.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._source_fingerprint_patch.stop()
+
     def test_manifest_inventories_artifacts_with_hashes(self) -> None:
         import tempfile
 
@@ -66,11 +78,22 @@ class ReleaseManifestTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             release_dir = Path(tmp)
-            (release_dir / "tool.deb").write_bytes(b"deb")
+            (release_dir / "tool.AppImage").write_bytes(b"image")
             manifest = gen.build_manifest(release_dir, "v2.0.0")
 
         encoded = json.dumps(manifest, indent=2)
         self.assertNotIn(str(Path(tempfile.gettempdir())), encoded)
+
+    def test_manifest_rejects_retired_linux_packages(self) -> None:
+        import tempfile
+
+        for suffix in (".deb", ".flatpak"):
+            with self.subTest(suffix=suffix):
+                with tempfile.TemporaryDirectory() as tmp:
+                    release_dir = Path(tmp)
+                    (release_dir / f"retired{suffix}").write_bytes(b"legacy")
+                    with self.assertRaisesRegex(ValueError, "retired Linux release format"):
+                        gen.build_manifest(release_dir, "v1.0.0")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 # UI Framework Boundary
 
 The services layer owns state, decisions, and toolkit-neutral view models.
-Qt and a future wx adapter own widgets, timers, focus, rendering, and native
+The wx adapter owns production widgets, timers, focus, rendering, and native
 dialog execution. Controllers publish data or request objects; adapters decide
 how those requests look in the active toolkit.
 
@@ -9,6 +9,7 @@ how those requests look in the active toolkit.
 by a controller. Adapters should unsubscribe explicitly when their lifecycle
 ends, while dead callbacks are also removed during publication.
 
-This documents the product contract, not a requirement to remove the current
-Qt implementation. Native Qt behavior remains the compatibility baseline until
-a wx adapter is introduced.
+The production application and its default test and package workflows use wx.
+The former Qt implementation and its tests live under `legacy_qt/` and
+`tests_legacy_qt/`; they are preserved for optional compatibility work and are
+not part of the production runtime or default release checks.

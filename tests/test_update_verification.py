@@ -33,8 +33,8 @@ def _metadata(**overrides):
         "channel": "stable",
         "key_id": "fixture",
         "artifacts": [{
-            "kind": "deb", "platform": "linux", "architecture": "x86_64", "file": "app.deb",
-            "url": "https://github.com/mskomek/hpc-client-gui/releases/download/v1.6.0/app.deb",
+            "kind": "appimage", "platform": "linux", "architecture": "x86_64", "file": "app.AppImage",
+            "url": "https://github.com/mskomek/hpc-client-gui/releases/download/v1.6.0/app.AppImage",
             "size": 3, "sha256": "a" * 64,
         }],
     }
@@ -61,20 +61,20 @@ def test_metadata_rejects_duplicate_targets_and_non_https_urls():
         verify_signed_metadata(raw, keys)
 
     metadata = _metadata()
-    metadata["artifacts"][0]["url"] = "http://example.invalid/app.deb"
+    metadata["artifacts"][0]["url"] = "http://example.invalid/app.AppImage"
     raw, keys = _signed(metadata)
     with pytest.raises(UpdateVerificationError, match="HTTPS"):
         verify_signed_metadata(raw, keys)
 
     metadata = _metadata()
-    metadata["artifacts"][0]["url"] = "https://evil.example/app.deb"
+    metadata["artifacts"][0]["url"] = "https://evil.example/app.AppImage"
     raw, keys = _signed(metadata)
     with pytest.raises(UpdateVerificationError, match="host"):
         verify_signed_metadata(raw, keys)
 
 
 def test_artifact_size_and_digest_are_verified(tmp_path):
-    path = tmp_path / "app.deb"
+    path = tmp_path / "app.AppImage"
     path.write_bytes(b"abc")
     verify_artifact(path, {"size": 3, "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"})
     with pytest.raises(UpdateVerificationError, match="size"):

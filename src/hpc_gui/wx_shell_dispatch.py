@@ -17,6 +17,10 @@ def _dispatch(command_id: str, parent=None, lifecycle=None, session_state=None) 
         from hpc_gui.wx_help import show_help
 
         show_help(parent)
+    elif command_id == "APP-QUICK-TOUR":
+        from hpc_gui.wx_quick_tour import show_quick_tour
+
+        show_quick_tour(parent)
     elif command_id == "APP-SETTINGS":
         from hpc_gui.wx_settings_view import show_settings
         try:
@@ -27,7 +31,7 @@ def _dispatch(command_id: str, parent=None, lifecycle=None, session_state=None) 
             _model = build_model_from_storage(
                 apply=lambda snapshot: persist_model_snapshot(snapshot),
             )
-            show_settings(parent=parent, model=_model)
+            show_settings(parent=parent, model=_model, session_state=session_state)
         except Exception as exc:
             # W02 ERROR-GOV: a settings failure must be visible, never silent.
             report_wx_action_error(parent, area="SETTINGS", message_key="settings.open_failed", exc=exc)
@@ -45,6 +49,11 @@ def _dispatch(command_id: str, parent=None, lifecycle=None, session_state=None) 
             # W02 ERROR-GOV: an updater failure must be visible, never silent.
             report_wx_action_error(parent, area="UPDATE", message_key="updates.open_failed", exc=exc)
     elif command_id == "APP-SEND-LOGS":
+        # The shell's Logs tab already offers copy and diagnostics export, so
+        # open it instead of a second log window; the window stays for callers
+        # without a shell frame.
+        if _select_embedded_page(session_state, parent, "NAV-LOGS"):
+            return
         from hpc_gui.wx_send_logs_view import show_send_logs
         try:
             show_send_logs(parent=parent)
@@ -130,8 +139,15 @@ def _dispatch(command_id: str, parent=None, lifecycle=None, session_state=None) 
             return
         from hpc_gui.wx_terminal import show_terminal
 
-        session = (session_state or {}).get("session") or {}
-        show_terminal(parent, ssh=session.get("ssh"), lifecycle=lifecycle)
+        current_state = session_state or {}
+        session = current_state.get("session") or {}
+        show_terminal(
+            parent,
+            ssh=session.get("ssh"),
+            lifecycle=lifecycle,
+            session_owner=session,
+            session_generation=current_state.get("generation"),
+        )
     elif command_id == "NAV-JOBS":
         if _select_embedded_page(session_state, parent, "NAV-JOBS"):
             return

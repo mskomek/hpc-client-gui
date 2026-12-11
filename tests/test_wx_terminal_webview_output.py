@@ -10,6 +10,7 @@ import pathlib
 from hpc_gui.wx_terminal_webview import _is_webview_available
 from support.subprocess_environment import project_python_environment
 from wx_terminal_webview_support import ASSETS, _run_subprocess_test
+from support.webview2_profile import run_isolated_webview2
 
 @pytest.mark.gui
 @pytest.mark.subprocess
@@ -17,7 +18,6 @@ from wx_terminal_webview_support import ASSETS, _run_subprocess_test
 def test_wx_terminal_pending_output_before_ready_is_buffered_and_ordered():
     if not _is_webview_available():
         pytest.skip("WebView backend unavailable")
-    import subprocess
     import sys
     import textwrap
 
@@ -83,7 +83,7 @@ def test_wx_terminal_pending_output_before_ready_is_buffered_and_ordered():
         os._exit(0)
     """)
     env = project_python_environment(pathlib.Path(__file__).parents[1])
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env=env)
+    result = run_isolated_webview2([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env=env)
     assert result.returncode == 0, f"subprocess failed: {result.stdout}\n{result.stderr}"
 
 
@@ -93,7 +93,6 @@ def test_wx_terminal_pending_output_before_ready_is_buffered_and_ordered():
 def test_wx_terminal_preserves_carriage_return_and_esc():
     if not _is_webview_available():
         pytest.skip("WebView backend unavailable")
-    import subprocess
     import sys
     import textwrap
 
@@ -157,7 +156,7 @@ def test_wx_terminal_preserves_carriage_return_and_esc():
         os._exit(0)
     """)
     env = project_python_environment(pathlib.Path(__file__).parents[1])
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env=env)
+    result = run_isolated_webview2([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env=env)
     assert result.returncode == 0, f"subprocess failed: {result.stdout}\n{result.stderr}"
 
 
@@ -166,7 +165,6 @@ def test_wx_terminal_preserves_carriage_return_and_esc():
 def test_wx_terminal_clear_focus_font():
     if not _is_webview_available():
         pytest.skip("WebView backend unavailable")
-    import subprocess
     import sys
     import textwrap
 
@@ -237,7 +235,7 @@ def test_wx_terminal_clear_focus_font():
         os._exit(0)
     """)
     env = project_python_environment(pathlib.Path(__file__).parents[1])
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env=env)
+    result = run_isolated_webview2([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env=env)
     assert result.returncode == 0, f"subprocess failed: {result.stdout}\n{result.stderr}"
 
 
@@ -247,7 +245,6 @@ def test_wx_terminal_clear_focus_font():
 def test_wx_terminal_output_ordering_with_many_fragments():
     if not _is_webview_available():
         pytest.skip("WebView backend unavailable")
-    import subprocess
     import sys
     import textwrap
 
@@ -335,7 +332,7 @@ def test_wx_terminal_output_ordering_with_many_fragments():
         os._exit(0)
     """)
     env = project_python_environment(pathlib.Path(__file__).parents[1])
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env=env)
+    result = run_isolated_webview2([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env=env)
     assert result.returncode == 0, f"subprocess failed: {result.stdout}\n{result.stderr}"
 
 
@@ -370,6 +367,8 @@ ssh = FakeSSH()
 panel = WxTerminalWebViewPanel(frame, ssh=ssh)
 panel._ready = True
 panel._is_parity = True
+# Keep the test seam explicit: public WebView calls require a live renderer.
+panel._webview = object()
 # Capture JS calls
 calls = []
 orig = panel._run_js

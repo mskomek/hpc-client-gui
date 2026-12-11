@@ -93,15 +93,9 @@ def main() -> int:
 
     def step(index: int) -> None:
         if index == 0:
-            # capture main with a 1px wider window to ensure distinct hash from connection
-            orig_size = frame.GetSize()
-            frame.SetSize((int(width) + 1, int(height)))
-            frame.Update()
-            wx.SafeYield()
+            # Capture the actual initial shell state; duplicate hashes are
+            # reported as evidence rather than avoided by altering geometry.
             grab("main")
-            frame.SetSize(orig_size)
-            frame.Update()
-            wx.SafeYield()
         if index >= notebook.GetPageCount():
             # capture ansys before finish
             grab_ansys()

@@ -49,13 +49,14 @@ def test_outputs_pause_all_and_accounting_labels_reset_and_localize():
         assert panel._wx_jobs_state["outputs_paused"] is False
         assert pause_all.GetLabel() == t("jobs_outputs.pause_all")
         assert ctrls["outputs_follow"].GetValue() is False
-        assert ctrls["accounting_box"].GetLabel() == "▸ Accounting"
+        # Redesign: accounting is a CollapsiblePane titled from i18n.
+        assert ctrls["accounting_box"].GetLabel() == t("jobs.details_accounting") == "Accounting (sacct steps)"
         set_language("tr")
         wx.Yield()
         assert pause_all.GetLabel() == "Tümünü Duraklat"
         _click(pause_all)
         assert pause_all.GetLabel() == "Tümüne Devam Et"
-        assert ctrls["accounting_box"].GetLabel() == "▸ Muhasebe"
+        assert ctrls["accounting_box"].GetLabel() == t("jobs.details_accounting") != "Accounting (sacct steps)"
         set_language("en")
     finally:
         _close(frame)
@@ -70,7 +71,9 @@ def test_details_compact_fields_and_parse_warning():
         _select(panel)
         assert _pump(lambda: ctrls["details_warning"].IsShown())
         assert ctrls["detail_values"]["resources"].GetValue() == "2 nodes, 16 CPUs"
-        assert ctrls["detail_labels"]["nodes"].GetParent() is ctrls["advanced_box"]
+        # Redesign: Nodes lives in the always-visible Resources card.
+        assert ctrls["detail_labels"]["nodes"].IsShown()
+        assert ctrls["detail_labels"]["nodes"].GetParent() is not ctrls["advanced_box"]
         assert ctrls["detail_values"]["workdir"].GetValue() == "/work/1001"
         assert panel._wx_jobs_state["raw_details_result"].source_id == "scontrol"
     finally:

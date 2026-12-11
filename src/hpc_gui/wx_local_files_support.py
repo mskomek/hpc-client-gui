@@ -5,6 +5,9 @@ from hpc_gui.services.file_context_actions import delete_confirm_message, summar
 from hpc_gui.services.remote_entry_format import file_type as _shared_file_type, fmt_mtime as _shared_fmt_mtime
 
 def _entry_name(entry) -> str:
+    if isinstance(entry, str):
+        # Toolbar actions pass selected paths rather than listing entries.
+        return entry.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
     name = getattr(entry, "name", "") or ""
     if name:
         return str(name)

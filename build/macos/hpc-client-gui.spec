@@ -56,6 +56,8 @@ if licenses_dir.exists():
 # Qt/PySide6 is legacy-only, not shipped in the V2 production package.
 hiddenimports = [
     "hpc_gui.cli", "hpc_gui.cli.main", "hpc_gui.cli.session", "hpc_gui.cli.files",
+    # Loaded only via import_module() in services/parser_registry.py.
+    "hpc_gui.services.parsers",
     "keyring", "keyring.backends.macOS",
 ]
 

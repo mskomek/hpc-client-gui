@@ -386,7 +386,9 @@ def test_w35_install_without_backend_action_is_not_success(tmp_path: Path):
 @pytest.mark.gui
 @pytest.mark.wx
 @pytest.mark.semantic
-def test_w35_wx_close_in_flight_never_touches_destroyed_controls(tmp_path: Path):
+def test_w35_wx_close_in_flight_never_touches_destroyed_controls(
+    tmp_path: Path, monkeypatch
+):
     """REQ-H0 lifecycle: closing mid-refresh drops the stale callback safely."""
     wx = pytest.importorskip("wx")
     import threading
@@ -394,6 +396,7 @@ def test_w35_wx_close_in_flight_never_touches_destroyed_controls(tmp_path: Path)
     from hpc_gui.wx_plugins_view import build_plugins_panel
 
     release = threading.Event()
+    callback_finished = threading.Event()
 
     def slow_fetch(url: str, limit: int) -> bytes:
         assert release.wait(timeout=8.0)
@@ -404,6 +407,21 @@ def test_w35_wx_close_in_flight_never_touches_destroyed_controls(tmp_path: Path)
     )
     app = wx.App.Get() or wx.App(False)
     assert app is wx.GetApp()
+    original_call_after = wx.CallAfter
+
+    def observe_completion(callback, *args, **kwargs):
+        if getattr(callback, "__name__", "") != "on_done":
+            return original_call_after(callback, *args, **kwargs)
+
+        def run_and_record(*callback_args, **callback_kwargs):
+            try:
+                callback(*callback_args, **callback_kwargs)
+            finally:
+                callback_finished.set()
+
+        return original_call_after(run_and_record, *args, **kwargs)
+
+    monkeypatch.setattr(wx, "CallAfter", observe_completion)
     frame = wx.Frame(None, title="w35-lifecycle-probe")
     try:
         panel = build_plugins_panel(frame, model, root=tmp_path)
@@ -414,13 +432,16 @@ def test_w35_wx_close_in_flight_never_touches_destroyed_controls(tmp_path: Path)
         refresh_btn.GetEventHandler().ProcessEvent(click)
         assert state["in_flight"] is True
         # Close while the worker is still in flight (stale generation).
-        state["closed"] = True
         stale_gen = state["gen"]
+        frame.Close()
+        assert _wait_until(lambda: state["closed"]), "close teardown did not reach owner"
+        assert state["in_flight"] is False
+        assert state["gen"] != stale_gen
         release.set()
-        ok = _wait_until(lambda: state["in_flight"] is False, timeout=8.0)
+        ok = _wait_until(callback_finished.is_set, timeout=8.0)
         assert ok
         # The stale callback was dropped: no cards were pushed after close.
-        assert state["gen"] == stale_gen
+        assert state["gen"] != stale_gen
         assert model.cards == ()
     finally:
         release.set()

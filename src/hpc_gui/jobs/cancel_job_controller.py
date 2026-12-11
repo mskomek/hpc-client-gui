@@ -69,6 +69,7 @@ class CancelJobController:
             "provider_id": str(b.kwargs.get("provider_id", "")),
             "session_generation": int(state.get("provider_generation", 0)),
         }
+        request_generation = identity_args["session_generation"]
         selected_identity = make_identity(state.get("selected_job", ""), **identity_args)
         requested_identity = make_identity(job_id, **identity_args)
         if not cancel_is_safe(selected_identity, requested_identity):
@@ -96,17 +97,26 @@ class CancelJobController:
         def worker():
             try:
                 output = cancel_backend(job_id)
-                b.post(self._cancel_done, None, str(output or ""), job_id)
+                b.post(
+                    self._cancel_done,
+                    None,
+                    str(output or ""),
+                    job_id,
+                    request_generation,
+                )
             except Exception as error:
-                b.post(self._cancel_done, error, "", job_id)
+                b.post(self._cancel_done, error, "", job_id, request_generation)
 
         Thread(target=worker, daemon=True).start()
 
-    def _cancel_done(self, error, output_text, job_id) -> None:
+    def _cancel_done(self, error, output_text, job_id, request_generation) -> None:
         b, state, wx = self.bindings, self.bindings.state, self.bindings.wx
-        state["cancel_in_flight"] = False
         if state["closed"]:
+            state["cancel_in_flight"] = False
             return
+        if state.get("provider_generation") != request_generation:
+            return
+        state["cancel_in_flight"] = False
         final = ""
         try:
             if callable(b.final_state):

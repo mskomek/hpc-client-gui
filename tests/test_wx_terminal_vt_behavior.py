@@ -202,12 +202,18 @@ def test_unicode_input_output_roundtrip():
     calls = []
     orig = panel._run_js
     panel._run_js = lambda c: calls.append(c)
+    panel._webview = object()
     panel.hpc_write("Türkçe 日本語 한국어")
     assert any("Türkçe" in c or "日本語" in c for c in calls), f"unicode output missing: {calls}"
 
     class UEvt:
         def __init__(self, d):
-            self._d = _json.dumps({"type": "input", "data": d})
+            self._d = _json.dumps({
+                "type": "input",
+                "data": d,
+                "sessionGeneration": panel._generation,
+                "documentId": panel._active_document_id,
+            })
         def GetString(self): return self._d
         def GetMessage(self): return self._d
     panel._on_script_message(UEvt("café résumé"))

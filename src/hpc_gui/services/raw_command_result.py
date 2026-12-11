@@ -53,6 +53,11 @@ class RawCommandResult:
         return self.exit_code > 0
 
     @property
+    def ok(self) -> bool:
+        """True unless the command reported a failure (unknown status counts as ok)."""
+        return not self.has_error
+
+    @property
     def display_command(self) -> str:
         """Safe command string for display (never executed by the viewer)."""
         return self.command or f"[{self.source_id}]"
