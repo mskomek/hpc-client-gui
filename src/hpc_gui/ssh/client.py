@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 from pathlib import Path
+from threading import Event
 from typing import Callable, Optional, Tuple
 
 import paramiko
@@ -33,16 +34,20 @@ from hpc_gui.ssh.host_keys import (
     HostKeyRejectedError,  # noqa: F401 - compatibility re-export
     _KnownHostsPolicy,  # noqa: F401 - compatibility re-export
     configure_known_hosts,
+    host_key_retry_reason,
 )
 from hpc_gui.ssh.sftp_channels import (
     SFTPChannelManager,
+    serialize_shared_sftp,
     _SFTP_LISTING_TIMEOUT_SECONDS,  # noqa: F401  (re-exported facade constant)
     _SFTP_TRANSFER_TIMEOUT_SECONDS,  # noqa: F401  (re-exported facade constant)
 )
 from hpc_gui.ssh.retry import retry_connection
 from hpc_gui.ssh.command_runner import run_ssh_command
+from hpc_gui.ssh.bounded_command import run_bounded_ssh_command
 from hpc_gui.ssh.shell_session import InteractiveShellSession
 from hpc_gui.ssh.text import decode_remote_text as _decode_remote_text
+from hpc_gui.ssh.x11_shell import X11ShellOpener
 
 class _ConnectionAuthStrategy(_BaseConnectionAuthStrategy):
     """Compatibility facade keeping legacy source-injection hooks stable."""
@@ -80,6 +85,7 @@ class SSHClientWrapper:
         self._shell_output_cb = shell_output_cb
         self._disconnect_cb = disconnect_cb
         self._filelog = get_logger("hpc_gui.ssh")
+        self.x11 = X11ShellOpener(log=self.log)
 
     def log(self, msg: str) -> None:
         # File log
@@ -126,7 +132,7 @@ class SSHClientWrapper:
 
     def _invoke_shell(self, **kwargs):
         assert self.client is not None
-        return self.client.invoke_shell(**kwargs)
+        return self.x11.invoke_shell(self, **kwargs)
 
     def _on_shell_unexpected_disconnect(self, reason: str) -> None:
         try:
@@ -172,6 +178,8 @@ class SSHClientWrapper:
             lambda: self._connect_once(info, shell_size=shell_size),
             attempts=get_ssh_connection_attempts(),
             on_retry=self.log,
+            is_cancelled=getattr(self, "_connection_cancelled", None),
+            describe=host_key_retry_reason,
             non_retryable=(
                 HostKeyChangedError,
                 HostKeyRejectedError,
@@ -231,11 +239,15 @@ class SSHClientWrapper:
             self._jump_connection = jump_connection
             try:
                 sock = jump_connection.open()
+                # The bastion may have just created the known-hosts store.
+                # Reload before target verification/save to retain both keys.
+                if known_hosts_path.exists():
+                    self.client.load_host_keys(str(known_hosts_path))
                 self.log(
                     f"SSH: connecting target through jump ({info.host}:{info.port})"
                 )
             except Exception:
-                self._jump_connection = None
+                self._discard_partial_client()
                 raise
         connection_kwargs = ({"sock": sock} if sock is not None else {})
 
@@ -335,7 +347,7 @@ class SSHClientWrapper:
         try:
             self.log("SSH: opening remote shell and SFTP")
             self._start_shell_session()
-            self.sftp = self.client.open_sftp()
+            self.sftp = serialize_shared_sftp(self.client.open_sftp())
         except Exception:
             # Shell/SFTP initialization failure: full target + jump cleanup.
             self.close()
@@ -386,6 +398,7 @@ class SSHClientWrapper:
         self._ensure_shell_session().decode_bytes(data, final=final)
 
     def _stop_shell_session(self) -> None:
+        self.x11.shutdown()
         if self._shell_session is not None:
             try:
                 self._shell_session.stop()
@@ -443,9 +456,9 @@ class SSHClientWrapper:
         """Persistent listing channel (facade over the channel manager)."""
         return self._sftp_channels.listing_channel
 
-    def open_transfer_sftp(self):
+    def open_transfer_sftp(self, transfer_context=None):
         """Open an isolated SFTP channel for one upload or download."""
-        return self._sftp_channels.open_transfer_sftp()
+        return self._sftp_channels.open_transfer_sftp(transfer_context=transfer_context)
 
     def _drop_listing_sftp(self) -> None:
         self._sftp_channels.drop_listing_sftp()
@@ -459,6 +472,12 @@ class SSHClientWrapper:
     def supports_transfer_sftp_channels(self) -> bool:
         """Probe whether the active connection can create isolated channels."""
         return self._sftp_channels.supports_transfer_sftp_channels()
+
+    def run_quota(
+        self, command: str, timeout: float, max_output: int, cancel_event: Event | None = None
+    ) -> str:
+        """Capture a reviewed quota command on a dedicated bounded channel."""
+        return run_bounded_ssh_command(self.client, command, timeout, max_output, cancel_event)
 
     def run(
         self,

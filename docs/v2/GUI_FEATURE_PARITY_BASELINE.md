@@ -7,8 +7,10 @@ Adaptive layout and geometry rules: [GUI Adaptive Layout/DPI Contract](GUI_ADAPT
 | GUI-WORKSPACE-001 | wx primary notebook embeds Connection, Jobs, Directories, Files, Editor, Terminal and Logs | `src/hpc_gui/wx_shell.py`; focused wx shell tests | COVERED |
 | GUI-VISUAL-001 | Canonical Qt/wx screenshot pairs and structural parity evidence | `audit/GUI_VISUAL_PARITY_REPORT.json`; visual audit tests | PARTIAL |
 
-This is the authoritative inventory for a future wx adapter. It describes the
-current Qt surface only; it does not define a redesign or authorize wx code.
+This is the authoritative inventory of the legacy Qt surfaces and their
+current wxPython V2 counterparts. The implementation column records the
+current Qt behavior; the V2 status and evidence columns track the wxPython
+replacement without treating missing manual or platform evidence as covered.
 The inventory was reviewed against `MainWindow`, its six tabs, the top-right
 actions, dialogs, and widget context-menu implementations.
 
@@ -38,16 +40,16 @@ actions, dialogs, and widget context-menu implementations.
 | GUI-PLUGIN-001 | Plugin manager, discovery/install state and template browser | plugin manager/template dialogs | P1 | `plugin_manager_dialog.py`, `template_browser_dialog.py` | Preserve |
 | GUI-PLUGIN-002 | ANSYS Trusted Tool lint/explanation surface | allowlisted linter host and result dialog | P1 | `ansys_lint_results_dialog.py`, `tests/test_fluent_plugin_integration.py` | Preserve; explicit allowlist |
 | GUI-SET-001 | Settings dialog, language, refresh/live tracking and storage controls | `SettingsDialog`, i18n layer | P0 | `settings_dialog.py`, `tests/test_live_tracking_settings.py` | Preserve |
-| GUI-LOG-001 | Application logs, diagnostics, send-logs flow and redaction | `LogsWidget`, diagnostics/send-logs dialogs | P1 | `logs_widget.py`, `send_logs_dialog.py`, `tests/test_log_redaction.py` | Preserve; no secret export |
+| GUI-LOG-001 | Application logs, diagnostics, send-logs flow and redaction | wx logs view and diagnostics/send-logs dialogs | P1 | `wx_logs_view.py`, `wx_logs.py`, `tests/test_wx_logs.py` | Preserve; no secret export |
 | GUI-HELP-001 | Help center, quick tour, welcome and contextual help affordances | help/quick-tour/welcome dialogs | P1 | `help_dialog.py`, `quick_tour.py`, `tests/test_docs_references.py` | Preserve |
 | GUI-I18N-001 | Turkish/English language menu, flags and runtime label refresh | `i18n` translations and main-window refresh | P0 | `main_window.py`, `tests/test_branding_check.py` | Preserve; new strings require i18n keys |
 | GUI-A11Y-001 | Keyboard focus/tab order, visible labels and non-color state cues | Qt widget defaults plus explicit labels/tooltips | P1 | widget tree review | Review during wx port |
-| GUI-JOBS-005 | Selected-job context (generation-safe, single source of truth) | `services/selected_job_context.py` + `SelectedJobStore` | P0 | `tests/test_selected_job_context.py`, `tests/test_wx_jobs_files_outputs.py::test_wx_jobs_details_latest_selection_wins_over_slow_scontrol` | COVERED |
+| GUI-JOBS-005 | Selected-job context (generation-safe, single source of truth) | `services/selected_job_context.py` + `SelectedJobStore` | P0 | `tests/test_selected_job_context.py`, `tests/test_wx_jobs_files_outputs.py::test_wx_jobs_details_latest_selection_wins_over_slow_scontrol`, `tests/test_wx_jobs_files_session_replacement.py` | COVERED |
 | GUI-JOBS-006 | Jobs table with Job ID/Name/State/Partition/Elapsed columns + filter | wx Jobs table in `src/hpc_gui/wx_jobs.py` | P0 | `tests/test_gui_verification.py` (51/51), `tests/test_wx_jobs_files_outputs.py` | COVERED |
 | GUI-JOBS-007 | Dynamic 0..N output channels with deduplication | `services/output_channel_resolver.py` + `services/output_follower.py` | P0 | `tests/test_output_channel_resolver.py`, `tests/test_output_follower.py`, `tests/test_wx_jobs_files_outputs.py` | COVERED |
 | GUI-JOBS-008 | Shared file filter registry with overlapping-view semantics | `services/file_filter_registry.py` | P1 | `tests/test_file_filter_registry.py`, `tests/test_wx_remote_file_actions_behavior.py` | COVERED |
-| GUI-JOBS-009 | Jobs > Files uses shared remote browser component | `wx_remote_files_view.py` integrated in `wx_jobs.py` | P0 | `tests/test_wx_jobs_files_outputs.py::test_wx_jobs_files_tab_loads_selected_job_files`, `tests/test_wx_jobs_files_outputs.py::test_wx_jobs_files_tab_stale_job_result_ignored` | COVERED |
-| GUI-JOBS-010 | TRUBA provider declares stdout/stderr output channels | active provider output definitions | P1 | `src/hpc_gui/services/output_channel_resolver.py`, `tests/test_wx_jobs_files_outputs.py::test_wx_jobs_provider_output_definitions_refresh_after_reconnect` | PARTIAL |
+| GUI-JOBS-009 | Jobs > Files uses shared remote browser component | `wx_remote_files_view.py` integrated in `wx_jobs.py` | P0 | `tests/test_wx_jobs_files_outputs.py::test_wx_jobs_files_tab_loads_selected_job_files`, `tests/test_wx_jobs_files_outputs.py::test_wx_jobs_files_tab_stale_job_result_ignored`, `tests/test_wx_jobs_files_session_replacement.py` | COVERED |
+| GUI-JOBS-010 | TRUBA provider declares stdout/stderr output channels | active provider output definitions | P1 | `src/hpc_gui/services/output_channel_resolver.py`, `tests/test_wx_jobs_files_outputs.py::test_wx_jobs_provider_output_definitions_refresh_after_session_replacement` | PARTIAL |
 
 ## Known inconsistencies to carry explicitly
 

@@ -3,8 +3,8 @@
 #
 # Linux PyInstaller definition mirroring build/windows/hpc-client-gui.spec.
 # Windows-specific icon/version resources are omitted; the onedir layout is
-# the same so the AppImage/deb/Flatpak helpers in scripts/release_linux.py can
-# bundle it unchanged.
+# the same so the AppImage packager in scripts/release_linux.py can bundle it
+# unchanged.
 
 from __future__ import annotations
 from pathlib import Path
@@ -60,6 +60,8 @@ hiddenimports = sorted(
         "hpc_gui.cli.main",
         "hpc_gui.cli.session",
         "hpc_gui.cli.files",
+        # Loaded only via import_module() in services/parser_registry.py.
+        "hpc_gui.services.parsers",
     }
 )
 

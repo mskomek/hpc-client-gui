@@ -87,8 +87,9 @@ def test_provider_contract_lssrv_parser_reaches_visible_cluster_cells():
         _click(controls["btn_refresh_lssrv"])
         assert _pump(lambda: controls["cluster_servers_table"].GetItemCount() == 1)
         table = controls["cluster_servers_table"]
-        assert [table.GetItemText(0, index) for index in range(4)] == [
-            "short", "8", "32", "4096",
+        assert [table.GetItemText(0, index) for index in range(12)] == [
+            "short", "8", "32", "75.0", "0", "1", "2",
+            "1-00:00:00", "1", "2", "16", "4096",
         ]
     finally:
         _close(frame)

@@ -213,13 +213,15 @@ def test_cluster_servers_table_and_raw_result_are_visible():
             wx.MilliSleep(10)
         table = ctrls["cluster_servers_table"]
         assert table.GetItemCount() == 2
-        assert [table.GetColumn(i).GetText() for i in range(4)] == [
-            "Partition", "Free CPUs", "Total CPUs", "RAM (MB) per Core",
+        assert [table.GetColumn(i).GetText() for i in range(12)] == [
+            "Partition", "Free CPUs", "Total CPUs", "CPU usage %",
+            "Waiting (resources)", "Waiting (total)", "Nodes", "Max job time",
+            "Min nodes/job", "Max nodes/job", "Cores/node", "RAM (MB) per Core",
         ]
         assert table.GetItemText(0, 0) == "short"
         assert table.GetItemText(0, 1) == "8"
         assert table.GetItemText(0, 2) == "32"
-        assert table.GetItemText(1, 3) == "8192"
+        assert table.GetItemText(1, 11) == "8192"
         raw = panel._wx_jobs_state["raw_status_result"]
         assert isinstance(raw, RawCommandResult)
         assert "long 16 64 0 2 4" in raw.stdout

@@ -12,6 +12,7 @@ from hpc_gui.core.i18n import load_language
 from hpc_gui.wx_local_files import show_local_files
 from hpc_gui.wx_remote_files import WxRemoteDirectoryModel
 from hpc_gui.wx_remote_files_view import show_remote_files
+from support.wx_listing_rows import row_context_screen_point
 
 METRICS = Counter()
 EXECUTED: dict[str, tuple[int, int]] = {}
@@ -157,6 +158,9 @@ class BlockingTransferFiles:
         self.release = threading.Event()
         self.calls = []
 
+    def exists(self, _path):
+        return False
+
     def upload(self, source, destination):
         self.calls.append(("upload", source, destination))
         self.started.set()
@@ -182,8 +186,7 @@ def _context_event(listing, position):
     return event
 
 def _row_position(listing, row):
-    rect = listing.GetItemRect(row)
-    return listing.ClientToScreen(rect.GetPosition() + wx.Point(5, max(1, rect.height // 2)))
+    return row_context_screen_point(listing, row, wx)
 
 def _key(listing, code, *, ctrl=False, shift=False):
     event = wx.KeyEvent(wx.wxEVT_KEY_DOWN)

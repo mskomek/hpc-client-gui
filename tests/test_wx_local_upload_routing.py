@@ -20,6 +20,9 @@ class _Files:
         self.calls.append(("mkdir", destination))
         self.remote.setdefault(destination, None)
 
+    def exists(self, path):
+        return path in self.remote
+
     def upload(self, source, destination):
         self.calls.append(("upload", source, destination))
         self.remote[destination] = Path(source).read_bytes()
@@ -36,7 +39,7 @@ def _callbacks(monkeypatch, state):
         "_get_editor_manager",
         lambda *_args, **_kwargs: object(),
     )
-    return wx_shell_files._local_files_callbacks(state, object(), None)
+    return wx_shell_files._local_files_callbacks(state, None, None)
 
 
 @pytest.mark.unit
@@ -110,7 +113,9 @@ def test_upload_callback_uses_remote_model_path_when_tab_state_is_unavailable(
     _callbacks(monkeypatch, state)["upload"]((str(source),))
     assert ready.wait(2)
     assert submitted == [
-        TransferItem("upload", str(source.resolve()), "/relative/path/one.txt")
+        TransferItem(
+            "upload", str(source.resolve()), "/relative/path/one.txt", cached_size=3
+        )
     ]
 
 
@@ -161,6 +166,9 @@ def test_recursive_upload_items_create_directories_and_retry_keeps_destination(t
 
         def mkdir(self, destination):
             self.calls.append(("mkdir", destination))
+
+        def exists(self, _path):
+            return False
 
         def upload(self, local_path, destination):
             self.calls.append(("upload", local_path, destination))

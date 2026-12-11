@@ -32,10 +32,12 @@ def test_linux_installation_strategies_are_evidence_based(monkeypatch, tmp_path:
     assert installation_context.detect_installation().capability == "linux-appimage"
 
     monkeypatch.setenv("FLATPAK_ID", "io.github.mskomek.HpcClientGui")
-    monkeypatch.setattr(installation_context, "_run", lambda _args: "installed")
+    calls = []
+    monkeypatch.setattr(installation_context, "_run", lambda args: calls.append(args) or "installed")
     context = installation_context.detect_installation()
-    assert context.capability == "linux-flatpak"
-    assert "scope=user" in context.reason
+    assert context.capability == "linux-retired-package"
+    assert "retired" in context.reason
+    assert calls == []
 
 
 def test_appimage_runtime_mount_maps_back_to_original_image(monkeypatch, tmp_path: Path):
@@ -63,7 +65,7 @@ def test_non_writable_appimage_falls_back_safely(monkeypatch, tmp_path: Path):
     assert installation_context.detect_installation().capability == "unsupported"
 
 
-def test_deb_and_source_strategies_do_not_guess(monkeypatch, tmp_path: Path):
+def test_retired_deb_and_source_strategies_require_manual_migration(monkeypatch, tmp_path: Path):
     executable = tmp_path / "hpc-client-gui"
     executable.write_bytes(b"")
     _platform(monkeypatch, "linux", executable)
@@ -78,7 +80,9 @@ def test_deb_and_source_strategies_do_not_guess(monkeypatch, tmp_path: Path):
             else "hpc-client-gui\n1.5.5\namd64"
         ),
     )
-    assert installation_context.detect_installation().capability == "linux-deb"
+    context = installation_context.detect_installation()
+    assert context.capability == "linux-retired-package"
+    assert "manual" in context.reason
 
     monkeypatch.setattr(installation_context, "_run", lambda _args: "")
     assert installation_context.detect_installation().capability == "source"

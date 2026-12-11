@@ -24,6 +24,40 @@ def test_large_batched_listing_stale_refresh_and_cache():
 @pytest.mark.unit
 @pytest.mark.wx
 @pytest.mark.semantic
+def test_remote_listing_cache_ttl_force_refresh_and_invalidation(monkeypatch):
+    import hpc_gui.wx_remote_files as remote_files
+
+    now = {"value": 10.0}
+    monkeypatch.setattr(remote_files.time, "monotonic", lambda: now["value"])
+    model = WxRemoteDirectoryModel("/remote", cache_ttl=60)
+    calls = []
+
+    def loader(path):
+        calls.append(path)
+        return (RemoteEntry(f"{path}/{len(calls)}"),)
+
+    first = model.list_entries(loader)
+    now["value"] = 69.0
+    assert model.list_entries(loader) == first
+    assert len(calls) == 1
+
+    now["value"] = 71.0
+    expired = model.list_entries(loader)
+    assert expired != first
+    assert len(calls) == 2
+
+    forced = model.list_entries(loader, force=True)
+    assert forced != expired
+    assert len(calls) == 3
+
+    model.invalidate("/remote")
+    model.list_entries(loader)
+    assert calls == ["/remote"] * 4
+
+
+@pytest.mark.unit
+@pytest.mark.wx
+@pytest.mark.semantic
 def test_remote_clipboard_undo_permissions_and_middle_click():
     model = WxRemoteDirectoryModel()
     assert model.clipboard_payload(["/a/space name", "/b"]).startswith("/a/")
@@ -58,6 +92,7 @@ def test_remote_view_runs_operations_off_the_wx_thread():
         "src/hpc_gui/wx_remote_files_interactions.py",
         "src/hpc_gui/wx_remote_files_actions.py",
         "src/hpc_gui/wx_remote_files_operations.py",
+        "src/hpc_gui/wx_upload_picker.py",
     )
     source = "\n".join(open(path, encoding="utf-8").read() for path in source_paths)
     assert "Thread(target=worker" in source
@@ -70,6 +105,7 @@ def test_remote_view_runs_operations_off_the_wx_thread():
     assert "PurePosixPath(selected[0]).parent / new_name" in source and "operation(action, operation_paths, destination)" in source
     assert 'action in {"rename", "copy", "move"}' in source and "dirs.destination" in source
     assert 'action == "download"' in source and "wx.DirDialog" in source
-    assert 'action == "upload"' in source and "wx.FileDialog" in source
+    assert 'action == "upload"' in source and "pick_upload_files(wx, host)" in source
+    assert "def pick_upload_files(wx, parent):" in source and "wx.FileDialog(" in source
     assert "EVT_KEY_DOWN" in source and "WXK_BACK" in source and "WXK_F2" in source
     assert 'action == "new_folder"' in source and "wx.TextEntryDialog" in source

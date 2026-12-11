@@ -6,34 +6,19 @@ import ast
 import json
 import re
 import subprocess
-from datetime import datetime
 from pathlib import Path, PurePosixPath
+
+try:
+    import qt_removal_gate_evidence as _evidence
+except ImportError:  # pragma: no cover - imported as scripts.qt_removal_gate
+    from scripts import qt_removal_gate_evidence as _evidence
 
 REQUIRED_WX_EVIDENCE_PLATFORMS = ("windows", "linux", "macos")
 PRODUCTION_DEPENDENCY_FILES = ("pyproject.toml", "requirements.txt", "requirements-release.lock")
-PACKAGED_CHECKS = (
-    "process_started",
-    "wx_runtime_started",
-    "main_frame_created",
-    "terminal_readback",
-    "pty_input_output",
-    "pty_resize",
-    "remote_file_roundtrip",
-    "job_roundtrip",
-    "files_surface",
-    "editor_surface",
-    "jobs_surface",
-    "plugin_ansys_surface",
-    "diagnostics_updater_surface",
-    "files_controls",
-    "editor_controls",
-    "jobs_controls",
-    "editor_roundtrip",
-    "transfer_queue_render",
-    "clean_shutdown",
-)
-MANUAL_CHECKS = ("launch", "connection", "terminal", "files", "jobs", "plugins", "shutdown")
-QT_PACKAGING_PREFIXES = ("pyside6", "shiboken6", "qtcore", "qtgui", "qtwidgets", "qtsvg", "qtweb")
+PACKAGED_CHECKS = _evidence.PACKAGED_CHECKS
+MANUAL_CHECKS = _evidence.MANUAL_CHECKS
+QT_PACKAGING_PREFIXES = ("pyside6", "shiboken6", "pyqt5", "pyqt6", "qtcore", "qtgui", "qtwidgets", "qtsvg", "qtweb")
+QT_IMPORT_ROOTS = frozenset({"PySide6", "shiboken6", "PyQt5", "PyQt6"})
 
 
 class GateScanError(RuntimeError):
@@ -50,6 +35,16 @@ class SourceScanError(GateScanError):
 
 class PackagingScanError(GateScanError):
     """A tracked packaging spec could not be scanned."""
+
+
+def read_packaged_evidence(path: Path, platform: str, commit: str | None, root: Path | None = None) -> tuple[str, str | None]:
+    """Public gate facade for packaged evidence validation."""
+    return _evidence.read_packaged_evidence(path, platform, commit, root)
+
+
+def read_manual_evidence(path: Path, platform: str, commit: str | None) -> tuple[str, str | None]:
+    """Public gate facade for exact-commit manual evidence validation."""
+    return _evidence.read_manual_evidence(path, platform, commit)
 
 
 def _full_sha(value: object) -> bool:
@@ -121,7 +116,7 @@ def normalize_distribution(name: str) -> str:
 
 
 def _dependency_names(line: str) -> list[str]:
-    pattern = r"(?i)(?<![A-Za-z0-9])((?:pyside[-_.]?6(?:[-_.](?:addons|essentials))?)|shiboken[-_.]?6)(?=$|[\s<>=!~;,\"'])"
+    pattern = r"(?i)(?<![A-Za-z0-9])((?:pyside[-_.]?6(?:[-_.](?:addons|essentials))?)|shiboken[-_.]?6|pyqt[-_.]?[56](?:[-_.](?:sip|qt[56]))?)(?=$|[\s<>=!~;,\"'])"
     return [match.group(1) for match in re.finditer(pattern, line)]
 
 
@@ -137,25 +132,61 @@ def dependency_records(root: Path, *, return_scanned: bool = False):
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
             for raw in _dependency_names(line):
                 normalized = normalize_distribution(raw)
-                if normalized in {"pyside6", "pyside6-addons", "pyside6-essentials", "shiboken6"}:
+                if normalized.replace("-", "").startswith(("pyside6", "shiboken6", "pyqt5", "pyqt6")):
                     records.append({"source": name, "dependency": raw, "normalized": normalized})
     return (records, scanned) if return_scanned else records
 
 
+def _qt_import_names(tree: ast.Module):
+    """Find direct and literal dynamic Qt imports, including importlib aliases."""
+    importlib_names = {"importlib"}
+    dynamic_names = {"__import__"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "importlib":
+                    importlib_names.add(alias.asname or alias.name)
+        elif isinstance(node, ast.ImportFrom) and node.module == "importlib":
+            for alias in node.names:
+                if alias.name == "import_module":
+                    dynamic_names.add(alias.asname or alias.name)
+    for node in ast.walk(tree):
+        names = []
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names = [node.module]
+        elif isinstance(node, ast.Call):
+            func = node.func
+            dynamic = (
+                isinstance(func, ast.Name) and func.id in dynamic_names
+                or isinstance(func, ast.Attribute)
+                and func.attr == "import_module"
+                and isinstance(func.value, ast.Name)
+                and func.value.id in importlib_names
+            )
+            if dynamic:
+                arg = node.args[0] if node.args else next(
+                    (kw.value for kw in node.keywords if kw.arg == "name"), None
+                )
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                    names = [arg.value]
+        for name in names:
+            if name.split(".", 1)[0] in QT_IMPORT_ROOTS:
+                yield node, name
+
+
 def production_qt_imports(root: Path, *, return_scanned: bool = False):
     records: list[dict[str, object]] = []
-    files = [path for path in git_tracked_files(root) if _relative(root, path).startswith("src/") and path.suffix == ".py"]
+    files = [path for path in git_tracked_files(root) if path.is_file() and _relative(root, path).startswith("src/") and path.suffix == ".py"]
     for path in files:
         rel = _relative(root, path)
         try:
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         except (OSError, SyntaxError, UnicodeError) as exc:
             raise SourceScanError(f"production source AST scan failed: {rel}: {type(exc).__name__}: {exc}") from exc
-        for node in ast.walk(tree):
-            names = [alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module] if isinstance(node, ast.ImportFrom) and node.module else []
-            for name in names:
-                if name == "PySide6" or name.startswith("PySide6.") or name == "shiboken6" or name.startswith("shiboken6."):
-                    records.append({"path": rel, "line": node.lineno, "import": name, "category": "framework-neutralize" if "/core/" in rel or "/services/" in rel else "wx-replacement", "reason": "production Qt import", "migration_target": "framework-neutral service or wx adapter", "parity_ids": []})
+        for node, name in _qt_import_names(tree):
+            records.append({"path": rel, "line": node.lineno, "import": name, "category": "framework-neutralize" if "/core/" in rel or "/services/" in rel else "wx-replacement", "reason": "production Qt import", "migration_target": "framework-neutral service or wx adapter", "parity_ids": []})
     return (records, [_relative(root, path) for path in files]) if return_scanned else records
 
 
@@ -174,7 +205,7 @@ def _packaging_record(path: Path, root: Path, node: ast.AST, value: str) -> dict
 
 def packaging_blockers(root: Path, *, return_scanned: bool = False):
     blockers: list[dict[str, object]] = []
-    specs = [path for path in git_tracked_files(root) if _relative(root, path).startswith("build/") and path.suffix == ".spec"]
+    specs = [path for path in git_tracked_files(root) if path.is_file() and _relative(root, path).startswith("build/") and path.suffix == ".spec"]
     for path in specs:
         try:
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -213,66 +244,16 @@ def default_gui_runtime(root: Path) -> str | None:
     return None
 
 
-def _common_evidence(data: object, path: Path, platform: str, schema: str, checks: tuple[str, ...], commit: str | None) -> tuple[str, str | None]:
-    if not path.is_file():
-        return "MISSING", "file missing"
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return "INVALID", "invalid JSON"
-    if not isinstance(data, dict) or data.get("schema") != schema:
-        return "INVALID", "unsupported or missing schema"
-    if not _full_sha(data.get("commit")) or data.get("commit") != commit:
-        return "STALE", "evidence commit does not match current HEAD"
-    if data.get("platform") != platform:
-        return "FAIL", "platform does not match evidence path"
-    if data.get("result") != "PASS":
-        return "FAIL", f"result is {data.get('result', 'missing')}"
-    if not isinstance(data.get("artifact"), str) or not data["artifact"].strip():
-        return "INVALID", "artifact missing or empty"
-    if not isinstance(data.get("artifact_sha256"), str) or not re.fullmatch(r"[0-9a-fA-F]{64}", data["artifact_sha256"]):
-        return "INVALID", "artifact SHA-256 missing or invalid"
-    values = data.get("checks") if isinstance(data.get("checks"), dict) else {}
-    missing = [name for name in checks if values.get(name) != "PASS"]
-    if missing:
-        return "INVALID", f"mandatory checks not PASS: {', '.join(missing)}"
-    return "PASS", None
-
-
-def read_packaged_evidence(path: Path, platform: str, commit: str | None) -> tuple[str, str | None]:
-    return _common_evidence(None, path, platform, "wx-packaged-smoke/1", PACKAGED_CHECKS, commit)
-
-
-def read_manual_evidence(path: Path, platform: str, commit: str | None) -> tuple[str, str | None]:
-    status, reason = _common_evidence(None, path, platform, "wx-manual-parity/1", MANUAL_CHECKS, commit)
-    if status != "PASS":
-        return status, reason
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return "INVALID", "invalid JSON"
-    if not isinstance(data.get("tester"), str) or not data["tester"].strip():
-        return "INVALID", "tester missing or empty"
-    if not isinstance(data.get("tested_at"), str) or not data["tested_at"].strip():
-        return "INVALID", "tested_at missing or empty"
-    try:
-        timestamp = data["tested_at"].replace("Z", "+00:00")
-        parsed = datetime.fromisoformat(timestamp)
-    except ValueError:
-        return "INVALID", "tested_at is not ISO-8601"
-    if parsed.tzinfo is None or parsed.utcoffset() is None:
-        return "INVALID", "tested_at must include a timezone"
-    return "PASS", None
-
-
 def _evidence_map(root: Path, commit: str | None, manual: bool) -> tuple[dict[str, str], dict[str, str]]:
     statuses: dict[str, str] = {}
     details: dict[str, str] = {}
     directory = root / "docs" / "v2" / "manual-results" if manual else root / "build" / "audit"
     for platform in REQUIRED_WX_EVIDENCE_PLATFORMS:
         path = directory / (f"{platform}.json" if manual else f"wx-packaged-smoke-{platform}.json")
-        validator = read_manual_evidence if manual else read_packaged_evidence
-        status, reason = validator(path, platform, commit)
+        if manual:
+            status, reason = read_manual_evidence(path, platform, commit)
+        else:
+            status, reason = read_packaged_evidence(path, platform, commit, root)
         statuses[platform] = status
         if reason:
             details[platform] = reason

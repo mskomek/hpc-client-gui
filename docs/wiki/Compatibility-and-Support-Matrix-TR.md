@@ -11,15 +11,16 @@ Geçerli sürüm: **1.5.9** (`pyproject.toml`).
 | Windows 10 / 11 | `hpc-client-gui.exe` içeren taşınabilir ZIP | Python gerekmez |
 | macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg` | İmzalı/notarize release DMG'si |
 | macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | İmzalı/notarize release DMG'si |
-| Linux x86_64 | AppImage | Kurulum olmadan çalışır |
-| Linux x86_64 (Debian tabanlı) | `.deb` | Sistem geneline kurulur |
+| Linux x86_64 | AppImage | Yayımlanan tek Linux paketi; kurulum olmadan çalışır |
 | Tüm desteklenen platformlar | Kaynaktan | Python 3.14.x, `pip install -e .` |
 
-Flatpak isteğe bağlıdır ve standart sürüm setinin parçası değildir; çalışma
-zamanı ve SDK'sı belirgin biçimde daha büyüktür. ARM64 derlemesi yoktur.
+DEB ve Flatpak sürümleri sonlandırılmıştır. Linux ARM64 derlemesi yoktur.
 
 Linux'ta kaynaktan kullanım x86_64 üzerinde Ubuntu LTS, Fedora ve openSUSE için
-belgelenmiştir. Qt platform kitaplıkları (`libegl1` sınıfı) artık gerekmez: V2
+belgelenmiştir. Release iş akışı AppImage CLI smoke testini Ubuntu 24.04, Fedora
+43 ve openSUSE Leap 16.0 üzerinde çalıştırır. Yayımlanan paket biçimi değişse de
+Linux dağıtım uyumluluk kontrolleri test kapsamındadır. Qt platform kitaplıkları
+(`libegl1` sınıfı) artık gerekmez: V2
 üretim çalışma zamanı wxPython'dır (wxWidgets); Qt/PySide6 yalnızca eski
 (legacy) kullanıma yöneliktir (tanıtılmayan `legacy-qt` extrası) ve V2 üretim
 paketinde yer almaz. Linux'ta kaynaktan wxPython derlemek için
@@ -88,7 +89,7 @@ platform tablosu projenin üretebildiği sürüm *setini* anlatır.
 | GUI çalışma zamanı | **wxPython 4.3.1 (wx V2)**; Qt/PySide6 pakette yok | pakette sıfır Qt dosyası (freeze beyanı) |
 | Küme tarafı | SSH/SFTP + Slurm (`sbatch`/`squeue`/`sacct`/`scancel`) | LOCAL_REAL lab: SSH, SFTP gidiş-dönüş, sbatch, iptal, ortak home |
 | macOS (Apple Silicon / Intel) DMG | **Bu adayın parçası değil** | bu freeze için macOS artefaktı üretilmedi/sınanmadı |
-| Linux AppImage / `.deb` | **Bu adayın parçası değil** | bu freeze için Linux artefaktı üretilmedi/sınanmadı |
+| Linux AppImage | **Bu adayın parçası değil** | bu freeze için Linux artefaktı üretilmedi/sınanmadı |
 | Kaynaktan (Python 3.14.x) | Yalnız geliştirici kullanımı, sürüm artefaktı değil | W57.4 raporundaki tam otomatik test takımı |
 
 Artefakttaki her bayt değişikliği yeni bir SHA-256 üretir ve bu beyanı geçersiz kılar.

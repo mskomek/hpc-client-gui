@@ -26,7 +26,7 @@ def test_eligible_fake_backend_coalesces_and_parses():
     release = Event()
     backend = QuotaBackend("fake", lambda source: "fake --subject " + source["subject_template"],
                            lambda output: QuotaResult("ok", used_bytes=3))
-    def transport(command, timeout, limit):
+    def transport(command, timeout, limit, _cancel_event):
         calls.append((command, timeout, limit))
         started.set()
         release.wait(1)

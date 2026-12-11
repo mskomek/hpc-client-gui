@@ -23,6 +23,12 @@ def cancel_connect(model, status, update_button_states: Callable[[], None], prog
         model.controller.cancel_connect()
     except Exception:
         pass
+    try:
+        active_connection = getattr(model, "_wx_active_connection", None)
+        if active_connection is not None:
+            active_connection.cancel()
+    except Exception:
+        pass
     cancelled_msg = t("connection.auth_cancelled") if t("connection.auth_cancelled") != "[connection.auth_cancelled]" else "Authentication cancelled"
     model.progress_callback = None
     if progress_view is not None:
@@ -41,6 +47,12 @@ def invalidate_host_lifetime(model) -> None:
         return
     try:
         model.controller.cancel_token.set()
+    except Exception:
+        pass
+    try:
+        active_connection = getattr(model, "_wx_active_connection", None)
+        if active_connection is not None:
+            active_connection.cancel()
     except Exception:
         pass
 
@@ -212,13 +224,19 @@ def run_connect_selected(host, model, get_selection: Callable[[], str], load_liv
         return False
     model._wx_attempt += 1
     attempt = model._wx_attempt
+    from hpc_gui.services.connection_attempt import ActiveConnectionAttempt
+
+    connection_attempt = ActiveConnectionAttempt()
+    model._wx_active_connection = connection_attempt
 
     def worker():
         try:
             connect_fn = model._connect
             if connect_fn is None:
                 def _default(profile):
-                    return _model_connect(profile, model)
+                    return _model_connect(
+                        profile, model, connection_attempt=connection_attempt
+                    )
 
                 connect_fn = _default
             session = connect_fn(dict(transient))
@@ -298,7 +316,12 @@ def run_connect_selected(host, model, get_selection: Callable[[], str], load_liv
                 except Exception:
                     status.SetLabel(msg)
                 return
-            wx.MessageBox(msg, t("login.err_title"), wx.OK | wx.ICON_ERROR)
+            from hpc_gui.core.ui_errors import prepare_exception
+
+            title, diagnostic = prepare_exception(
+                title=t("login.err_title"), user_message=msg, area="SSH",
+            )
+            wx.MessageBox(diagnostic, title, wx.OK | wx.ICON_ERROR)
             if progress_view is not None:
                 progress_view.set_stage(msg)
         else:

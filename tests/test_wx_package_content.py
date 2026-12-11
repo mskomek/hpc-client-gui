@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import platform
 import subprocess
 import sys
 from pathlib import Path
@@ -34,6 +35,8 @@ def _asset_tree(root: Path) -> None:
     files = [
         "hpc-client-gui.ico",
         "terminal/wx_index.html",
+        "terminal/wx_session.js",
+        "terminal/wx_diagnostics.js",
         "terminal/wx_bridge.js",
         "terminal/xterm.js",
         "terminal/index.html",
@@ -51,13 +54,29 @@ def _asset_tree(root: Path) -> None:
         dest.write_bytes(b"x")
 
 
-def make_bundle(root: Path, *, exe_bytes: bytes = b"fake-exe") -> Path:
-    """Build a minimal passing fixture bundle + fixture source tree."""
+def _host_target_platform() -> str:
+    plat = platform.system().lower()
+    return {"windows": "windows", "darwin": "macos"}.get(plat, "linux")
+
+
+def make_bundle(
+    root: Path, *, exe_bytes: bytes = b"fake-exe", with_vcxsrv: bool | None = None
+) -> Path:
+    """Build a minimal passing fixture bundle + fixture source tree.
+
+    ``with_vcxsrv`` None follows the host platform (Windows bundles ship it).
+    """
     bundle = root / "bundle"
     internal = bundle / "_internal"
     (internal / "wx").mkdir(parents=True)
     (internal / "python312.dll").write_bytes(b"py")
     (internal / "WebView2Loader.dll").write_bytes(b"wv")
+    if with_vcxsrv is None:
+        with_vcxsrv = _host_target_platform() == "windows"
+    if with_vcxsrv:
+        vcxsrv = internal / "third_party" / "vcxsrv" / "vcxsrv.exe"
+        vcxsrv.parent.mkdir(parents=True, exist_ok=True)
+        vcxsrv.write_bytes(b"vcxsrv")
     (bundle / EXE).write_bytes(exe_bytes)
     _asset_tree(root)
     i18n = internal / "hpc_gui" / "i18n"
@@ -75,7 +94,10 @@ def make_bundle(root: Path, *, exe_bytes: bytes = b"fake-exe") -> Path:
 
 def test_happy_bundle_passes_with_sha_binding(tmp_path):  # PKG-W16-CONTENT-HAPPY
     bundle = make_bundle(tmp_path)
-    evidence = content.check_bundle(bundle, source_root=tmp_path)
+    evidence = content.check_bundle(
+        bundle, source_root=tmp_path,
+        target_platform=_host_target_platform(),
+    )
     assert evidence["schema"] == "wx-package-content/1"
     assert evidence["result"] == "PASS"
     assert all(value == "PASS" for value in evidence["checks"].values())
@@ -155,7 +177,10 @@ def test_source_absent_license_not_required(tmp_path):  # REQ-W16-CONTENT-LICENS
     bundle = make_bundle(tmp_path)
     (tmp_path / "LICENSE").unlink()
     (bundle / "_internal" / "LICENSE").unlink()
-    evidence = content.check_bundle(bundle, source_root=tmp_path)
+    evidence = content.check_bundle(
+        bundle, source_root=tmp_path,
+        target_platform=_host_target_platform(),
+    )
     assert evidence["result"] == "PASS"
     assert evidence["checks"]["docs_and_licenses"] == "PASS"
 
@@ -168,6 +193,12 @@ def test_cli_stdout_is_pure_json(tmp_path):  # REQ-W16-CONTENT-CLI
     for name in content.KNOWN_LICENSE_NAMES:
         if (ROOT / name).is_file():
             (bundle / "_internal" / name).write_bytes(b"lic")
+    for name in content.WINDOWS_ONLY_LICENSE_NAMES:
+        src = ROOT / name
+        if src.is_file():
+            dest = bundle / "_internal" / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(b"lic")
     real_assets = ROOT / "src" / "hpc_gui" / "assets"
     for src_file in real_assets.rglob("*"):
         if src_file.is_file():
@@ -198,3 +229,32 @@ def test_cli_missing_bundle_fails(tmp_path):  # NEG-W16-CONTENT-CLI
     report = json.loads(proc.stdout)
     assert report["result"] == "FAIL"
     assert report["checks"]["bundle_layout"] == "FAIL"
+
+
+def test_vcxsrv_required_on_windows_bundle(tmp_path):  # REQ-X11P4-VCXSRV-WINDOWS
+    bundle = make_bundle(tmp_path, with_vcxsrv=False)
+    evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform="windows")
+    assert evidence["checks"]["vcxsrv_bundle"] == "FAIL"
+    exe = bundle / "_internal" / "third_party" / "vcxsrv" / "vcxsrv.exe"
+    exe.parent.mkdir(parents=True, exist_ok=True)
+    exe.write_bytes(b"vcxsrv")
+    evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform="windows")
+    assert evidence["checks"]["vcxsrv_bundle"] == "PASS"
+
+
+def test_vcxsrv_absent_passes_on_linux_and_macos(tmp_path):  # REQ-X11P4-VCXSRV-NONWINDOWS
+    for plat in ("linux", "macos"):
+        root = tmp_path / plat
+        bundle = make_bundle(root, with_vcxsrv=False)
+        evidence = content.check_bundle(bundle, source_root=root, target_platform=plat)
+        assert evidence["checks"]["vcxsrv_bundle"] == "PASS", plat
+
+
+def test_vcxsrv_present_fails_on_linux(tmp_path):  # NEG-X11P4-VCXSRV-LINUX
+    bundle = make_bundle(tmp_path, with_vcxsrv=False)
+    exe = bundle / "_internal" / "third_party" / "vcxsrv" / "vcxsrv.exe"
+    exe.parent.mkdir(parents=True, exist_ok=True)
+    exe.write_bytes(b"vcxsrv")
+    evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform="linux")
+    assert evidence["result"] == "FAIL"
+    assert evidence["checks"]["vcxsrv_bundle"] == "FAIL"

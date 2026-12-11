@@ -8,6 +8,7 @@ from threading import Thread
 from hpc_gui.core.i18n import subscribe_language_change, t, unsubscribe_language_change
 from hpc_gui.core.logging import log_path as default_log_path
 from hpc_gui.wx_host import make_host
+from hpc_gui.wx_view_support import bind_owner_destroy, call_after_if_alive
 from hpc_gui.wx_logs import LogDisplayEntry, WxLogsModel, group_repeated_ssh_commands
 
 
@@ -40,7 +41,7 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
     top.Add(title_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 6)
     top.AddStretchSpacer(1)
     top.Add(collapse_repeats, 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 6)
-    actions = wx.WrapSizer(wx.HORIZONTAL)
+    actions = wx.WrapSizer(wx.HORIZONTAL, wx.REMOVE_LEADING_SPACES)
     btn_copy = wx.Button(panel, label=t("logs.copy"))
     btn_copy_path = wx.Button(panel, label=t("logs.copy_path"))
     btn_folder = wx.Button(panel, label=t("logs.open_folder"))
@@ -72,29 +73,51 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
         first_line = entry.raw_lines[0] if entry.raw_lines else ""
         return entry.command_family, entry.first_timestamp, first_line, occurrence
 
-    def _expanded_groups() -> set[tuple]:
-        expanded: set[tuple] = set()
+    def _expanded_state() -> tuple[set[tuple], set[tuple]]:
+        expanded_groups: set[tuple] = set()
+        expanded_commands: set[tuple] = set()
         tree_root = grouped.GetRootItem()
         if not tree_root.IsOk():
-            return expanded
-        item, cookie = grouped.GetFirstChild(tree_root)
-        while item.IsOk():
-            if grouped.ItemHasChildren(item) and grouped.IsExpanded(item):
-                data = grouped.GetItemData(item)
+            return expanded_groups, expanded_commands
+        parent, parent_cookie = grouped.GetFirstChild(tree_root)
+        while parent.IsOk():
+            if grouped.ItemHasChildren(parent) and grouped.IsExpanded(parent):
+                data = grouped.GetItemData(parent)
                 try:
                     key = data.GetData()
                 except (AttributeError, RuntimeError):
                     key = data
                 if isinstance(key, tuple):
-                    expanded.add(key)
-            item, cookie = grouped.GetNextChild(tree_root, cookie)
-        return expanded
+                    expanded_groups.add(key)
+                    child, child_cookie = grouped.GetFirstChild(parent)
+                    while child.IsOk():
+                        child_data = grouped.GetItemData(child)
+                        try:
+                            command_data = child_data.GetData()
+                        except (AttributeError, RuntimeError):
+                            command_data = child_data
+                        if (
+                            grouped.IsExpanded(child)
+                            and isinstance(command_data, dict)
+                            and command_data.get("kind") == "polling-command"
+                        ):
+                            expanded_commands.add((key, command_data.get("command", "")))
+                        child, child_cookie = grouped.GetNextChild(parent, child_cookie)
+            parent, parent_cookie = grouped.GetNextChild(tree_root, parent_cookie)
+        return expanded_groups, expanded_commands
+
+    def _item_data(item):
+        data = grouped.GetItemData(item)
+        try:
+            return data.GetData()
+        except (AttributeError, RuntimeError):
+            return data
 
     def _line_label(line: str) -> str:
         return line.rstrip("\r\n") or " "
 
     def _render_grouped() -> None:
-        expanded = _expanded_groups()
+        expanded_groups, expanded_commands = _expanded_state()
         entries = group_repeated_ssh_commands(model.text)
         occurrences: dict[tuple, int] = {}
         grouped.Freeze()
@@ -103,29 +126,60 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
             tree_root = grouped.AddRoot("")
             for entry in entries:
                 if not entry.is_group:
-                    for line in entry.raw_lines:
-                        grouped.AppendItem(tree_root, _line_label(line))
+                    label = _line_label(entry.raw_lines[0]) if entry.raw_lines else " "
+                    if entry.repeat_count > 1:
+                        label += "  [" + t("logs.repeated_summary").format(
+                            count=entry.repeat_count - 1
+                        ) + "]"
+                    grouped.AppendItem(tree_root, label)
                     continue
 
                 base = (entry.command_family, entry.first_timestamp, entry.raw_lines[0])
                 occurrence = occurrences.get(base, 0)
                 occurrences[base] = occurrence + 1
                 key = _group_identity(entry, occurrence)
-                time_range = ""
+                first_time = ""
+                last_time = ""
                 if entry.first_timestamp and entry.last_timestamp:
-                    first = entry.first_timestamp[11:19] or entry.first_timestamp
-                    last = entry.last_timestamp[11:19] or entry.last_timestamp
-                    time_range = f" ({first}–{last})"
-                label = t("logs.command_group_summary").format(
-                    command=entry.command_family,
+                    first_time = entry.first_timestamp[11:19] or entry.first_timestamp
+                    last_time = entry.last_timestamp[11:19] or entry.last_timestamp
+                family_summary = ", ".join(
+                    t("logs.polling_family_summary").format(family=family, count=count)
+                    for family, count in entry.family_counts
+                )
+                label = t("logs.background_polling_summary").format(
                     count=entry.command_count,
-                    time_range=time_range,
+                    first_time=first_time,
+                    last_time=last_time,
+                    families=family_summary,
                 )
                 parent_item = grouped.AppendItem(tree_root, label)
                 grouped.SetItemData(parent_item, key)
-                for line in entry.raw_lines:
-                    grouped.AppendItem(parent_item, _line_label(line))
-                if key in expanded:
+                for command in entry.polling_commands:
+                    duration_range = (
+                        f"{command.min_duration:.2f}–{command.max_duration:.2f}"
+                    )
+                    last_time = command.last_timestamp[11:19] if command.last_timestamp else ""
+                    command_label = t("logs.polling_command_summary").format(
+                        command=command.command,
+                        count=command.count,
+                        durations=duration_range,
+                        last_time=last_time,
+                    )
+                    command_item = grouped.AppendItem(parent_item, command_label)
+                    grouped.SetItemData(
+                        command_item,
+                        {
+                            "kind": "polling-command",
+                            "group": key,
+                            "command": command.command,
+                            "raw_lines": command.raw_lines,
+                        },
+                    )
+                    grouped.AppendItem(command_item, t("logs.expand_raw_lines"))
+                    if (key, command.command) in expanded_commands:
+                        grouped.Expand(command_item)
+                if key in expanded_groups:
                     grouped.Expand(parent_item)
         finally:
             grouped.Thaw()
@@ -137,6 +191,19 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
             grouped.Collapse(item)
         else:
             grouped.Expand(item)
+
+    def _on_group_expanding(event) -> None:
+        item = event.GetItem()
+        data = _item_data(item)
+        if not isinstance(data, dict) or data.get("kind") != "polling-command":
+            event.Skip()
+            return
+        first, _cookie = grouped.GetFirstChild(item)
+        if first.IsOk() and grouped.GetItemText(first) == t("logs.expand_raw_lines"):
+            grouped.Delete(first)
+            for line in data.get("raw_lines", ()):
+                grouped.AppendItem(item, _line_label(line))
+        event.Skip()
 
     def _on_group_click(event) -> None:
         item, flags = grouped.HitTest(event.GetPosition())
@@ -193,9 +260,15 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
         def worker():
             try:
                 result = model.refresh()
-                wx.CallAfter(_refresh_done, result, None)
+                call_after_if_alive(
+                    wx, host, _refresh_done, result, None,
+                    alive=lambda: _alive["value"],
+                )
             except Exception as exc:
-                wx.CallAfter(_refresh_done, None, exc)
+                call_after_if_alive(
+                    wx, host, _refresh_done, None, exc,
+                    alive=lambda: _alive["value"],
+                )
         Thread(target=worker, daemon=True).start()
 
     def copy_all(_event=None) -> None:
@@ -243,9 +316,15 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
         def worker():
             try:
                 bundle_path = model.export_bundle(destination)
-                wx.CallAfter(_export_done, bundle_path, None)
+                call_after_if_alive(
+                    wx, host, _export_done, bundle_path, None,
+                    alive=lambda: _alive["value"],
+                )
             except Exception as exc:
-                wx.CallAfter(_export_done, None, exc)
+                call_after_if_alive(
+                    wx, host, _export_done, None, exc,
+                    alive=lambda: _alive["value"],
+                )
         Thread(target=worker, daemon=True).start()
 
     def _export_done(bundle_path=None, error: Exception | None = None) -> None:
@@ -266,8 +345,11 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
     btn_diag.Bind(wx.EVT_BUTTON, export_diagnostics)
     collapse_repeats.Bind(wx.EVT_CHECKBOX, lambda _event: render_text())
     grouped.Bind(wx.EVT_LEFT_DOWN, _on_group_click)
+    grouped.Bind(wx.EVT_TREE_ITEM_EXPANDING, _on_group_expanding)
 
     def refresh_labels(_language=None):
+        if not _alive["value"]:
+            return
         host.set_host_title(t("tabs.logs"))
         title_label.SetLabel(t("logs.title"))
         btn_copy.SetLabel(t("logs.copy"))
@@ -293,8 +375,13 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
         except Exception:
             pass
 
+    def dispose_owner():
+        _alive["value"] = False
+        unsubscribe_language_change(refresh_labels)
+
     subscribe_language_change(refresh_labels)
     host.bind_host_close(_on_host_close)
+    bind_owner_destroy(wx, host, dispose_owner)
 
     # Expose for tests / shell introspection
     host._wx_logs_controls = {
@@ -310,8 +397,11 @@ def _build_logs(parent, model: WxLogsModel | None = None, *, log_path: str | Pat
     }
     host._wx_logs_model = model
     host._wx_logs_refresh = refresh
+    host._wx_logs_refresh_labels = refresh_labels
     host._wx_logs_open_folder = open_logs_folder
     host._wx_logs_toggle_group = _toggle_group
+    host._wx_logs_render_grouped = _render_grouped
+    host._wx_logs_copy_all = copy_all
 
     # Initial load off-GUI thread
     refresh()

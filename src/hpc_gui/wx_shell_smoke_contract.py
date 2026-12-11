@@ -3,7 +3,7 @@
 _PACKAGED_SMOKE_SURFACES = {
     "files_surface": ("hpc_gui.wx_local_files", "hpc_gui.wx_remote_files_view", "hpc_gui.wx_transfer_workspace"),
     "editor_surface": ("hpc_gui.wx_editor_view",),
-    "jobs_surface": ("hpc_gui.wx_jobs",),
+    "jobs_surface": ("hpc_gui.wx_jobs", "hpc_gui.services.parsers"),
     "plugin_ansys_surface": ("hpc_gui.wx_plugins_view", "hpc_gui.wx_ansys_view"),
     "diagnostics_updater_surface": ("hpc_gui.core.diagnostics", "hpc_gui.services.app_updater", "hpc_gui.wx_updater_view"),
 }

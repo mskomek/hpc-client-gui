@@ -25,6 +25,7 @@ class ProviderStatusBindings:
     servers_text: Any
     servers_box: Any
     status_text: Any
+    last_update_text: Any
     refresh_button: Any
     raw_button: Any
     page_sizer: Any
@@ -102,11 +103,24 @@ class ProviderStatusController:
         b = self.bindings
         rows = parsed_rows if parsed_rows is not None else self._parse_builtin_rows(raw_text)
         b.table.DeleteAllItems()
+        last_update = next((item.last_update for item in rows if item.last_update), "")
+        b.state["cluster_last_update"] = last_update
+        b.last_update_text.SetLabel(
+            t("jobs_outputs.last_update").format(value=last_update) if last_update else ""
+        )
         for item in rows:
             index = b.table.InsertItem(b.table.GetItemCount(), item.partition)
             b.table.SetItem(index, 1, item.free_cpus)
             b.table.SetItem(index, 2, item.total_cpus)
-            b.table.SetItem(index, 3, item.memory_mb_per_core)
+            total, free = _cpu_counts(item.total_cpus, item.free_cpus)
+            usage = f"{(1 - free / total) * 100:.1f}" if total else ""
+            cells = (
+                usage, item.wait_jobs_resources, item.wait_jobs_total, item.nodes_total,
+                item.max_job_time, item.min_nodes_per_job, item.max_nodes_per_job,
+                item.cores_per_node, item.memory_mb_per_core,
+            )
+            for column, value in enumerate(cells, start=3):
+                b.table.SetItem(index, column, value)
         b.servers_text.SetLabel("")
         if rows:
             key = "jobs_outputs.cluster_status_loaded"
@@ -227,9 +241,18 @@ class ProviderStatusController:
         state["raw_status_result"] = None
         state["status_parse_error"] = ""
         state["cluster_status_key"] = key
+        state["cluster_last_update"] = ""
+        b.last_update_text.SetLabel("")
         b.table.DeleteAllItems()
         b.servers_box.Hide()
         b.status_text.SetLabel(t(key))
         b.refresh_button.Enable(False)
         b.raw_button.Enable(False)
         b.page_sizer.Layout()
+
+
+def _cpu_counts(total_value: str, free_value: str) -> tuple[float, float]:
+    try:
+        return float(total_value), float(free_value)
+    except (TypeError, ValueError):
+        return 0, 0

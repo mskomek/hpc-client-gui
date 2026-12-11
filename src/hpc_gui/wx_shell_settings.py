@@ -87,9 +87,14 @@ def run_wx_update_check(parent) -> None:
                     ):
                         import webbrowser
 
+                        manual_key = (
+                            "updates.manual_linux_package_migration"
+                            if release.install_strategy == "linux-retired-package"
+                            else "updates.manual_install"
+                        )
                         msg = (
-                            _t("updates.manual_install").format(version=release.version)
-                            if _t("updates.manual_install") != "[updates.manual_install]"
+                            _t(manual_key).format(version=release.version)
+                            if _t(manual_key) != f"[{manual_key}]"
                             else f"Update {release.version} requires manual install."
                         )
                         if current_os() == "macos":

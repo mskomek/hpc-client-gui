@@ -34,38 +34,12 @@ class ClusterPage:
     raw_status: Any
     servers_box: Any
     status_text: Any
+    last_update: Any
     servers_text: Any
     servers_table: Any
 
 
-@dataclass
-class DetailsPage:
-    page: Any
-    sizer: Any
-    no_selection_panel: Any
-    no_selection_label: Any
-    no_selection_hint: Any
-    go_to_jobs: Any
-    content_panel: Any
-    content_sizer: Any
-    summary: Any
-    values: dict[str, Any]
-    labels: dict[str, Any]
-    detail_label_keys: dict[str, str]
-    accounting_column_keys: tuple[str, ...]
-    accounting_column_labels: dict[str, str]
-    warning: Any
-    raw_details: Any
-    accounting_box: Any
-    accounting_sizer: Any
-    accounting_table: Any
-    refresh_accounting: Any
-    raw_accounting: Any
-    accounting_warning: Any
-    advanced_box: Any
-    advanced_sizer: Any
-    toggle_accounting: Any
-    toggle_advanced: Any
+from hpc_gui.jobs.details_page_view import DetailsPage, build_details_page
 
 
 @dataclass
@@ -188,6 +162,7 @@ def _cluster_page(wx, notebook) -> ClusterPage:
     heading = wx.StaticText(page, label=t("jobs_outputs.cluster_status"))
     heading.SetFont(wx.Font(wx.FontInfo(11).Bold()))
     status_text = wx.StaticText(page, label="")
+    last_update = wx.StaticText(page, label="")
     status_text.Wrap(900)
     servers_box = wx.StaticBox(page, label=t("jobs.cluster_servers"))
     servers_sizer = wx.StaticBoxSizer(servers_box, wx.VERTICAL)
@@ -198,9 +173,14 @@ def _cluster_page(wx, notebook) -> ClusterPage:
     toolbar.Add(raw_status, 0)
     servers_text = wx.StaticText(servers_box, label="")
     servers_table = wx.ListCtrl(servers_box, style=wx.LC_REPORT | wx.LC_HRULES)
-    for index, key in enumerate(("partition", "free_cpus", "total_cpus", "memory_per_core")):
+    column_keys = (
+        "partition", "free_cpus", "total_cpus", "cpu_usage_percent",
+        "waiting_resources", "waiting_total", "nodes", "max_job_time",
+        "min_nodes_per_job", "max_nodes_per_job", "cores_per_node", "memory_per_core",
+    )
+    for index, key in enumerate(column_keys):
         servers_table.InsertColumn(index, t(f"jobs.{key}"))
-    for index, width in enumerate((150, 120, 80, 100)):
+    for index, width in enumerate((130, 85, 90, 105, 125, 110, 70, 120, 110, 110, 90, 110)):
         servers_table.SetColumnWidth(index, width)
     toolbar.AddStretchSpacer(1)
     servers_sizer.Add(toolbar, 0, wx.EXPAND | wx.ALL, 4)
@@ -208,153 +188,15 @@ def _cluster_page(wx, notebook) -> ClusterPage:
     servers_sizer.Add(servers_table, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 4)
     sizer = wx.BoxSizer(wx.VERTICAL)
     sizer.Add(heading, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
+    sizer.Add(last_update, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
     sizer.Add(status_text, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
     sizer.Add(servers_sizer, 1, wx.EXPAND | wx.ALL, 8)
     page.SetSizer(sizer)
-    return ClusterPage(page, sizer, heading, refresh, raw_status, servers_box, status_text, servers_text, servers_table)
+    return ClusterPage(page, sizer, heading, refresh, raw_status, servers_box, status_text, last_update, servers_text, servers_table)
 
 
-def _details_page(wx, notebook, state: dict[str, Any]) -> DetailsPage:
-    page = wx.Panel(notebook)
-    sizer = wx.BoxSizer(wx.VERTICAL)
-    no_selection = wx.Panel(page)
-    no_selection_sizer = wx.BoxSizer(wx.VERTICAL)
-    no_selection_sizer.AddStretchSpacer(1)
-    no_selection_label = wx.StaticText(no_selection, label=t("jobs.no_job_selected"))
-    no_selection_hint = wx.StaticText(no_selection, label=t("jobs.no_job_selected_hint"))
-    no_selection_sizer.Add(no_selection_label, 0, wx.ALIGN_CENTER | wx.BOTTOM, 6)
-    no_selection_sizer.Add(no_selection_hint, 0, wx.ALIGN_CENTER | wx.BOTTOM, 12)
-    go_to_jobs = wx.Button(no_selection, label=t("jobs.go_to_jobs"))
-    no_selection_sizer.Add(go_to_jobs, 0, wx.ALIGN_CENTER)
-    no_selection_sizer.AddStretchSpacer(1)
-    no_selection.SetSizer(no_selection_sizer)
-
-    content = wx.Panel(page)
-    content_sizer = wx.BoxSizer(wx.VERTICAL)
-    summary = wx.StaticText(content, label=f"{t('jobs.details_header')} —")
-    summary.SetFont(wx.Font(wx.FontInfo(11).Bold()))
-    content_sizer.Add(summary, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
-    keys = (
-        ("job_id", "jobs.job_id"), ("state", "jobs.state"), ("name", "jobs.name"),
-        ("partition", "jobs.partition"), ("elapsed", "jobs.elapsed"), ("resources", "jobs.resources"),
-        ("workdir", "jobs.workdir"), ("stdout_path", "jobs.stdout"), ("stderr_path", "jobs.stderr"),
-    )
-    values: dict[str, Any] = {}
-    labels: dict[str, Any] = {}
-    grid = wx.FlexGridSizer(0, 4, 6, 10)
-    grid.AddGrowableCol(1, 1)
-    grid.AddGrowableCol(3, 1)
-    for key, label_key in keys[:6]:
-        label = wx.StaticText(content, label=t(label_key))
-        label.SetMinSize(wx.Size(78, -1))
-        value = wx.TextCtrl(content, style=wx.TE_READONLY | wx.HSCROLL)
-        value.SetValue("—")
-        labels[key], values[key] = label, value
-        grid.Add(label, 0, wx.ALIGN_CENTER_VERTICAL)
-        grid.Add(value, 1, wx.EXPAND)
-    content_sizer.Add(grid, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
-    for key, label_key in keys[6:]:
-        row = wx.BoxSizer(wx.HORIZONTAL)
-        label = wx.StaticText(content, label=t(label_key))
-        label.SetMinSize(wx.Size(78, -1))
-        value = wx.TextCtrl(content, style=wx.TE_READONLY | wx.HSCROLL)
-        value.SetValue("—")
-        labels[key], values[key] = label, value
-        row.Add(label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
-        row.Add(value, 1, wx.EXPAND)
-        content_sizer.Add(row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
-    warning = wx.StaticText(content, label="")
-    warning.Wrap(900)
-    warning.Hide()
-    content_sizer.Add(warning, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
-    content_sizer.Add(wx.StaticLine(content), 0, wx.EXPAND | wx.ALL, 8)
-    raw_details = wx.Button(content, label=t("raw_viewer.raw_job_details"))
-    content_sizer.Add(raw_details, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-
-    accounting_box = wx.StaticBox(content, label=f"▸ {t('jobs_outputs.accounting_details')}")
-    accounting_sizer = wx.StaticBoxSizer(accounting_box, wx.VERTICAL)
-    refresh_accounting = wx.Button(accounting_box, label=t("jobs_outputs.refresh_sacct"))
-    accounting_table = wx.ListCtrl(accounting_box, style=wx.LC_REPORT | wx.LC_HRULES)
-    accounting_column_keys = ("job_id", "state", "elapsed", "max_rss", "alloc_tres", "exit_code")
-    accounting_column_labels = {
-        "job_id": "jobs.job_id", "state": "jobs.state", "elapsed": "jobs.elapsed",
-        "max_rss": "jobs.max_rss", "alloc_tres": "jobs.alloc_tres", "exit_code": "jobs.exit_code",
-    }
-    for index, key in enumerate(accounting_column_keys):
-        accounting_table.InsertColumn(index, t(accounting_column_labels[key]))
-    for index, width in enumerate((80, 90, 90, 80, 120, 80)):
-        accounting_table.SetColumnWidth(index, width)
-    raw_accounting = wx.Button(accounting_box, label=t("raw_viewer.raw_accounting"))
-    accounting_row = wx.BoxSizer(wx.HORIZONTAL)
-    accounting_row.Add(refresh_accounting, 0, wx.RIGHT | wx.ALIGN_CENTER_VERTICAL, 6)
-    accounting_row.Add(raw_accounting, 0, wx.RIGHT | wx.ALIGN_CENTER_VERTICAL, 6)
-    accounting_row.AddStretchSpacer(1)
-    accounting_warning = wx.StaticText(accounting_box, label="")
-    accounting_warning.Wrap(900)
-    accounting_warning.Hide()
-    accounting_sizer.Add(accounting_row, 0, wx.EXPAND | wx.ALL, 4)
-    accounting_sizer.Add(accounting_warning, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 4)
-    accounting_sizer.Add(accounting_table, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 4)
-    accounting_sizer.SetMinSize(wx.Size(-1, 90))
-    content_sizer.Add(accounting_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 4)
-    accounting_sizer.ShowItems(False)
-
-    def toggle_accounting(_event=None):
-        state["accounting_collapsed"] = not state["accounting_collapsed"]
-        collapsed = state["accounting_collapsed"]
-        accounting_sizer.ShowItems(not collapsed)
-        marker = "▸" if collapsed else "▾"
-        accounting_box.SetLabel(f"{marker} {t('jobs_outputs.accounting_details')}")
-        content_sizer.Layout()
-
-    accounting_box.Bind(wx.EVT_LEFT_DOWN, toggle_accounting)
-    advanced_box = wx.StaticBox(content, label=f"▸ {t('jobs.advanced')}")
-    advanced_sizer = wx.StaticBoxSizer(advanced_box, wx.VERTICAL)
-    advanced_keys = (
-        ("reason", "jobs.reason"), ("script_path", "jobs.script"), ("nodelist", "jobs.nodelist"),
-        ("exit_code", "jobs.exit_code"), ("nodes", "jobs.nodes"), ("cpus", "jobs.cpus"),
-        ("user", "jobs.user"), ("time_limit", "jobs.time_limit"),
-        ("submit_time", "jobs.submit_time"), ("eligible_time", "jobs.eligible_time"),
-        ("start_time", "jobs.start_time"), ("end_time", "jobs.end_time"),
-        ("requested_tres", "jobs.requested_tres"),
-    )
-    for key, label_key in advanced_keys:
-        row = wx.BoxSizer(wx.HORIZONTAL)
-        label = wx.StaticText(advanced_box, label=t(label_key))
-        label.SetMinSize(wx.Size(90, -1))
-        value = wx.TextCtrl(advanced_box, style=wx.TE_READONLY | wx.HSCROLL)
-        value.SetValue("—")
-        labels[key], values[key] = label, value
-        row.Add(label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
-        row.Add(value, 1, wx.EXPAND)
-        advanced_sizer.Add(row, 0, wx.EXPAND | wx.ALL, 4)
-    advanced_sizer.ShowItems(False)
-    content_sizer.Add(advanced_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 4)
-
-    def toggle_advanced(_event=None):
-        state["advanced_collapsed"] = not state["advanced_collapsed"]
-        collapsed = state["advanced_collapsed"]
-        advanced_sizer.ShowItems(not collapsed)
-        marker = "▸" if collapsed else "▾"
-        advanced_box.SetLabel(f"{marker} {t('jobs.advanced')}")
-        content_sizer.Layout()
-
-    advanced_box.Bind(wx.EVT_LEFT_DOWN, toggle_advanced)
-    content.SetSizer(content_sizer)
-    content.Hide()
-    sizer.Add(no_selection, 1, wx.EXPAND)
-    sizer.Add(content, 1, wx.EXPAND)
-    page.SetSizer(sizer)
-    detail_label_keys = dict(keys)
-    detail_label_keys.update(dict(advanced_keys))
-    return DetailsPage(
-        page, sizer, no_selection, no_selection_label, no_selection_hint, go_to_jobs,
-        content, content_sizer, summary, values, labels, detail_label_keys,
-        accounting_column_keys, accounting_column_labels, warning, raw_details,
-        accounting_box, accounting_sizer, accounting_table, refresh_accounting,
-        raw_accounting, accounting_warning, advanced_box, advanced_sizer,
-        toggle_accounting, toggle_advanced,
-    )
+def _details_page(wx, notebook, state: dict[str, Any], kwargs=None) -> DetailsPage:
+    return build_details_page(wx, notebook, state, kwargs)
 
 
 def _files_page(wx, notebook, *, open_main_files, kwargs) -> FilesPage:
@@ -479,7 +321,7 @@ def build_workspace_views(wx, panel, *, hide_finished, open_main_files, kwargs, 
     notebook = wx.Notebook(panel)
     jobs = _jobs_page(wx, notebook, hide_finished)
     cluster = _cluster_page(wx, notebook)
-    details = _details_page(wx, notebook, state)
+    details = _details_page(wx, notebook, state, kwargs)
     files = _files_page(wx, notebook, open_main_files=open_main_files, kwargs=kwargs)
     outputs = _outputs_page(wx, notebook)
     for page, key in (

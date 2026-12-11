@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from threading import RLock
+import time
 from typing import Any, Callable
 
 from hpc_gui.core.i18n import t, unsubscribe_language_change
 from hpc_gui.jobs.job_rows import parse_job_row
+from hpc_gui.jobs.jobs_refresh_controller import LAST_JOBS_REFRESH_KEY
 
 
 @dataclass
@@ -64,6 +67,9 @@ class JobsWorkspaceLifecycle:
 
     def __init__(self, bindings: WorkspaceLifecycleBindings) -> None:
         self.bindings = bindings
+        # Captured while the host is whole: during teardown wxGTK hands the
+        # destroy handler a bare TopLevelWindow wrapper with no native handle.
+        self._host_id = _window_id(bindings.host)
 
     def _close_files_browser(self) -> None:
         bindings = self.bindings
@@ -72,39 +78,54 @@ class JobsWorkspaceLifecycle:
         bindings.state["files_browser_closed"] = True
         close_browser = getattr(bindings.files_browser, "_wx_host_close", None)
         if callable(close_browser):
-            close_browser()
+            try:
+                close_browser()
+            except (AttributeError, RuntimeError):
+                pass
 
-    def close(self, _event=None) -> None:
+    def _dispose_workspace(self) -> bool:
         bindings = self.bindings
         with bindings.state_lock:
             if bindings.state["closed"]:
-                return
+                return False
             bindings.state["closed"] = True
             bindings.state["outputs_pending_generations"].clear()
-        bindings.timer.Stop()
+            active_generations = bindings.state.get("outputs_active_generations")
+            if active_generations is not None:
+                active_generations.clear()
+            if "outputs_requests" in bindings.state:
+                bindings.state["outputs_requests"] = 0
+            if "outputs_in_flight" in bindings.state:
+                bindings.state["outputs_in_flight"] = False
+            followers = tuple(bindings.state.get("followers", {}).values())
+            followers += tuple(bindings.state.get("detached_followers", ()))
+            bindings.state.get("followers", {}).clear()
+            bindings.state.get("detached_followers", []).clear()
+        try:
+            bindings.timer.Stop()
+        except (AttributeError, RuntimeError):
+            pass
         self._close_files_browser()
         unsubscribe_language_change(bindings.refresh_labels)
-        # Embedded pages belong to the parent notebook. Standalone windows own
-        # their destruction; destroying an embedded page leaves stale wx refs.
-        if not bindings.embedded:
+        for follower in followers:
+            try:
+                follower.close()
+            except Exception:
+                pass
+        return True
+
+    def close(self, _event=None) -> None:
+        bindings = self.bindings
+        if self._dispose_workspace() and not bindings.embedded:
             bindings.host.Hide()
             bindings.host.Destroy()
 
     def on_destroy(self, event) -> None:
-        bindings = self.bindings
-        event_window = event.GetEventObject()
-        if not _is_same_window(event_window, bindings.host):
+        try:
+            if _is_destroy_of(event, self.bindings.host, getattr(self, "_host_id", None)):
+                self._dispose_workspace()
+        finally:
             event.Skip()
-            return
-        with bindings.state_lock:
-            bindings.state["closed"] = True
-            bindings.state["outputs_pending_generations"].clear()
-        bindings.timer.Stop()
-        self._close_files_browser()
-        for follower in bindings.state.get("followers", {}).values():
-            follower.close()
-        unsubscribe_language_change(bindings.refresh_labels)
-        event.Skip()
 
     def set_session(self, session) -> None:
         bindings = self.bindings
@@ -119,6 +140,9 @@ class JobsWorkspaceLifecycle:
         keep_selection = bool(state["selected_job"] and (same_cluster or same_session))
         state["session"] = session
         state["provider_generation"] += 1
+        # Retire any cancel completion owned by the previous session. Its
+        # worker may finish later, but the new session can cancel immediately.
+        state["cancel_in_flight"] = False
         if not keep_selection:
             state["selected_job"] = ""
         state["selected_generation"] += 1
@@ -189,13 +213,27 @@ class JobsWorkspaceLifecycle:
 
     def iconized(self, event) -> None:
         bindings = self.bindings
-        bindings.state["minimized"] = bool(event.IsIconized())
+        try:
+            if bindings.embedded:
+                top_level = bindings.host.GetTopLevelParent()
+                minimized = bool(top_level and top_level.IsIconized())
+            else:
+                minimized = bool(event.IsIconized())
+        except (AttributeError, RuntimeError):
+            minimized = bool(event.IsIconized())
+        bindings.state["minimized"] = minimized
         if not bindings.state["minimized"]:
             bindings.actions.refresh_jobs()
         event.Skip()
 
     def on_page_changed(self, event) -> None:
         bindings = self.bindings
+        # Page changes of the nested output-channel notebook bubble up here as
+        # command events; treating their index as a workspace tab re-requested
+        # scontrol on every output refresh and discarded each answer as stale.
+        source = getattr(event, "GetEventObject", lambda: None)()
+        if source is not None and source is not bindings.notebook:
+            return
         actions, model, state = bindings.actions, bindings.model, bindings.state
         try:
             page_index = event.GetSelection()
@@ -248,13 +286,15 @@ class JobsWorkspaceLifecycle:
                     actions.refresh_job_metadata()
                 actions.refresh_outputs_tab(force=True)
         except Exception:
-            pass
+            # Keep the page change working, but leave a trace: a silent
+            # failure here is indistinguishable from an empty Details page.
+            logging.getLogger("hpc_gui.jobs").exception("jobs.page_changed failed")
         event.Skip()
 
     def tick(self, event) -> None:
         bindings = self.bindings
         actions, state = bindings.actions, bindings.state
-        if bindings.auto_refresh.GetValue():
+        if bindings.auto_refresh.GetValue() and _auto_refresh_due(state):
             actions.refresh_jobs(event)
         try:
             if bindings.notebook.GetCurrentPage() is bindings.outputs_page:
@@ -278,6 +318,52 @@ class JobsWorkspaceLifecycle:
             pass
 
 
+def _auto_refresh_due(state: dict) -> bool:
+    """Throttle scheduler polling to the configured jobs refresh interval.
+
+    The workspace timer ticks every second for output following; querying
+    the scheduler on every tick would load the cluster's controller.
+    """
+    try:
+        from hpc_gui.config.storage import get_jobs_outputs_refresh_interval_seconds
+
+        interval = max(5, int(get_jobs_outputs_refresh_interval_seconds()))
+    except Exception:
+        interval = 15
+    now = time.monotonic()
+    last = state.get(LAST_JOBS_REFRESH_KEY)
+    if last is not None and now - last < interval:
+        return False
+    state[LAST_JOBS_REFRESH_KEY] = now
+    return True
+
+
+def _window_id(window: Any) -> int | None:
+    try:
+        window_id = int(window.GetId())
+    except Exception:
+        return None
+    return window_id if window_id != -1 else None
+
+
+def _is_destroy_of(event: Any, host: Any, host_id: int | None) -> bool:
+    """Whether a destroy event, possibly bubbled up from a child, is the host's.
+
+    The window id is checked first because a dying top-level window cannot
+    be matched by wrapper or native handle on wxGTK; missing that event
+    leaves the refresh timer firing at a deleted window, which crashes.
+    """
+    if host_id is not None:
+        try:
+            return int(event.GetId()) == host_id
+        except Exception:
+            pass
+    try:
+        return _is_same_window(event.GetEventObject(), host)
+    except Exception:
+        return False
+
+
 def _is_same_window(left: Any, right: Any) -> bool:
     """Compare wx window wrappers by their native handle when available."""
     if left is right:
@@ -285,7 +371,7 @@ def _is_same_window(left: Any, right: Any) -> bool:
     try:
         left_handle = left.GetHandle()
         right_handle = right.GetHandle()
-        if left_handle is not None and right_handle is not None:
+        if left_handle and right_handle:
             return left_handle == right_handle
     except Exception:
         pass

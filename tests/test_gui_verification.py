@@ -1,12 +1,12 @@
-"""Manual GUI verification script for Fix Waves 75-77.
+"""Programmatic GUI verification for the current wx Jobs workspace.
 
 Exercises the wx Jobs & Outputs workspace with a mock backend to verify:
-- 3 vertical collapsible sections (Jobs, Job Details, Accounting)
+- Jobs, Details, and Files/Outputs notebook pages
 - SelectedJobStore clears metadata on new job selection
 - Stale response protection
 - Squeue pipe parsing (8 columns)
 - FileFilterRegistry drives filter tabs
-- Column-click sorting
+- Column-click sorting and selection preservation
 - Per-channel output controls (Search, Find Next, Jump, Open, Show in Files)
 - Real follower reassignment
 - Provider job_outputs resolution
@@ -19,8 +19,8 @@ import pytest
 
 wx = pytest.importorskip("wx")
 
-from hpc_gui.core.i18n import load_language
-from hpc_gui.wx_jobs import show_jobs
+from hpc_gui.core.i18n import current_language, load_language
+from hpc_gui.wx_jobs import build_jobs_panel, show_jobs
 from hpc_gui.services.selected_job_context import SelectedJobStore
 from hpc_gui.services.output_channel_resolver import (
     OutputResolver, definitions_from_provider,
@@ -90,6 +90,7 @@ class MockSlurm:
 
 
 def run_verification():
+    original_language = current_language()
     load_language("en")
     app = wx.App.Get()
     if app is None:
@@ -125,15 +126,18 @@ def run_verification():
     assert frames, "No Jobs frame found"
     frame = frames[-1]
 
-    # Check 3 vertical sections exist
+    # Check the current notebook-based workspace layout.
     controls = frame._wx_jobs_controls
     jobs_ctrl = controls["jobs"]
     detail_values = controls["detail_values"]
     detail_labels = controls["detail_labels"]
     accounting_table = controls["accounting_table"]
-    jobs_box = controls["jobs_box"]
-    details_box = controls["details_box"]
+    jobs_page = controls["jobs_page"]
+    details_page = controls["details_page"]
+    notebook = controls["notebook"]
     accounting_box = controls["accounting_box"]
+    controls["hide_finished"].SetValue(False)
+    frame._wx_jobs_refresh_jobs()
 
     # Pump events to let async refresh populate the table
     for _ in range(30):
@@ -146,13 +150,21 @@ def run_verification():
     check("Labelled details values exist", all(value.IsEditable() is False for value in detail_values.values()))
     check("Details labels are real controls", all(label.GetLabel() for label in detail_labels.values()))
     check("Accounting ListCtrl exists", accounting_table is not None)
-    check("Jobs box has collapse marker", "▾" in jobs_box.GetLabel() or "▸" in jobs_box.GetLabel())
-    check("Details box has collapse marker", "▾" in details_box.GetLabel() or "▸" in details_box.GetLabel())
-    check("Accounting box has collapse marker", "▾" in accounting_box.GetLabel() or "▸" in accounting_box.GetLabel())
+    check("Jobs page exists", jobs_page is not None)
+    check("Details page exists", details_page is not None)
+    check("Workspace notebook contains Jobs and Details", notebook.GetPageCount() >= 5)
+    # Redesign: Accounting is a native collapsible pane (its own expander marker).
+    check("Accounting box is collapsible", isinstance(accounting_box, wx.CollapsiblePane))
 
     # Check 8 columns
     col_count = jobs_ctrl.GetColumnCount()
     check("Jobs table has 8 columns", col_count == 8, f"got {col_count}")
+    headers = [jobs_ctrl.GetColumn(index).GetText() for index in range(col_count)]
+    check(
+        "Jobs table has the required columns",
+        headers[:5] == ["Job ID", "Name", "State", "Partition", "Elapsed"],
+        f"got {headers[:5]}",
+    )
 
     # Check job count
     job_count = jobs_ctrl.GetItemCount()
@@ -168,27 +180,59 @@ def run_verification():
     ctx = frame._wx_jobs_model.selected_job_store.context
     check("Selected job is 1001", ctx.job_id == "1001", f"got {ctx.job_id}")
     check("Job name is training_job", ctx.name == "training_job", f"got {ctx.name}")
+
+    # Exercise case-insensitive text filtering and both column-sort directions.
+    controls["filter_field"].SetValue("DATA")
+    for _ in range(30):
+        app.ProcessPendingEvents()
+        wx.MilliSleep(10)
+        if jobs_ctrl.GetItemCount() == 1:
+            break
+    check(
+        "Jobs filter is case-insensitive",
+        jobs_ctrl.GetItemCount() == 1 and jobs_ctrl.GetItemText(0, 0) == "1002",
+    )
+    controls["filter_field"].SetValue("")
+    for _ in range(30):
+        app.ProcessPendingEvents()
+        wx.MilliSleep(10)
+        if jobs_ctrl.GetItemCount() == 3:
+            break
+
+    name_sort = wx.ListEvent(wx.wxEVT_LIST_COL_CLICK, jobs_ctrl.GetId())
+    name_sort.SetColumn(1)
+    controls["jobs_sort"](name_sort)
+    ascending_names = [jobs_ctrl.GetItemText(index, 1) for index in range(jobs_ctrl.GetItemCount())]
+    check("Jobs name column sorts ascending", ascending_names == sorted(ascending_names))
+    controls["jobs_sort"](name_sort)
+    descending_names = [jobs_ctrl.GetItemText(index, 1) for index in range(jobs_ctrl.GetItemCount())]
+    check("Jobs name column sorts descending", descending_names == sorted(descending_names, reverse=True))
+
+    id_sort = wx.ListEvent(wx.wxEVT_LIST_COL_CLICK, jobs_ctrl.GetId())
+    id_sort.SetColumn(0)
+    controls["jobs_sort"](id_sort)
+    check(
+        "Jobs sort preserves the selected job identity",
+        any(
+            jobs_ctrl.GetItemText(index, 0) == "1001"
+            and jobs_ctrl.GetItemState(index, wx.LIST_STATE_SELECTED)
+            for index in range(jobs_ctrl.GetItemCount())
+        ),
+    )
     for _ in range(30):
         app.ProcessPendingEvents()
         wx.MilliSleep(20)
     check("Details show selected job ID", detail_values["job_id"].GetValue() == "1001")
     check("Details show selected WorkDir", detail_values["workdir"].GetValue() == "/scratch/user/run1")
-    check("Raw scontrol stays secondary", not controls["raw_scontrol_text"].IsShown())
+    check("Raw job details action is available", controls["btn_raw_job_details"] is not None)
 
-    # Exercise each real collapse handler and verify its content hides/restores.
-    for key, content_key, state_key in (
-        ("collapse_jobs", "jobs", "jobs_collapsed"),
-        ("collapse_details", "details_fields_panel", "details_collapsed"),
-        ("collapse_accounting", "accounting_table", "accounting_collapsed"),
-    ):
-        before = controls[content_key]
-        before_visible = before.IsShown() if hasattr(before, "IsShown") else all(item.IsShown() for item in before.values())
-        controls[key]()
-        after_hidden = before.IsShown() if hasattr(before, "IsShown") else any(item.IsShown() for item in before.values())
-        check(f"{key} hides section content", before_visible and not after_hidden)
-        controls[key]()
-        after_visible = before.IsShown() if hasattr(before, "IsShown") else all(item.IsShown() for item in before.values())
-        check(f"{key} restores section content", after_visible)
+    # Exercise the current collapsible Accounting section.
+    before_accounting = accounting_box.IsExpanded()
+    controls["collapse_accounting"]()
+    collapsed_accounting = accounting_box.IsExpanded()
+    check("Accounting section toggles", collapsed_accounting != before_accounting)
+    controls["collapse_accounting"]()
+    check("Accounting section restores", accounting_box.IsExpanded() == before_accounting)
 
     # Select job 1002 — should clear old metadata
     jobs_ctrl.Select(1)
@@ -318,9 +362,49 @@ def run_verification():
 
     frame.Close()
     app.ProcessPendingEvents()
-    app.Destroy()
+    load_language(original_language)
 
     return 0 if failed == 0 else 1
+
+
+@pytest.mark.gui
+@pytest.mark.wx
+def test_gui_verification():
+    assert run_verification() == 0
+
+
+@pytest.mark.gui
+@pytest.mark.wx
+def test_wx_jobs_table_headers_switch_en_tr_en(monkeypatch, tmp_path):
+    import hpc_gui.core.i18n as i18n
+
+    monkeypatch.setattr(i18n, "app_data_dir", lambda: tmp_path)
+    previous_language = current_language()
+    _app = wx.App.Get() or wx.App(False)
+    frame = wx.Frame(None)
+    panel = build_jobs_panel(
+        frame,
+        list_jobs=lambda: [],
+        read_output=lambda _job_id: {"stdout": "", "stderr": ""},
+        list_job_files=lambda _job_id: [],
+    )
+    frame.Show()
+    wx.Yield()
+    jobs = panel._wx_jobs_controls["jobs"]
+
+    try:
+        for language, expected in (
+            ("en", ["Job ID", "Name", "State", "Partition", "Elapsed"]),
+            ("tr", ["İş Kimliği", "Ad", "Durum", "Bölüm", "Geçen Süre"]),
+            ("en", ["Job ID", "Name", "State", "Partition", "Elapsed"]),
+        ):
+            i18n.set_language(language)
+            assert [jobs.GetColumn(index).GetText() for index in range(5)] == expected
+    finally:
+        i18n.set_language(previous_language)
+        frame.Close()
+        for _ in range(3):
+            wx.Yield()
 
 
 if __name__ == "__main__":

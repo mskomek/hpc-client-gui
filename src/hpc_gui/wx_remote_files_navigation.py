@@ -127,7 +127,7 @@ def install_navigation(view):
         except RuntimeError:
             return
 
-    def load(_event=None):
+    def load(_event=None, *, on_error=None):
         tstate = active_tab_state()
         if not tstate or not loader:
             return
@@ -190,6 +190,10 @@ def install_navigation(view):
                     return
                 if error:
                     _restore_navigation(tab_entry)
+                    if callable(on_error):
+                        # The caller reports this load's failure itself.
+                        on_error(error)
+                        return
                     # only show error if this tab is active
                     try:
                         if notebook.GetSelection() == tabs.index(tab_entry):

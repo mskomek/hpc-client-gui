@@ -64,3 +64,24 @@ def test_parse_scontrol_keeps_spaces_in_scheduler_paths() -> None:
     assert job.workdir == "/home/a/my results"
     assert job.stdout_path == "/home/a/my results/out 9.log"
     assert job.stderr_path == "/home/a/my results/err 9.log"
+
+
+def test_scontrol_empty_nodelist_on_pending_job_stays_empty():
+    # TRUBA prints "NodeList=" with nothing after it for a pending job; the
+    # next line must not be read as its value.
+    raw = (
+        "JobId=7000001 JobName=cal3-run\n"
+        "   JobState=PENDING Reason=Priority Dependency=(null)\n"
+        "   ReqNodeList=(null) ExcNodeList=(null)\n"
+        "   NodeList=\n"
+        "   NumNodes=1-1 NumCPUs=10 NumTasks=10 CPUs/Task=1\n"
+        "   WorkDir=/arf/scratch/user/run\n"
+        "   StdOut=/arf/scratch/user/run/logs/cal3-7000001.out\n"
+    )
+    job = parse_scontrol(raw, "7000001")
+    assert job.nodelist == ""
+    assert job.nodes == "1-1"
+    assert job.cpus == "10"
+    assert job.state == "PENDING"
+    assert job.reason == "Priority"
+    assert job.stdout_path == "/arf/scratch/user/run/logs/cal3-7000001.out"

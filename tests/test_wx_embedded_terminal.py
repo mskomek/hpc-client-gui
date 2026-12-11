@@ -1,5 +1,6 @@
 """Wave 45 embedded terminal real-event tests."""
 from unittest.mock import patch
+import time
 
 import pytest
 
@@ -290,16 +291,15 @@ def test_shell_can_defer_terminal_panel_mount(monkeypatch):
     import hpc_gui.wx_terminal_webview as webview
     from hpc_gui.wx_shell import create_shell_frame
 
-    scheduled = []
     monkeypatch.setattr(webview, "_is_webview_available", lambda: False)
-    monkeypatch.setattr(
-        wx, "CallLater", lambda delay, callback: scheduled.append((delay, callback))
-    )
     app = wx.App.Get() or wx.App(False)
+    ssh = _fake_ssh()
+    activations = []
+    ssh.activate_shell_output = lambda: activations.append(len(ssh._wx_output_subscribers))
     frame, _, session = create_shell_frame(
         app,
         tray_factory=lambda _parent: None,
-        session_state={"session": {"ssh": _fake_ssh()}, "generation": 0},
+        session_state={"session": {"ssh": ssh}, "generation": 0},
         defer_terminal_webview=True,
     )
     try:
@@ -307,14 +307,29 @@ def test_shell_can_defer_terminal_panel_mount(monkeypatch):
         page = controls["page"]
         assert session["_embedded_terminal_panel"] is None
         assert "output" not in controls
-        assert len(scheduled) == 1 and scheduled[0][0] == 1000
+        frame.Show()
+        app.ProcessPendingEvents()
+        assert session["_embedded_terminal_panel"] is None
 
-        scheduled[0][1]()
+        notebook = frame._wx_shell_controls["notebook"]
+        notebook.SetSelection(notebook.FindPage(page))
+        deadline = time.monotonic() + 3
+        while (
+            session["_embedded_terminal_panel"] is None
+            and time.monotonic() < deadline
+        ):
+            app.ProcessPendingEvents()
+            wx.Yield()
+            wx.MilliSleep(2)
 
         panel = session["_embedded_terminal_panel"]
+        assert panel is not None
         assert panel.GetParent() is page
         assert controls["panel"] is panel
         assert {"input", "output", "clear"} <= set(controls)
+        # A session connected before the first mount must have its held
+        # startup output released only after the panel subscribed.
+        assert activations == [1]
     finally:
         frame.Destroy()
         wx.Yield()

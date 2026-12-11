@@ -13,19 +13,16 @@ ROOT = Path(__file__).resolve().parents[1]
 PYTHON = sys.executable
 
 
-def _env(*, gui: bool = False) -> dict[str, str]:
+def _env() -> dict[str, str]:
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
-    if gui:
-        env["QT_QPA_PLATFORM"] = "offscreen"
-        env["HPC_GUI_DISABLE_WEBENGINE"] = "1"
     return env
 
 
-def _run(label: str, command: list[str], *, gui: bool = False) -> int:
+def _run(label: str, command: list[str]) -> int:
     printable = " ".join(command)
     print(f"[ci] {label}: {printable}", flush=True)
-    result = subprocess.run(command, cwd=ROOT, env=_env(gui=gui))
+    result = subprocess.run(command, cwd=ROOT, env=_env())
     if result.returncode:
         print(f"[ci] FAILED ({result.returncode}): {label}", file=sys.stderr)
     return result.returncode
@@ -36,13 +33,13 @@ def _python(*args: str) -> list[str]:
 
 
 def quick() -> int:
-    for label, command, gui in (
-        ("compile", _python("-m", "compileall", "-q", "src/hpc_gui"), False),
-        ("i18n", _python("scripts/check_i18n.py"), False),
-        ("smoke", _python("scripts/smoke_test.py"), True),
-        ("lint", _python("-m", "ruff", "check", "src", "scripts", "tests"), False),
+    for label, command in (
+        ("compile", _python("-m", "compileall", "-q", "src/hpc_gui")),
+        ("i18n", _python("scripts/check_i18n.py")),
+        ("smoke", _python("scripts/smoke_test.py")),
+        ("lint", _python("-m", "ruff", "check", "src", "scripts", "tests")),
     ):
-        if _run(label, command, gui=gui):
+        if _run(label, command):
             return 1
     return 0
 
@@ -70,7 +67,6 @@ def gui() -> int:
     if _run(
         "GUI tests and coverage",
         _python("scripts/release_test_suite.py", "--scope", "portable", "--coverage"),
-        gui=True,
     ):
         return 1
     return _run("module coverage", _python("scripts/check_module_coverage.py", "coverage.xml"))
@@ -94,7 +90,6 @@ def release() -> int:
     return _run(
         "mandatory release acceptance preflight",
         _python("scripts/release_test_suite.py", "--scope", "acceptance"),
-        gui=True,
     )
 
 
@@ -117,12 +112,11 @@ def compat() -> int:
             "tests/test_upload_pipelining.py",
             "tests/test_version_consistency.py",
         ),
-        gui=True,
     )
 
 
 def cli() -> int:
-    return _run("CLI tests", _pytest("tests/test_cli.py", "tests/test_cli_entrypoint.py"), gui=True)
+    return _run("CLI tests", _pytest("tests/test_cli.py", "tests/test_cli_entrypoint.py"))
 
 
 def ssh() -> int:
@@ -136,7 +130,6 @@ def ssh() -> int:
             "tests/test_transfer_controller.py",
             "tests/test_profile_transfer_settings.py",
         ),
-        gui=True,
     )
 
 
@@ -144,12 +137,11 @@ def windows() -> int:
     if _run(
         "Windows boundary tests",
         _pytest("tests/test_safe_download.py", "tests/test_version_consistency.py", "tests/test_startup_changelog.py"),
-        gui=True,
     ):
         return 1
-    if _run("Windows terminal tests", _python("-m", "unittest", "discover", "-s", "tests", "-p", "test_terminal_*.py"), gui=True):
+    if _run("Windows terminal tests", _python("-m", "unittest", "discover", "-s", "tests", "-p", "test_terminal_*.py")):
         return 1
-    return _run("SSH terminal tests", _python("-m", "unittest", "discover", "-s", "tests", "-p", "test_ssh_terminal_stream.py"), gui=True)
+    return _run("SSH terminal tests", _python("-m", "unittest", "discover", "-s", "tests", "-p", "test_ssh_terminal_stream.py"))
 
 
 def macos() -> int:
@@ -166,12 +158,11 @@ def macos() -> int:
             "tests/test_macos_packaging_spec.py",
             "tests/test_version_consistency.py",
         ),
-        gui=True,
     )
 
 
 def contract() -> int:
-    return _run("plugin contract", _pytest("tests/test_plugin_contract.py"), gui=True)
+    return _run("plugin contract", _pytest("tests/test_plugin_contract.py"))
 
 
 def full() -> int:

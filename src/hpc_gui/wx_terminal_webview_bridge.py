@@ -3,10 +3,10 @@
 import json
 
 from hpc_gui.core.i18n import t
-from hpc_gui.wx_terminal_webview_support import _is_local_file_url
+from hpc_gui.wx_terminal_webview_navigation import TerminalNavigationMixin
 
 
-class TerminalBridgeMixin:
+class TerminalBridgeMixin(TerminalNavigationMixin):
     def _on_native_created(self, event):
         """Defer loading until WebView2 has completed native initialization.
 
@@ -34,57 +34,6 @@ class TerminalBridgeMixin:
             return
         self._native_created = True
         self._load_terminal_page()
-
-    def _on_navigating(self, event):
-        try:
-            url = event.GetURL() or ""
-            if not _is_local_file_url(url):
-                # Block external navigation / popup
-                event.Veto()
-                return
-        except Exception:
-            try:
-                event.Veto()
-                return
-            except Exception:
-                pass
-        try:
-            event.Skip()
-        except Exception:
-            pass
-
-    def _on_new_window(self, event):
-        try:
-            event.Veto()
-        except Exception:
-            pass
-
-    def _on_loaded(self, event):
-        # Ignore queued load notifications from retired native controllers
-        # and from panels whose parent already began teardown.
-        try:
-            source = event.GetEventObject()
-        except Exception:
-            source = None
-        current = getattr(self, "_webview", None)
-        if getattr(self, "_closed", False) or (
-            current is not None and source is not None and source is not current
-        ):
-            try:
-                event.Skip()
-            except Exception:
-                pass
-            return
-        # The legacy wxPython Edge binding has no CREATED event: page-loaded
-        # is the first proof that its native controller completed creation.
-        self._native_created = True
-        self._page_loaded = True
-        self._webview_failure_stage = "page-loaded"
-        self._update_accessibility_label()
-        try:
-            event.Skip()
-        except Exception:
-            pass
 
     def _update_accessibility_label(self) -> None:
         webview = getattr(self, "_webview", None)
@@ -147,6 +96,9 @@ class TerminalBridgeMixin:
             detail = event.GetString() if hasattr(event, "GetString") else ""
         except Exception:
             detail = ""
+        self._record_webview_event(
+            "webview-error", reason="native-create" if not self._native_created else "navigation"
+        )
         aborted = "operation aborted" in detail.casefold() or "0x80004004" in detail.lower()
         native_failed = (
             not getattr(self, "_native_created", False)
@@ -189,7 +141,12 @@ class TerminalBridgeMixin:
     def _on_script_message(self, event):
         if self._closed:
             return
+        if not hasattr(self, "_navigation_pending"):
+            self._init_webview_telemetry()
         try:
+            source = event.GetEventObject() if hasattr(event, "GetEventObject") else None
+            if source is not None and source is not self._webview:
+                return
             raw = ""
             # wx API varies: GetString / GetMessage / GetValue
             if hasattr(event, "GetString"):
@@ -221,24 +178,105 @@ class TerminalBridgeMixin:
             if not isinstance(msg, dict):
                 return
             mtype = msg.get("type")
+            document_id = msg.get("documentId")
+            if mtype == "document-start":
+                if (not isinstance(document_id, str) or len(document_id) != 32
+                        or any(char not in "0123456789abcdef" for char in document_id)):
+                    self._record_webview_event("document-start-rejected", message_type=mtype)
+                    return
+                if document_id == getattr(self, "_active_document_id", None):
+                    self._record_webview_event("stale-document-start-rejected", document_id=document_id)
+                    return
+                if not getattr(self, "_navigation_pending", False):
+                    self._navigation_generation += 1
+                    self._ready = False
+                    self._page_loaded = False
+                    self._record_webview_event("navigation-inferred", reason="new-document")
+                self._pending_document_id = document_id
+                self._navigation_pending = False
+                self._record_webview_event("document-start", document_id=document_id)
+                return
+            if (not isinstance(document_id, str) or len(document_id) != 32
+                    or any(char not in "0123456789abcdef" for char in document_id)):
+                self._record_webview_event("document-identity-rejected", message_type=mtype)
+                return
+            if getattr(self, "_navigation_pending", False):
+                self._record_webview_event(
+                    "stale-message-rejected", document_id=document_id, message_type=mtype
+                )
+                return
+            expected_document_id = (getattr(self, "_pending_document_id", None)
+                                    or getattr(self, "_active_document_id", None))
+            if document_id != expected_document_id:
+                self._record_webview_event(
+                    "stale-message-rejected", document_id=document_id, message_type=mtype
+                )
+                return
+            if mtype in {"xterm-opened", "fit-ready"}:
+                self._record_webview_event(mtype, document_id=document_id)
+                return
+            if mtype == "terminal-diagnostics":
+                self._accept_terminal_diagnostics(msg)
+                return
+            if mtype == "native-screen-response":
+                self._record_webview_event(
+                    "snapshot-response", document_id=document_id, message_type=mtype
+                )
+                self._accept_native_snapshot(msg)
+                return
             if mtype == "bridge-ack":
                 self._fragment_acknowledged(msg.get("seq"))
                 return
             if mtype == "bridge-response":
-                current = self._gtk_queue.inflight
-                if (current is not None and current.method == "hpcGetScreenState"
-                        and msg.get("seq") == current.seq):
+                if msg.get("op") == "hpcGetScreenState":
+                    self._record_webview_event(
+                        "snapshot-response", document_id=document_id, message_type=mtype
+                    )
+                if (self._gtk_query_pending
+                        and type(msg.get("seq")) is int
+                        and msg.get("seq") == self._gtk_query_seq
+                        and msg.get("generation") == self._generation):
                     value = msg.get("value")
-                    self._gtk_screen_snapshot = value if isinstance(value, dict) else None
+                    stale = getattr(self, "_gtk_query_stale", False)
+                    self._gtk_screen_snapshot = (
+                        value if isinstance(value, dict) and not stale else None
+                    )
+                    if self._gtk_screen_snapshot is not None:
+                        self._record_webview_event(
+                            "snapshot-response-accepted", request=msg.get("seq"),
+                            transport="gtk-fragment",
+                        )
+                    self._stop_fragment_response_timer()
                     self._gtk_query_pending = False
+                    self._gtk_query_seq = None
+                    self._gtk_query_stale = False
                 return
             if mtype == "ready":
+                if document_id != getattr(self, "_pending_document_id", None):
+                    self._record_webview_event(
+                        "ready-rejected", document_id=document_id, message_type=mtype
+                    )
+                    return
+                self._active_document_id = document_id
+                self._pending_document_id = None
+                self._record_webview_event(
+                    "ready-acknowledged", document_id=document_id, message_type=mtype
+                )
                 self._on_bridge_ready()
             elif mtype == "input":
+                generation = msg.get("sessionGeneration")
+                if type(generation) is not int or generation != self._generation:
+                    return
+                generation = msg.get("pasteGeneration")
+                if generation is not None and (type(generation) is not int or generation != self._generation):
+                    return
                 data = msg.get("data") or ""
                 # Single bridge must not log terminal input — do not log data
                 self._handle_input(data)
             elif mtype == "resize":
+                generation = msg.get("sessionGeneration")
+                if type(generation) is not int or generation != self._generation:
+                    return
                 cols = int(msg.get("cols") or 0)
                 rows = int(msg.get("rows") or 0)
                 pw = int(msg.get("pixelWidth") or 0)
@@ -248,33 +286,47 @@ class TerminalBridgeMixin:
             pass
 
     def _on_bridge_ready(self):
-        if self._closed or self._ready:
+        if self._closed:
             return
+        first_ready = not self._ready
         self._webview_failure_stage = "ready"
         self._ready = True
-        # A replacement made it: retired controllers have been silent since
-        # their own readiness timeout, so they are quiescent and safe to
-        # destroy now (never destroy a possibly in-flight controller).
-        retired, self._retired_webviews = self._retired_webviews, []
-        for dead in retired:
+        self._navigation_recoveries = 0
+        self._stop_navigation_watchdog()
+        self._record_webview_event("bridge-ready")
+        self._run_js(
+            f"window.hpcSetSessionGeneration && window.hpcSetSessionGeneration({self._generation});"
+        )
+        if first_ready:
+            # A replacement made it: retired controllers have been silent
+            # since their readiness timeout, so they are safe to destroy.
+            retired, self._retired_webviews = self._retired_webviews, []
+            for dead in retired:
+                try:
+                    dead.Destroy()
+                except Exception:
+                    pass
             try:
-                dead.Destroy()
+                if self._readiness_timer and self._readiness_timer.IsRunning():
+                    self._readiness_timer.Stop()
             except Exception:
                 pass
-        try:
-            if self._readiness_timer and self._readiness_timer.IsRunning():
-                self._readiness_timer.Stop()
-        except Exception:
-            pass
-        self._flush_pending()
-        self._flush_pending_paste()
-        # Initial fit after ready
+            self._flush_pending()
+            self._flush_pending_paste()
+        if getattr(self, "_gtk_fragment_transport", False):
+            # Resend a command held while the replacement document loaded;
+            # window.name sequence tracking keeps it at-most-once.
+            self._send_next_fragment()
+        # Every loaded document gets its session owner and initial fit. A
+        # renderer reload resets the JavaScript generation to null even when
+        # the native panel remains ready.
         self._schedule_fit()
 
     def _on_readiness_timeout(self, _evt=None):
         if self._closed or self._ready:
             return
         self._webview_failure_stage = "bridge-timeout"
+        self._record_webview_event("readiness-timeout", stage=self._webview_failure_stage)
         # Readiness timeout — show diagnostic but remain functional if ready arrives later
         try:
             self._status_label.SetLabel(t("login.terminal_readiness_timeout"))
@@ -329,6 +381,7 @@ class TerminalBridgeMixin:
             self._generation += 1
             self._page_loaded = False
             old = self._webview
+            self._record_webview_event("webview-retired", reason=self._webview_failure_stage)
             self._webview = None
             for timer_attr in ("_readiness_timer", "_resize_timer"):
                 try:

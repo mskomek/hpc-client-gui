@@ -7,7 +7,6 @@ renderer. JS bridge tests verify the full chain:
 
 import json
 import pathlib
-import subprocess
 import sys
 import textwrap
 
@@ -18,6 +17,7 @@ wx = pytest.importorskip("wx")
 pytestmark = pytest.mark.wx
 
 from hpc_gui.wx_terminal_webview import _is_webview_available
+from support.webview2_profile import run_isolated_webview2
 
 __all__ = ["_is_webview_available"]
 
@@ -27,7 +27,7 @@ ASSETS = pathlib.Path(__file__).parents[1] / "src" / "hpc_gui" / "assets" / "ter
 
 def _run(code, timeout=60):
     env = project_python_environment(pathlib.Path(__file__).parents[1])
-    return subprocess.run(
+    return run_isolated_webview2(
         [sys.executable, "-c", code],
         capture_output=True, text=True, timeout=timeout, env=env,
     )

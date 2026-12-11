@@ -93,7 +93,20 @@ def make_details_callbacks(context):
         contract_result = context.execute_contract_adapter("job_details", slurm, job_id)
         if contract_result is not None:
             return contract_result
-        raw = str(slurm.scontrol_show_job(job_id) or "")
+        query = getattr(slurm, "scontrol_show_job_result", None)
+        if callable(query):
+            # Keep the real exit status so Raw Job Details reports what ran.
+            from hpc_gui.services.raw_command_result import RawCommandResult
+
+            result = query(job_id)
+            if result.stdout.strip() or not result.ok:
+                return RawCommandResult.from_response(
+                    source_id="scontrol", command=f"scontrol show job {job_id}",
+                    stdout=result.stdout, stderr=result.stderr, exit_code=int(result.code),
+                )
+            raw = ""
+        else:
+            raw = str(slurm.scontrol_show_job(job_id) or "")
         if raw.strip():
             return raw
         record = context.local_job_record(job_id)

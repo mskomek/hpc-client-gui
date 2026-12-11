@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from threading import Event
 from typing import Any, Callable
@@ -14,6 +15,7 @@ from hpc_gui.services.connection_controller import (
     KeyboardInteractiveRequest,
     close_session,
 )
+from hpc_gui.services.connection_attempt import ActiveConnectionAttempt
 from hpc_gui.ssh.client import (
     HostKeyChangedError,
     HostKeyInfo,
@@ -26,6 +28,9 @@ from hpc_gui.services.slurm_ssh import SSHSlurmBackend
 from hpc_gui.ssh.client import SSHClientWrapper
 from hpc_gui.ssh.jump import jump_info_from_settings
 from hpc_gui.wx_connection_prompts import format_host_key_prompt
+from hpc_gui.wx_connection_session_loss import _controller_disconnect_cb as _controller_disconnect_cb
+
+_log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -202,7 +207,9 @@ def ssh_info_from_profile(profile: dict[str, Any], model: "WxConnectionModel") -
 
     jump = None
     try:
-        jump = jump_info_from_settings(profile.get("jump_host"))
+        jump = jump_info_from_settings(
+            profile.get("jump_host"), profile.get("keepalive_interval_seconds", 30)
+        )
     except Exception:
         jump = None
 
@@ -214,6 +221,7 @@ def ssh_info_from_profile(profile: dict[str, Any], model: "WxConnectionModel") -
         key_path=str(profile.get("key_path", "") or profile.get("ssh_key", "")),
         host_key_policy=str(profile.get("host_key_policy", "accept-new") or "accept-new"),
         x11_forwarding=bool(profile.get("x11_forwarding", False)),
+        x11_trusted=bool(profile.get("x11_trusted", False)),
         timeout=coerce_profile_ssh_timeout(profile.get("ssh_timeout")),
         keepalive_interval_seconds=coerce_keepalive_interval(profile.get("keepalive_interval_seconds", 30)),
         host_key_decision=host_key,
@@ -222,71 +230,12 @@ def ssh_info_from_profile(profile: dict[str, Any], model: "WxConnectionModel") -
     )
 
 
-def _controller_disconnect_cb(
+def connect_profile(
+    profile: dict[str, Any],
     model: "WxConnectionModel",
-    session_probe: Callable[[], Any] | None = None,
-) -> Callable[[str], None]:
-    """Build the transport-failure callback for sessions owned by ``model``.
-
-    The SSH wrapper invokes this when its shell reader observes an
-    unexpected transport death (idle or mid-operation). The controller must
-    leave ``CONNECTED`` so the status indicator can never masquerade a dead
-    transport as a live session. A stale callback from a superseded session
-    (RECON-006/007) is dropped: it only fails the controller when the
-    controller's current session still owns the reporting transport.
-    Delivery is marshalled to the GUI thread when wx is available;
-    otherwise the controller fails synchronously (headless/service use).
-    """
-    def _on_transport_failure(_reason: str) -> None:
-        controller = getattr(model, "controller", None)
-        if controller is None:
-            return
-        if session_probe is not None:
-            try:
-                current = controller.session
-                if current is None:
-                    return
-                owner = current.get("ssh") if isinstance(current, dict) else None
-                if owner is not session_probe():
-                    return
-            except Exception:
-                return
-
-        def _apply() -> None:
-            try:
-                controller.fail()
-            except Exception:
-                pass
-            hook = getattr(model, "_session_invalidated_hook", None)
-            if callable(hook):
-                try:
-                    hook()
-                except Exception:
-                    pass
-
-        try:
-            import wx
-
-            app_alive = wx.App.Get() is not None
-            try:
-                on_main_thread = bool(wx.IsMainThread())
-            except Exception:
-                on_main_thread = True
-        except Exception:
-            app_alive = False
-            on_main_thread = True
-        try:
-            if app_alive and not on_main_thread:
-                wx.CallAfter(_apply)
-            else:
-                _apply()
-        except Exception:
-            pass
-
-    return _on_transport_failure
-
-
-def connect_profile(profile: dict[str, Any], model: "WxConnectionModel") -> dict[str, Any]:
+    *,
+    connection_attempt: ActiveConnectionAttempt | None = None,
+) -> dict[str, Any]:
     """Open the shared SSH/files/Slurm session for one selected profile."""
     output_subscribers: list[Callable[[str], None]] = []
     holder: dict[str, Any] = {}
@@ -297,6 +246,17 @@ def connect_profile(profile: dict[str, Any], model: "WxConnectionModel") -> dict
     )
     holder["ssh"] = ssh
     ssh._wx_output_subscribers = output_subscribers  # type: ignore[attr-defined]
+    try:
+        from hpc_gui.x11_session_support import configure_x11_provider_for_profile as _cfg_x11
+
+        _cfg_x11(profile, ssh)
+    except Exception as exc:
+        _log.warning("X11: provider wiring failed (%s: %s)", exc.__class__.__name__, exc)
+    active_attempt = connection_attempt or getattr(model, "_wx_active_connection", None)
+    if active_attempt is not None and not active_attempt.register(ssh):
+        raise RuntimeError("connection cancelled")
+    if active_attempt is not None:
+        ssh._connection_cancelled = active_attempt.is_cancelled  # type: ignore[attr-defined]
     try:
         ssh.connect()
         return {
@@ -312,6 +272,9 @@ def connect_profile(profile: dict[str, Any], model: "WxConnectionModel") -> dict
     except Exception:
         ssh.close()
         raise
+    finally:
+        if active_attempt is not None:
+            active_attempt.clear(ssh)
 
 
 class WxConnectionModel:
@@ -328,6 +291,7 @@ class WxConnectionModel:
         # result over a newer attempt's state (CONN-002/CONN-003).
         self._wx_attempt = 0
         self._wx_host_closed = False
+        self._wx_active_connection = ActiveConnectionAttempt()
 
     def report_connection_progress(self, message: str) -> None:
         callback = self.progress_callback
@@ -390,6 +354,7 @@ class WxConnectionModel:
 def build_master_ask_factory(host):
     """Return an ``ask_master(confirm)`` promoter bound to ``host``."""
     cache: dict[str, str] = {"value": ""}
+    retry = {"wrong": False}
 
     def _load_cached():
         try:
@@ -420,6 +385,13 @@ def build_master_ask_factory(host):
             raise RuntimeError("wxPython is not installed") from exc
         dlg = wx.Dialog(host, title=t("login.master_create_title") if confirm else t("login.master_unlock_title"))
         sizer = wx.BoxSizer(wx.VERTICAL)
+        if retry["wrong"] and not confirm:
+            # Say why the prompt is back instead of silently asking again.
+            retry["wrong"] = False
+            wrong = wx.StaticText(dlg, label=t("login.err_master_wrong"))
+            wrong.SetForegroundColour(wx.Colour(180, 0, 0))
+            wrong.Wrap(400)
+            sizer.Add(wrong, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 12)
         prompt = wx.StaticText(dlg, label=t("login.master_create_prompt") if confirm else t("login.master_unlock_prompt"))
         prompt.Wrap(400)
         sizer.Add(prompt, 0, wx.EXPAND | wx.ALL, 12)
@@ -447,6 +419,9 @@ def build_master_ask_factory(host):
         sizer.Add(btns, 0, wx.EXPAND | wx.ALL, 12)
         dlg.SetSizer(sizer)
         dlg.Fit()
+        from hpc_gui.wx_view_support import refit_dialog_when_shown
+
+        refit_dialog_when_shown(wx, dlg)
         pwd_ctrl.SetFocus()
         result = dlg.ShowModal()
         pwd_val = pwd_ctrl.GetValue().strip()
@@ -470,7 +445,12 @@ def build_master_ask_factory(host):
                 wx.MessageBox(t("connection.master_password_store_failed").format(error=exc), t("login.err_title"), wx.OK | wx.ICON_WARNING)
         return pwd_val
 
+    def notify_wrong() -> None:
+        cache["value"] = ""
+        retry["wrong"] = True
+
     ask_master._cache = cache  # type: ignore
+    ask_master.notify_wrong = notify_wrong  # type: ignore
     return ask_master
 
 

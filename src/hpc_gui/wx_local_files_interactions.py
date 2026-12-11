@@ -4,10 +4,12 @@ from hpc_gui.core.i18n import t
 from hpc_gui.wx_local_files_model import LocalEntry
 from hpc_gui.services.file_context_actions import context_selection
 from hpc_gui.wx_smart_file_open import open_local_file
+from hpc_gui.wx_view_support import list_item_index_at_client_point
 
 def install_interactions(view):
     active_tab_state = view.active_tab_state
     create_tab = view.create_tab
+    download_remote = view.download_remote
     host = view.host
     labels = view.labels
     model = view.model
@@ -52,7 +54,7 @@ def install_interactions(view):
         # Use HitTest to find entry under cursor
         pos = event.GetPosition()
         # For middle down, position is client coordinates
-        idx, _flags = listing.HitTest(pos)
+        idx = list_item_index_at_client_point(listing, pos)
         if idx >= 0 and idx < len(tstate["entries"]):
             entry = tstate["entries"][idx]
             if entry.is_dir:
@@ -82,7 +84,11 @@ def install_interactions(view):
         entries = tstate["entries"]
         position = event.GetPosition()
         keyboard_context = position == wx.DefaultPosition or (position.x < 0 and position.y < 0)
-        index = -1 if keyboard_context else listing.HitTest(listing.ScreenToClient(position))[0]
+        index = (
+            -1
+            if keyboard_context
+            else list_item_index_at_client_point(listing, listing.ScreenToClient(position))
+        )
         if index >= 0 and not listing.IsSelected(index):
             for selected_index in range(listing.GetItemCount()):
                 listing.Select(selected_index, False)
@@ -104,9 +110,19 @@ def install_interactions(view):
         actions = tuple(action for action in visible_actions(selection, remote=False) if action != "upload" or upload)
         for action in actions:
             item = menu.Append(wx.ID_ANY, t(labels.get(action, "help.help_title")))
-            listing.Bind(wx.EVT_MENU, lambda _event, action=action: run_action(action), item)
-        listing.PopupMenu(menu)
-        menu.Destroy()
+            listing.Bind(
+                wx.EVT_MENU,
+                lambda _event, action=action: run_action(action),
+                id=item.GetId(),
+            )
+        from hpc_gui.wx_file_lint import append_file_lint_actions
+
+        append_file_lint_actions(menu, selection, view.lint_selection, host,
+                                 current=lambda: not view.state["closed"] and not tstate.get("closed"))
+        try:
+            listing.PopupMenu(menu)
+        finally:
+            menu.Destroy()
 
     def selected_entries() -> list[LocalEntry]:
         tstate = active_tab_state()
@@ -124,7 +140,27 @@ def install_interactions(view):
             return
         listing = tstate["listing"]
         if event.ControlDown() and event.GetKeyCode() in (ord("C"), ord("X"), ord("V")):
-            run_action({ord("C"): "copy", ord("X"): "cut", ord("V"): "paste"}[event.GetKeyCode()])
+            key = event.GetKeyCode()
+            if key == ord("V") and callable(download_remote):
+                from hpc_gui.services.file_clipboard import get_file_clipboard
+
+                remote_clip = get_file_clipboard().get()
+                if remote_clip and remote_clip.paths:
+                    dialog = wx.DirDialog(
+                        host,
+                        t("dirs.select_local_folder"),
+                        defaultPath=str(tstate["path"]),
+                        style=wx.DD_DEFAULT_STYLE | wx.DD_DIR_MUST_EXIST,
+                    )
+                    try:
+                        if dialog.ShowModal() == wx.ID_OK:
+                            download_remote(
+                                tuple(remote_clip.paths), dialog.GetPath()
+                            )
+                    finally:
+                        dialog.Destroy()
+                    return
+            run_action({ord("C"): "copy", ord("X"): "cut", ord("V"): "paste"}[key])
             return
         if event.ControlDown() and event.GetKeyCode() == ord("A"):
             for index in range(listing.GetItemCount()):

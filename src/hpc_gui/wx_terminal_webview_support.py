@@ -101,5 +101,5 @@ def build_terminal_diagnostic_text(reason: str, wx_module) -> str:
         f"Python: {_sys.version.split()[0]} platform={_pl.system()} {_pl.release()}\n"
         f"WebView backend: {backend}\n"
         f"Expected: WebView2/Edge on Windows, WebKit2 on Linux/macOS; install WebView2 Runtime or libwebkit2gtk.\n"
-        f"Assets expected: wx_index.html, wx_bridge.js, xterm.js, xterm.css, addon-fit.js under assets/terminal/ (vendored, no CDN).\n"
+        f"Assets expected: wx_index.html, wx_session.js, wx_bridge.js, xterm.js, xterm.css, addon-fit.js under assets/terminal/ (vendored, no CDN).\n"
     )

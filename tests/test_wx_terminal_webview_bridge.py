@@ -10,12 +10,14 @@ import pathlib
 from hpc_gui.wx_terminal_webview import WxTerminalWebViewPanel, _is_webview_available
 from support.subprocess_environment import project_python_environment
 from wx_terminal_webview_support import ASSETS, _fake_ssh, _show_frame_with_panel, _wait_for_ready
+from support.webview2_profile import run_isolated_webview2
 
 @pytest.mark.contract
 def test_wx_terminal_webview_assets_are_local_and_vendored():
     # Wave 73 security: vendored only, no CDN, connect-src 'none'
     page = (ASSETS / "wx_index.html").read_text(encoding="utf-8")
     bridge = (ASSETS / "wx_bridge.js").read_text(encoding="utf-8")
+    diagnostics = (ASSETS / "wx_diagnostics.js").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page, "no CDN"
     assert "qrc:///" not in page and "QWebChannel" not in page and "PySide6" not in page
     assert "connect-src 'none'" in page
@@ -25,7 +27,11 @@ def test_wx_terminal_webview_assets_are_local_and_vendored():
     # Single bridge: one handler, structured JSON
     assert bridge.count("postMessage") >= 2  # ready + input + resize
     assert '"type":"ready"' in bridge or '"type": "ready"' in bridge or "type" in bridge
-    for name in ("xterm.js", "xterm.css", "addon-fit.js", "wx_bridge.js", "wx_index.html"):
+    assert "window.hpcDiagnostics = {create}" in diagnostics
+    for name in (
+        "xterm.js", "xterm.css", "addon-fit.js", "wx_session.js",
+        "wx_diagnostics.js", "wx_bridge.js", "wx_index.html",
+    ):
         assert (ASSETS / name).is_file(), name
     # Ensure no remote fetch
     assert "fetch(" not in bridge and "XMLHttpRequest" not in bridge
@@ -37,7 +43,6 @@ def test_wx_terminal_webview_page_loads_and_posts_ready():
     if not _is_webview_available():
         pytest.skip("WebView backend unavailable — fallback diagnostic expected")
     # Run in subprocess to isolate WebView MainLoop hang from pytest process
-    import subprocess
     import sys
     import textwrap
 
@@ -95,7 +100,7 @@ def test_wx_terminal_webview_page_loads_and_posts_ready():
         os._exit(0)
     """)
     env = project_python_environment(pathlib.Path(__file__).parents[1])
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env=env)
+    result = run_isolated_webview2([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env=env)
     assert result.returncode == 0, f"subprocess failed: {result.stdout}\n{result.stderr}"
 
 
@@ -140,8 +145,10 @@ def test_wx_terminal_external_navigation_blocked():
 @pytest.mark.audit
 def test_wx_terminal_single_bridge_and_no_splitlines():
     src = pathlib.Path("src/hpc_gui/wx_terminal_webview.py").read_text(encoding="utf-8")
-    # One handler
-    assert 'AddScriptMessageHandler("hpc")' in src or "AddScriptMessageHandler('hpc')" in src or 'AddScriptMessageHandler("hpc")' in src
+    handler_src = pathlib.Path("src/hpc_gui/wx_terminal_webview_message_handler.py").read_text(encoding="utf-8")
+    assert "register_terminal_message_handler" in src
+    assert '("hpc", "wx_msg")' in handler_src
+    assert "AddScriptMessageHandler(name)" in handler_src
     # No splitlines in webview path
     # The only splitlines in the file should be in comments or not in hpc_write
     # Ensure hpc_write does not contain splitlines
@@ -188,6 +195,7 @@ def test_wx_terminal_close_releases_native_webview():
     panel._resize_timer = None
     panel._gtk_ack_timer = None
     panel._stop_fragment_ack_timer = lambda: None
+    panel._stop_fragment_response_timer = lambda: None
     panel._gtk_queue = type("Queue", (), {"reset": lambda self: None})()
     panel._gtk_screen_snapshot = None
     panel._gtk_query_pending = False

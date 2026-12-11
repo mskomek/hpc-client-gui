@@ -3,14 +3,26 @@
 from __future__ import annotations
 
 
-def prepare_visible_frame(app, frame, wx_module):
-    """Map and lay out a test frame before synthesizing pointer coordinates."""
-    frame.SetSize(wx_module.Size(1100, 760))
+def prepare_visible_frame(app, frame, wx_module, *, frame_size=(1100, 760)):
+    """Map a test frame and wait for native size allocation to settle."""
+    frame.SetSize(wx_module.Size(*frame_size))
     frame.Show()
-    frame.Layout()
-    frame.SendSizeEvent()
-    app.ProcessPendingEvents()
-    wx_module.YieldIfNeeded()
+    previous_size = None
+    stable_size_rounds = 0
+    for _ in range(50):
+        frame.Layout()
+        frame.SendSizeEvent()
+        app.ProcessPendingEvents()
+        wx_module.YieldIfNeeded()
+        client_size = frame.GetClientSize()
+        if client_size == previous_size:
+            stable_size_rounds += 1
+        else:
+            stable_size_rounds = 0
+        previous_size = client_size
+        if frame.IsShownOnScreen() and stable_size_rounds >= 2:
+            break
+        wx_module.MilliSleep(10)
     frame.Layout()
     app.ProcessPendingEvents()
     return frame
@@ -41,6 +53,21 @@ def context_menu_screen_point(listing, row: int, wx_module):
             if hit_row == row:
                 return listing.ClientToScreen(wx_module.Point(x, y))
     raise AssertionError(f"row {row} has no hit-testable context-menu point")
+
+
+def context_menu_background_screen_point(listing, wx_module):
+    """Return a visible blank point the production list hit test treats as background."""
+    from hpc_gui.wx_view_support import list_item_index_at_client_point
+
+    size = listing.GetClientSize()
+    if size.width <= 0 or size.height <= 0:
+        raise AssertionError("listing has no visible client area")
+    x = min(5, size.width - 1)
+    for y in range(size.height - 1, -1, -1):
+        point = wx_module.Point(x, y)
+        if list_item_index_at_client_point(listing, point) < 0:
+            return listing.ClientToScreen(point)
+    raise AssertionError("listing has no hit-testable background point")
 
 
 def notebook_context_screen_point(notebook, page: int, wx_module):

@@ -64,12 +64,12 @@ def test_wx_a11y_focus_order_and_labels():
 
 @pytest.mark.audit
 @pytest.mark.regression
-@pytest.mark.artifact_dependent
 def test_wx_a11y_terminal_limits_documented():
     import pathlib
     p = pathlib.Path("audit/A11Y_AUDIT.md")
     assert p.is_file(), "A11Y audit doc should exist"
     text = p.read_text(encoding="utf-8")
-    assert "Terminal uses `wx.TextCtrl` with custom `EVT_CHAR` handling for PTY" in text
-    assert "Full screen-reader semantics for ANSI colors are limited" in text
-    assert "Core workflows (input, Find, Clear, Font) are keyboard operable." in text
+    assert "`wx.html2.WebView`" in text
+    assert "xterm.js" in text
+    assert "screen-reader semantics have not been evaluated" in text.lower()
+    assert "physical keyboard acceptance" in text.lower()

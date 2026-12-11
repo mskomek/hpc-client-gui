@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from hpc_gui._wx_transfer_common import is_safe
+from hpc_gui._wx_transfer_common import (
+    gauge_range_value, is_safe, reset_progress, update_button_state,
+)
+from hpc_gui._wx_transfer_status import cleanup_transfer, refresh_status, set_progress_status, set_status
 from hpc_gui.core.i18n import t
 
 
@@ -19,22 +22,26 @@ def bind_detached(host, state: dict[str, Any], controls: dict[str, Any]):
         if not is_safe(host, state, controls.get("detail")):
             return
         try:
+            if event in {"started", "completed", "failed", "removed"}:
+                reset_progress(state, item)
             if event == "started":
-                controls["detail"].SetLabel(t("transfer.active_item").format(item=item.label()))
+                set_status(state, controls["detail"], "transfer.active_item", item=item.label())
             elif event == "completed":
-                controls["detail"].SetLabel(t("transfer.completed_tab"))
+                set_status(state, controls["detail"], "transfer.completed_tab")
             elif event == "failed":
-                controls["detail"].SetLabel(t("transfer.errors_tab"))
+                set_status(state, controls["detail"], "transfer.errors_tab")
+            update_button_state(host, state, controls, False)
         except RuntimeError:
             return
 
-    def update_progress(item, done, total):
+    def update_progress(item, done, total, *, now=None):
         if not is_safe(host, state, controls.get("detail")):
             return
         try:
-            controls["gauge"].SetRange(max(1, int(total)))
-            controls["gauge"].SetValue(min(max(0, int(done)), controls["gauge"].GetRange()))
-            controls["detail"].SetLabel(t("transfer.progress_detail").format(item=item.label(), done=done, total=total, speed="", eta=""))
+            maximum, value = gauge_range_value(done, total)
+            controls["gauge"].SetRange(maximum)
+            controls["gauge"].SetValue(value)
+            set_progress_status(state, controls["detail"], item, done, total, now=now)
         except RuntimeError:
             return
 
@@ -46,11 +53,11 @@ def bind_detached(host, state: dict[str, Any], controls: dict[str, Any]):
             if controller_value and controller_value.engine.failed:
                 last = controller_value.engine.failed[-1][1] if controller_value.engine.failed else ""
                 if last == "cancelled":
-                    controls["detail"].SetLabel(t("transfer.cancelled"))
+                    set_status(state, controls["detail"], "transfer.cancelled")
                 else:
-                    controls["detail"].SetLabel(t("transfer.errors_tab"))
+                    set_status(state, controls["detail"], "transfer.errors_tab")
             elif controller_value:
-                controls["detail"].SetLabel(t("transfer.completed_tab"))
+                set_status(state, controls["detail"], "transfer.completed_tab")
             controls["cancel"].Disable()
         except RuntimeError:
             return
@@ -59,7 +66,7 @@ def bind_detached(host, state: dict[str, Any], controls: dict[str, Any]):
         if not is_safe(host, state, controls.get("detail")):
             return
         try:
-            controls["detail"].SetLabel(t("transfer.errors_tab"))
+            set_status(state, controls["detail"], "transfer.errors_tab")
             controls["cancel"].Disable()
         except RuntimeError:
             return
@@ -78,43 +85,20 @@ def bind_detached(host, state: dict[str, Any], controls: dict[str, Any]):
                         m2()
             if is_safe(host, state, controls.get("detail")):
                 try:
-                    controls["detail"].SetLabel(t("transfer.cancelled"))
+                    set_status(state, controls["detail"], "transfer.cancelled")
                     controls["cancel"].Disable()
                 except RuntimeError:
                     pass
 
-    def close(_event):
-        state["closed"] = True
-        try:
-            from hpc_gui.core.i18n import unsubscribe_language_change as _unsub
-
-            _unsub(refresh_labels)
-        except Exception:
-            pass
-        value = state.get("controller")
-        if value and not value.engine.wait(0):
+    def close(_event=None):
+        if cleanup_transfer(state, refresh_labels):
             try:
-                m = getattr(value, "cancel_all", None) or getattr(value, "cancel", None)
-                if callable(m):
-                    m()
-                else:
-                    eng = getattr(value, "engine", None)
-                    if eng:
-                        m2 = getattr(eng, "cancel_all", None) or getattr(eng, "cancel", None)
-                        if callable(m2):
-                            m2()
-            except Exception:
+                host.Hide()
+                host.Destroy()
+            except RuntimeError:
                 pass
-        try:
-            host.Hide()
-            host.Destroy()
-        except Exception:
-            pass
         if _event is not None:
-            try:
-                _event.Skip()
-            except Exception:
-                pass
+            _event.Skip()
 
     def refresh_labels(_language=None):
         if state.get("closed"):
@@ -123,17 +107,9 @@ def bind_detached(host, state: dict[str, Any], controls: dict[str, Any]):
             host.set_host_title(t("transfer.ftp_activity_title"))
             controls["title"].SetLabel(t("transfer.ftp_activity_title"))
             controls["cancel"].SetLabel(t("transfer.cancel"))
-            current = controls["detail"].GetLabel()
-            cv = state.get("controller")
-            if cv and cv.engine.failed:
-                last = cv.engine.failed[-1][1] if cv.engine.failed else ""
-                if last == "cancelled":
-                    controls["detail"].SetLabel(t("transfer.cancelled"))
-                else:
-                    controls["detail"].SetLabel(t("transfer.errors_tab"))
-            elif cv and not cv.engine.pending and not cv.engine.failed:
-                if current in (t("transfer.no_active_transfer"), t("transfer.completed_tab"), t("transfer.errors_tab"), t("transfer.cancelled")) or "—" not in current:
-                    controls["detail"].SetLabel(t("transfer.completed_tab"))
+            refresh_status(state, controls["detail"])
+            update_button_state(host, state, controls, False)
+            host.Layout()
         except RuntimeError:
             return
 

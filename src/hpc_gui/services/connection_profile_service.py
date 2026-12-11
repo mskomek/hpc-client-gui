@@ -54,6 +54,16 @@ def load_profile_by_name(name: str) -> dict[str, Any] | None:
     return next((p for p in load_profiles() if p.get("name") == clean), None)
 
 
+def _notify_wrong_master(ask_master) -> None:
+    """Let the prompt say the previous encryption password was wrong."""
+    notify = getattr(ask_master, "notify_wrong", None)
+    if callable(notify):
+        try:
+            notify()
+        except Exception:
+            pass
+
+
 def _decrypt_saved_password(
     profile: dict[str, Any],
     ask_master: AskMasterCallback | None,
@@ -87,6 +97,7 @@ def _decrypt_saved_password(
         # Check if ask_master is wired to a cache that was cleared; second
         # call should prompt the user again. If second master is None or
         # same as first and still fails, we treat as wrong password.
+        _notify_wrong_master(ask_master)
         try:
             master2 = ask_master(False)
         except Exception:
@@ -263,6 +274,13 @@ def save_profile(
     # Never carry stale master-derived fields unless explicitly set by secret_patch.
     # collected may have been produced without those fields (dialog pops them).
     prof = merge_profile_patch(existing, patch, remove_keys=remove_keys)
+    # Explicit provider clears differ from an omitted field (inherit).
+    for field in ("provider_template", "system_template_source"):
+        if field in patch and patch[field] is None:
+            prof.pop(field, None)
+    system = prof.get("system")
+    if isinstance(system, dict) and "provider_template" in system and system["provider_template"] is None:
+        prof["system"] = {key: value for key, value in system.items() if key != "provider_template"}
 
     # Enforce only one authoritative scheme.
     if "password_keychain_ref" in prof:
@@ -401,6 +419,7 @@ def resolve_password_for_connect(
                 update_settings({"master_password_dpapi": ""})
             except Exception:
                 pass
+            _notify_wrong_master(ask_master)
             try:
                 master2 = ask_master(False)
             except Exception:

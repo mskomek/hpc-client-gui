@@ -6,6 +6,7 @@ from hpc_gui.core.i18n import t
 from hpc_gui.services.file_context_actions import FILE_CONTEXT_LABEL_KEYS, context_selection
 from hpc_gui.services.file_open import detect_file_type, smart_open_preferences
 from hpc_gui.wx_smart_file_open import choose_smart_open
+from hpc_gui.wx_view_support import list_item_index_at_client_point
 
 
 def install_interactions(view):
@@ -108,7 +109,7 @@ def install_interactions(view):
             return
         listing = tstate["listing"]
         pos = event.GetPosition()
-        idx, _ = listing.HitTest(pos)
+        idx = list_item_index_at_client_point(listing, pos)
         if 0 <= idx < len(tstate["entries"]):
             entry = tstate["entries"][idx]
             if entry.is_dir:
@@ -135,7 +136,11 @@ def install_interactions(view):
         entries = tstate["entries"]
         position = event.GetPosition()
         keyboard_context = position == wx.DefaultPosition or (position.x < 0 and position.y < 0)
-        index = -1 if keyboard_context else listing.HitTest(listing.ScreenToClient(position))[0]
+        index = (
+            -1
+            if keyboard_context
+            else list_item_index_at_client_point(listing, listing.ScreenToClient(position))
+        )
         if index >= 0 and not listing.IsSelected(index):
             for selected_index in range(listing.GetItemCount()):
                 listing.Select(selected_index, False)
@@ -170,9 +175,19 @@ def install_interactions(view):
         for action in actions:
             item = menu.Append(wx.ID_ANY, t(labels.get(action, f"dirs.{action}")))
             target_dir = clicked.path if clicked and clicked.is_dir else tstate["path"]
-            listing.Bind(wx.EVT_MENU, lambda _event, action=action, target=target_dir: run_action(action, selected, target), item)
-        listing.PopupMenu(menu)
-        menu.Destroy()
+            listing.Bind(
+                wx.EVT_MENU,
+                lambda _event, action=action, target=target_dir: run_action(action, selected, target),
+                id=item.GetId(),
+            )
+        from hpc_gui.wx_file_lint import append_file_lint_actions
+
+        append_file_lint_actions(menu, selection, view.lint_selection, host,
+                                 current=lambda: not view.state["closed"] and not tstate.get("closed"))
+        try:
+            listing.PopupMenu(menu)
+        finally:
+            menu.Destroy()
 
     view.key_down = key_down
     view.activate = activate

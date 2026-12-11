@@ -47,6 +47,29 @@ def _needs(block: str) -> list[str]:
                 break
     return collected
 
+
+def _run_scripts(text: str) -> list[str]:
+    """Collect step shell bodies, including block-style YAML run values."""
+    lines = text.splitlines()
+    scripts: list[str] = []
+    index = 0
+    while index < len(lines):
+        match = re.match(r"^(?P<indent>\s*)run:\s*(?P<body>.*)$", lines[index])
+        if not match:
+            index += 1
+            continue
+        run_indent = len(match.group("indent"))
+        body = [match.group("body")]
+        index += 1
+        while index < len(lines):
+            line = lines[index]
+            if line.strip() and len(line) - len(line.lstrip()) <= run_indent:
+                break
+            body.append(line)
+            index += 1
+        scripts.append("\n".join(body))
+    return scripts
+
 @pytest.mark.release
 @pytest.mark.semantic
 
@@ -61,6 +84,29 @@ def test_inputs_define_explicit_signed_default_and_opt_in_publication():
     assert re.search(r"^\s+- unsigned$", mode_block, re.MULTILINE)
     assert re.search(r"default: signed", mode_block)
 
+
+@pytest.mark.release
+@pytest.mark.semantic
+def test_release_version_is_validated_before_use_in_shell_or_artifact_paths():
+    validator = _job_block("validate-release-version")
+    assert "RELEASE_VERSION: ${{ inputs.version }}" in validator
+    assert "re.fullmatch(pattern, version)" in validator
+    assert "outputs:" in validator
+    assert "version: ${{ steps.validate.outputs.version }}" in validator
+
+    validated = "${{ needs.validate-release-version.outputs.version }}"
+    job_names = re.findall(r"(?m)^  ([\w-]+):\s*$", TEXT)
+    for job_name in job_names:
+        block = _job_block(job_name)
+        if validated in block:
+            assert "validate-release-version" in _needs(block), job_name
+
+    assert all(
+        "${{ github.event.inputs.version }}" not in script
+        and "${{ inputs.version }}" not in script
+        for script in _run_scripts(TEXT)
+    )
+
 @pytest.mark.release
 @pytest.mark.semantic
 
@@ -68,6 +114,7 @@ def test_dry_run_can_never_publish():
     publish = _job_block("publish-release")
     publish_if = next(line.strip() for line in publish.splitlines() if line.strip().startswith("if:"))
     assert "always()" in publish_if
+    assert "needs.validate-release-version.result == 'success'" in publish_if
     assert "needs.release-gate.result == 'success'" in publish_if
     assert "inputs.publish == true" in publish_if
     assert "github.event.inputs.publish == 'true'" in publish_if
@@ -86,6 +133,15 @@ def test_dry_run_can_never_publish():
         assert required in gate_needs
     assert "release-gate" in _needs(publish)
     assert "softprops/action-gh-release" in publish
+    assert "contents: write" in publish
+
+
+@pytest.mark.release
+@pytest.mark.semantic
+def test_release_workflow_limits_write_permission_to_publication_job():
+    permissions = TEXT.split("permissions:", 1)[1].split("jobs:", 1)[0]
+    assert "contents: read" in permissions
+    assert "contents: write" not in permissions
 
 @pytest.mark.release
 @pytest.mark.semantic
@@ -104,6 +160,26 @@ def test_build_jobs_always_produce_unsigned_candidates():
         build = _job_block(f"build-macos-{arch}")
         assert f"hpc-client-gui-macos-{arch}-candidate-" in build
         assert "-unsigned-" not in build
+
+
+@pytest.mark.release
+@pytest.mark.semantic
+def test_macos_candidate_artifact_layout_stays_under_release_root():
+    release_root = "dist/releases/v${{ needs.validate-release-version.outputs.version }}"
+    for arch in ("arm64", "x86_64"):
+        build = _job_block(f"build-macos-{arch}")
+        candidate = build.split(f"name: Upload {arch} Mac candidate artifacts", 1)[1]
+        candidate = candidate.split("- name:", 1)[0]
+        candidate_paths = re.findall(r"(?m)^\s+(dist/\S.*)$", candidate)
+        assert candidate_paths
+        assert all(path.startswith(f"{release_root}/") for path in candidate_paths)
+        smoke_upload = build.split(f"name: Upload {arch} smoke executable evidence", 1)[1]
+        smoke_upload = smoke_upload.split("- name:", 1)[0]
+        assert f"hpc-client-gui-macos-{arch}-smoke-executable-" in smoke_upload
+        assert "dist/HPC Client GUI.app/Contents/MacOS/HPC Client GUI" in smoke_upload
+        assert "always()" in smoke_upload
+        assert "hashFiles(" in smoke_upload
+        assert "if-no-files-found: error" in smoke_upload
 
 @pytest.mark.release
 @pytest.mark.semantic
@@ -225,7 +301,7 @@ def test_manual_release_jobs_share_the_release_preflight():
     # Wire-heavy suites must stay isolated in their own processes while
     # remaining part of the same gates (nothing skipped).
     assert "ISOLATED_WIRE_FILES" in shared
-    assert "tests/test_ftp_widget.py" in shared
+    assert "tests/test_ftp_widget.py" not in shared
     assert "tests/test_download_cancel_wire.py" in shared
     assert "--cov-append" in shared
     linux = _job_block("build-linux")
@@ -251,3 +327,15 @@ def test_release_notes_are_generated_from_the_changelog():
         block = _job_block(job)
         assert "RELEASE_NOTES.md" in block
         assert "src/hpc_gui/docs/CHANGELOG.md" in block
+
+
+@pytest.mark.release
+@pytest.mark.semantic
+def test_acceptance_upload_hashes_candidate_bound_manual_evidence_files():
+    job = _job_block("submit-final-v2-acceptance")
+    assert "manual_evidence_run_id" in TEXT
+    assert "final-v2-manual-evidence-${{ needs.validate-release-version.outputs.version }}" in job
+    assert "run-id: ${{ inputs.manual_evidence_run_id }}" in job
+    assert "--evidence-root manual-evidence" in job
+    validator = _job_block("validate-release-version")
+    assert "acceptance mode requires a manual_evidence_run_id" in validator

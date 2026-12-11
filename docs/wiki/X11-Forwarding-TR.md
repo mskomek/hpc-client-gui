@@ -2,89 +2,100 @@
 
 > English: [[X11-Forwarding]]
 
-X11 yönlendirme, uzak bir **grafiksel** uygulamayı — MATLAB, ParaView ve
-benzerleri — yerel ekranınızda gösterir. Toplu işler, terminal iş yükleri,
-dosya aktarımları veya iş yönetimi için **gerekmez** ve kapalı bırakmanın hiçbir
-maliyeti yoktur.
+X11 yönlendirme, uzak sunucudaki **grafik** bir programı (örneğin MATLAB ya da
+ParaView) kendi ekranınızda gösterir. Toplu işler, terminal çalışması, dosya
+aktarımı ve iş yönetimi için **gerekmez**. Kapalı tutmanın bir bedeli yoktur.
 
-X11 arka planda çalışır. Ayrı bir X11 sekmesi yoktur: bağlantıda
-etkinleştirirsiniz ve grafiksel uygulamaları komut olarak başlatırsınız.
+X11, MobaXterm'de olduğu gibi normal terminal oturumunun içinde çalışır. Ayrı
+bir X11 sekmesi yoktur: bağlantı profilinde X11'i işaretler, bağlanır ve grafik
+programın komutunu terminale yazarsınız.
 
-## Etkinleştirme
+## Adım adım
 
-Bağlantı formundaki **Enable X11 forwarding (for GUI apps)** seçeneği. İlgili
-üç seçenek Ayarlar'da, Connection and X11 bölümünde bulunur:
+1. Bağlantı profilini açın ve **X11 yönlendirme (grafik arayüzlü uygulamalar
+   için)** kutusunu işaretleyin.
+2. Bağlanın. Terminalde bir durum satırı görünür, örneğin
+   `[X11] Hazır (kısıtlı)`.
+3. Terminale grafik bir program yazın, örneğin `xclock`. Programın penceresi
+   masaüstünüzde açılır.
 
-- **When X11 is enabled, check/download/start required tools** — bağlanırken
-  gerekli yardımcılar denetlenir ve eksikse onayınızla indirilip başlatılır.
-- **Close VcXsrv when the app exits** — VcXsrv'i uygulama başlattıysa PID ile
-  kapatılır.
-- **Close X11/SSH processes on exit** — uygulamanın başlattığı plink/ssh
-  süreçleri sonlandırılır.
+## Çalıştığını sınama
 
-## Windows: plink + VcXsrv
+Önce bağlantıyı kontrol edin:
 
-Windows'ta yol, `127.0.0.1:6000` üzerinde dinleyen **VcXsrv** X sunucusuyla
-birlikte `plink.exe -X` şeklindedir.
+```bash
+echo $DISPLAY
+```
 
-**İkisi de çalıştırılabilir dosyayla birlikte gelmez.** Biri eksik olduğunda
-hiçbir şey indirilmeden önce size sorulur — istem dosyanın adını ve boyutunu
-belirtir — ve dilerseniz onları kendiniz kurabilirsiniz. Bir kurulum dosyası
-için kararlı bir sağlama toplamı veya imza yoksa uygulama bunu söyler ve
-çalıştırmadan önce yeniden sorar; reddetmek, sessizce devam etmek yerine
-doğrulanmamış kurulum dosyasını geri çevirir.
+Bu komut `localhost:10.0` gibi bir değer yazmalıdır. Boş çıkarsa yönlendirme
+kurulmamıştır; nedeni terminaldeki `[X11]` satırında yazar.
 
-Sık karşılaşılan hatalar ayrı ayrı bildirilir: `plink.exe` hazırlanamadı,
-VcXsrv başlatılamadı (güvenlik duvarı veya izin sorunu), VcXsrv başlayıp hemen
-çıktı ya da VcXsrv çalışıyor görünüyor ama 6000 portu hiç açılmadı.
+Sonra bir deneme penceresi açın. Klasik deneme şudur:
 
-Uzak bir grafiksel uygulamayı başlatmadan önce VcXsrv'i çalıştırın. Oturum
-başladığında çalıştırılan komut ekrana yazılır ve pencere ayrı olarak açılır.
+```bash
+xclock
+```
 
-## Linux: sistem OpenSSH
+Birçok kümede `xclock` ya da `xeyes` gibi küçük X araçları kurulu değildir; o
+zaman terminal `xclock: command not found` yazar. Bu, X11'in bozuk olduğu
+anlamına **gelmez**. Bunun yerine neredeyse her zaman kurulu olan Python'u
+kullanın:
 
-Linux'ta X11 yönlendirme **sistem OpenSSH istemcisini** `-X` veya `-Y` ile
-kullanır. Windows'un plink/VcXsrv yolunu **kullanmaz** ve hiçbir şey
-indirilmez.
+```bash
+python3 -c "import tkinter as t; r=t.Tk(); r.title('X11 testi'); t.Label(r,text='X11 calisiyor',padx=40,pady=30).pack(); r.after(8000,r.destroy); r.mainloop()"
+```
 
-Gereksinimler: OpenSSH istemcisinin kurulu olması, zaten çalışan bir X sunucusu
-(masaüstü oturumunuz) ve ortamda ayarlı bir `DISPLAY` değişkeni.
+8 saniyeliğine küçük bir "X11 testi" penceresi açılır. Python
+`No module named tkinter` derse kümenin modüllerinden bir program deneyin
+(`module avail`, ardından `module load ...`).
 
-Başlatma bilinçli olarak etkileşimsizdir: yönlendirme hataları X11 olmadan
-sessizce devam etmek yerine açıkça bildirilir ve ana bilgisayar anahtarı
-denetimi profilin ilkesini izler — `strict` katı denetime, aksi hâlde
-`accept-new` değerine karşılık gelir. Bu yolda parola ile kimlik doğrulama
-denenmez, çünkü istem gizli bir konsolda görünüp kilitlenirdi; **Linux'ta
-anahtar kullanın**.
+## Windows: yerleşik X sunucusu
 
-## Hangi bayrak: `-X` mi `-Y` mi
+Windows sürümü kendi X sunucusunu (VcXsrv 21.1.16.1) içerir. Hiçbir şey kurmanız
+ya da başlatmanız gerekmez. Uygulama, bir X11 oturumu gerektiğinde sunucuyu
+başlatır ve uygulama kapanınca kapatır.
 
-`-Y` güvenilen yönlendirme, `-X` ise güvenilmeyen yönlendirmedir.
-Güvenilmeyen yönlendirme daha kısıtlayıcıdır ve bazı uygulamalar altında
-çalışmaz; güvenilen yönlendirme uzak uygulamaya yerel X sunucunuz üzerinde daha
-fazla erişim verir. Bu seçimi bağlantı taşır.
+- Uygulama sunucuya `127.0.0.1` üzerinden bağlanır ve sunucu yalnızca
+  uygulamanın gizli çerezine sahip programları kabul eder. Erişim denetimi
+  kapalı (`-ac`) olarak asla başlatılmaz. Windows bir kez VcXsrv'nin ağı
+  kullanıp kullanamayacağını sorabilir; yalnızca özel ağlara izin vermek
+  yeterlidir.
+- Bir programın penceresi açılması gerekirken görünmüyorsa bağlantı
+  penceresindeki **X11 kurulum kılavuzu…** düğmesini kullanın. Sunucunun durumunu ve
+  sonraki adımı gösterir.
 
-## Destek özeti
+## Linux ve macOS: kendi X sunucunuz
 
-| Senaryo | Durum | Notlar |
-|---|---|---|
-| Windows, plink + VcXsrv | Önerilen | Windows'ta en güvenilir yol |
-| Herhangi bir platform, anahtarla OpenSSH | Destekleniyor | `ssh -X/-Y` |
-| Parolayla OpenSSH | Sınırlı | Gizli istemler kilitleyebilir; Windows'ta plink, Linux'ta anahtar tercih edilir |
+Linux'ta uygulama masaüstü oturumunuzun X sunucusunu (`DISPLAY` ayarlı olmalıdır)
+ve `xauth` aracını kullanır. macOS'ta XQuartz'ı kurun, oturumu kapatıp yeniden
+açın, sonra bağlanın. Hiçbir şey kendiliğinden indirilmez.
+
+## Kısıtlı mı, güvenilir mi?
+
+- **Kısıtlı** (varsayılan, `ssh -X` gibi): uzak programlar diğer pencerelerin
+  ekran görüntüsünü alamaz ve diğer programların tuş vuruşlarını okuyamaz.
+  Programların çoğu bu modda çalışır.
+- **Güvenilir** (`ssh -Y` gibi): profilde **Güvenilir X11 (ssh -Y gibi)** kutusunu
+  işaretleyin. Yalnızca bir program kısıtlı modda çalışmadığında kullanın;
+  güvenilir programlar diğer pencereleri ve tuş vuruşlarını okuyabilir.
+
+Kısıtlı mod kurulamazsa o oturumda X11 kapalı kalır. Kendiliğinden güvenilir
+moda asla geçilmez.
+
+## Pano
+
+Windows'ta panoyu X programlarıyla paylaşmak **varsayılan olarak kapalıdır**:
+açıkken uzak programlar, kısıtlı modda bile Windows panosunu okuyabilir.
+Windows ile X programları arasında kopyala-yapıştır gerekiyorsa Ayarlar'da
+Bağlantı bölümünden açın. Değişiklik, açık X11 oturumu kalmadığında bir sonraki
+bağlantıda uygulanır.
 
 ## Başarım
 
-X11 yanıt süresi büyük ölçüde ağ kalitesine bağlıdır. Yüksek gecikmeli bir
-bağlantıda uzak grafiksel uygulama yavaş hissettirir ve bunu telafi eden bir
-istemci ayarı yoktur. Uzun etkileşimli oturumlar için sitenizin uzak masaüstü
-veya web tabanlı bir seçeneği olup olmadığını sorun.
-
-## Temizlik
-
-Yardımcı süreçler uygulama kapanırken temizlenir ve sahipsiz kalan süreçler
-savunmacı biçimde ele alınır. Yukarıdaki iki Ayarlar seçeneği, VcXsrv ile
-X11/SSH süreçlerinin uygulamayla birlikte kapatılıp kapatılmayacağını
-belirler.
+X11'in hızı ağa bağlıdır. Ağır 3B programlar yavaş olabilir ve hiçbir istemci
+ayarı yavaş bir bağlantıyı telafi edemez. Uzun etkileşimli çalışmalar için
+merkezinizin uzak masaüstü ya da web tabanlı bir seçenek sunup sunmadığını
+sorun.
 
 ## Ayrıca bkz.
 
