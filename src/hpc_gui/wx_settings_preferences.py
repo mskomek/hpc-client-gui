@@ -102,9 +102,16 @@ def build_settings_preferences(
         ("x11_autodeps", "login.x11_autodeps_label", True),
         ("close_vcxsrv_on_exit", "login.close_vcxsrv_label", True),
         ("close_x11_procs_on_exit", "login.close_x11_procs_label", True),
+        ("x11_share_clipboard", "settings.x11_share_clipboard_label", False),
         ("cli_external_access_enabled", "settings.cli_external_access_label", False),
     ):
         add_check(connection, key, label_key, default)
+    try:
+        clipboard_ctrl = controls.get("x11_share_clipboard")
+        if clipboard_ctrl is not None:
+            clipboard_ctrl.SetToolTip(t("settings.x11_share_clipboard_tip"))
+    except Exception:
+        pass
     profile_names = sorted({str(p.get("name") or "").strip() for p in profiles if str(p.get("name") or "").strip()}, key=str.casefold)
     add_choice(connection, "cli_default_profile", "settings.cli_default_profile_label", (("", "settings.cli_default_profile_none"), *((name, name) for name in profile_names)), "")
     add_choice(graphics, "terminal_graphics_mode", "settings.terminal_graphics_mode_label", GRAPHICS_MODES, "auto")
@@ -163,6 +170,11 @@ def build_settings_preferences(
                         choice.SetString(index, translated(option_key))
             elif control.GetClassName() == "wxCheckBox":
                 control.SetLabel(t(label_key))
+                if key == "x11_share_clipboard":
+                    try:
+                        control.SetToolTip(t("settings.x11_share_clipboard_tip"))
+                    except Exception:
+                        pass
         reset_graphics.SetLabel(t("settings.terminal_graphics_reset"))
         reset_remote.SetLabel(t("settings.ftp_reset_defaults"))
 

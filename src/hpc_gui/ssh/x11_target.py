@@ -35,6 +35,8 @@ class X11Target:
     path: str = ""
     cookie: bytes | None = None
     display_name: str = ""
+    xauth_exe: str = ""
+    xauthority: str = ""
 
 
 def _is_windows(platform: str | None) -> bool:
@@ -174,13 +176,19 @@ def posix_target_from_environ(
         return None
     if not display:
         return None
+    try:
+        xauthority_value = (environ.get("XAUTHORITY", "") or "").strip()
+    except Exception:
+        xauthority_value = ""
     target = parse_display(display, platform="posix")
     if target is None:
         return None
     cookie = xauth_cookie(display, run=run)
     if not cookie:
         return None
-    return replace(target, cookie=cookie)
+    return replace(
+        target, cookie=cookie, xauthority=xauthority_value, xauth_exe="xauth"
+    )
 
 
 def default_target_provider() -> Optional[Callable[[], X11Target | None]]:

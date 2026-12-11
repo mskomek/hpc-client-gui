@@ -327,6 +327,12 @@ class ConnectionDialogViewMixin:
             other_box.SetLabelText("Other")
         other_sizer = wx.StaticBoxSizer(other_box, wx.VERTICAL)
         self.cb_x11 = self._translated_label(wx.CheckBox, other_box, "login.x11_enable")
+        self.cb_x11_trusted = self._translated_label(wx.CheckBox, other_box, "login.x11_trusted")
+        self._translated_text(self.cb_x11_trusted, "SetToolTip", "login.x11_trusted_tip")
+        try:
+            self.cb_x11_trusted.Enable(False)
+        except Exception:
+            pass
         self.btn_x11_guide = self._translated_label(wx.Button, other_box, "x11setup.guide_button")
         self.cb_cli_allowed = self._translated_label(wx.CheckBox, other_box, "connection.cli_allowed")
         self.default_local_dir_ctrl = wx.TextCtrl(other_box)
@@ -337,6 +343,7 @@ class ConnectionDialogViewMixin:
         local_row.Add(btn_local_browse, 0)
         x11_row = wx.BoxSizer(wx.HORIZONTAL)
         x11_row.Add(self.cb_x11, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, self._dip(8))
+        x11_row.Add(self.cb_x11_trusted, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, self._dip(8))
         x11_row.Add(self.btn_x11_guide, 0, wx.ALIGN_CENTER_VERTICAL)
         other_sizer.Add(x11_row, 0, wx.BOTTOM, self._dip(4))
         other_sizer.Add(self.cb_cli_allowed, 0, wx.BOTTOM, self._dip(8))

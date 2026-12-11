@@ -23,6 +23,8 @@
     "ssh_key": "SSH Anahtar Dosyası (ops.)",
     "browse": "Seç",
     "x11_enable": "X11 yönlendirme (grafik arayüzlü uygulamalar için)",
+    "x11_trusted": "Güvenilir X11 (ssh -Y gibi)",
+    "x11_trusted_tip": "Güvenilir programlar, diğer X programlarının tuş vuruşlarını ve pencerelerini okuyabilir. Yalnızca bir program kısıtlı modda çalışmadığında kullanın.",
     "dry_run": "Simülasyon / Deneme çalıştırması (uzak sistem olmadan arayüz testi)",
     "connect": "Bağlan",
     "duplicate": "Profili çoğalt",
@@ -953,6 +955,8 @@
     "close_vcxsrv_tip": "Uygulama yerleşik X sunucusunu başlattıysa, çıkışta onu kendiliğinden durdurur.",
     "close_x11_procs_label": "Program kapanınca X11/SSH süreçlerini kapat",
     "close_x11_procs_tip": "Uygulamanın başlattığı yerleşik X sunucusu, uygulama kapanınca otomatik olarak durur.",
+    "x11_share_clipboard_label": "Windows panosunu X11 programlarıyla paylaş",
+    "x11_share_clipboard_tip": "Açıkken uzak X programları, kısıtlı modda bile Windows panosunu okuyabilir. Varsayılan olarak kapalıdır. Değişiklik, açık X11 oturumu kalmadığında bir sonraki bağlantıda uygulanır.",
     "connection_section": "Bağlantı ve X11",
     "jobs_outputs_section": "İşler & Çıktılar",
     "ftp_section": "Dosya transferi",
@@ -1517,6 +1521,9 @@
   },
   "x11": {
     "status_ok": "[X11] Hazır. Grafik programlar (xclock, matlab, …) kendi penceresinde açılır.",
+    "status_ok_trusted": "[X11] Hazır (güvenilir). Grafik programlar (xclock, matlab, …) kendi penceresinde açılır.",
+    "status_ok_restricted": "[X11] Hazır (kısıtlı). Grafik programlar (xclock, matlab, …) kendi penceresinde açılır.",
+    "status_untrusted_failed": "[X11] Kapalı: kısıtlı mod kurulamadı. İhtiyaç duyan programlar için profilde Güvenilir X11'i açın.",
     "status_refused": "[X11] Sunucu X11 yönlendirmeye izin vermedi. Terminal normal çalışıyor.",
     "status_no_server": "[X11] Yerel X sunucusu yok. Bağlantı ayarlarındaki X11 kurulum kılavuzunu açın.",
     "status_no_cookie": "[X11] Yerel X sunucusunun erişim anahtarı yok (xauth). X11 kurulum kılavuzuna bakın.",
@@ -1564,6 +1571,7 @@
     "howto_step1": "Bu profilde X11 yönlendirmeyi işaretleyip bağlanın.",
     "howto_step2": "Programı terminale yazın: xclock ya da önce module load matlab, sonra matlab.",
     "howto_step3": "Pencere masaüstünüzde açılır.",
-    "howto_step4": "Ağır 3B programlar X11 üzerinde yavaş olabilir."
+    "howto_step4": "Ağır 3B programlar X11 üzerinde yavaş olabilir.",
+    "trusted_note": "Varsayılan kısıtlı moddur (ssh -X gibi). Güvenilir X11 (ssh -Y gibi), programların diğer pencereleri ve tuş vuruşlarını okumasına izin verir; yalnızca bir program başka türlü çalışmadığında kullanın."
   }
 }

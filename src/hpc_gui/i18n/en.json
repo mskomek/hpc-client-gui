@@ -23,6 +23,8 @@
     "ssh_key": "SSH key file (opt.)",
     "browse": "Browse",
     "x11_enable": "Enable X11 forwarding (for GUI apps)",
+    "x11_trusted": "Trusted X11 (like ssh -Y)",
+    "x11_trusted_tip": "Trusted programs can read keystrokes and windows of other X programs. Only use it when a program does not work in restricted mode.",
     "dry_run": "Simulation / Dry-run (UI test without a remote system)",
     "connect": "Connect",
     "duplicate": "Duplicate profile",
@@ -953,6 +955,8 @@
     "close_vcxsrv_tip": "If the app started its built-in X server, it stops it automatically when the app exits.",
     "close_x11_procs_label": "Close X11/SSH processes on exit",
     "close_x11_procs_tip": "The built-in X server started by the app stops automatically when the app exits.",
+    "x11_share_clipboard_label": "Share the Windows clipboard with X11 programs",
+    "x11_share_clipboard_tip": "When on, remote X programs can read the Windows clipboard, even in restricted mode. Off by default. A change applies at the next connection once no X11 session is open.",
     "connection_section": "Connection and X11",
     "jobs_outputs_section": "Jobs & Outputs",
     "ftp_section": "File transfer",
@@ -1517,6 +1521,9 @@
   },
   "x11": {
     "status_ok": "[X11] Ready. Graphical programs (xclock, matlab, …) open in their own window.",
+    "status_ok_trusted": "[X11] Ready (trusted). Graphical programs (xclock, matlab, …) open in their own window.",
+    "status_ok_restricted": "[X11] Ready (restricted). Graphical programs (xclock, matlab, …) open in their own window.",
+    "status_untrusted_failed": "[X11] Off: restricted mode could not be set up. Enable Trusted X11 in the profile for programs that need it.",
     "status_refused": "[X11] The server did not allow X11 forwarding. The terminal works normally.",
     "status_no_server": "[X11] No local X server. Open the X11 setup guide in the connection settings.",
     "status_no_cookie": "[X11] The local X server has no access key (xauth). See the X11 setup guide.",
@@ -1564,6 +1571,7 @@
     "howto_step1": "Tick X11 forwarding in this profile and connect.",
     "howto_step2": "Type the program in the terminal: xclock, or module load matlab then matlab.",
     "howto_step3": "The window opens on your desktop.",
-    "howto_step4": "Heavy 3D programs can be slow over X11."
+    "howto_step4": "Heavy 3D programs can be slow over X11.",
+    "trusted_note": "Restricted mode is the default (like ssh -X). Trusted X11 (like ssh -Y) lets programs read other windows and keystrokes; use it only when a program does not work otherwise."
   }
 }

@@ -157,12 +157,14 @@ def test_w03_settings_model_key_sets_are_frozen():
         "upload_preflight_confirmation",
         "ssh_connection_attempts",
         "shortcut_preferences",
+        "x11_share_clipboard",
     }
     assert set(PROFILE_KEYS) == {
         "transfer_parallelism",
         "ssh_timeout",
         "keepalive_interval_seconds",
         "x11_enabled",
+        "x11_trusted",
     }
     model = WxSettingsModel()
     with pytest.raises(KeyError):

@@ -29,8 +29,8 @@ from hpc_gui.core.platform import current_os
 from hpc_gui.services.shortcut_preferences import ShortcutPreferences
 
 
-GLOBAL_KEYS = frozenset({"jobs_outputs_refresh_interval", "remote_directory_cache", "transfer_checksum", "upload_preflight_confirmation", "ssh_connection_attempts", "shortcut_preferences"})
-PROFILE_KEYS = frozenset({"transfer_parallelism", "ssh_timeout", "keepalive_interval_seconds", "x11_enabled"})
+GLOBAL_KEYS = frozenset({"jobs_outputs_refresh_interval", "remote_directory_cache", "transfer_checksum", "upload_preflight_confirmation", "ssh_connection_attempts", "shortcut_preferences", "x11_share_clipboard"})
+PROFILE_KEYS = frozenset({"transfer_parallelism", "ssh_timeout", "keepalive_interval_seconds", "x11_enabled", "x11_trusted"})
 LEGACY_IGNORED_KEYS = frozenset({"terminal_graphics_auto_compatibility", "qt_webengine_gpu"})
 
 #: Model key -> stored global settings key in config.json.
@@ -41,6 +41,7 @@ GLOBAL_STORAGE_KEYS: dict[str, str] = {
     "jobs_outputs_refresh_interval": "jobs_outputs_refresh_interval_seconds",
     "shortcut_preferences": "shortcut_preferences",
     "ssh_connection_attempts": "ssh_connection_attempts",
+    "x11_share_clipboard": "x11_share_clipboard",
 }
 
 #: Model profile key -> stored per-profile record key.
@@ -52,6 +53,7 @@ PROFILE_STORAGE_KEYS: dict[str, str] = {
     "ssh_timeout": "ssh_timeout",
     "keepalive_interval_seconds": "keepalive_interval_seconds",
     "x11_enabled": "x11_forwarding",
+    "x11_trusted": "x11_trusted",
 }
 
 #: Settings documented as live-applicable: they measurably propagate to the
@@ -66,6 +68,7 @@ LIVE_APPLY_KEYS = frozenset({
     "ssh_timeout",
     "keepalive_interval_seconds",
     "x11_enabled",
+    "x11_trusted",
     "shortcut_preferences",
 })
 
@@ -110,6 +113,8 @@ SETTINGS_INVENTORY: tuple[dict[str, Any], ...] = (
     {"key": "ssh_timeout", "owner": "core/connection", "type": "float|None", "default": None, "persisted": "config.json:profiles[].ssh_timeout", "sensitive": False, "migrated_from": None, "consumer": "coerce_profile_ssh_timeout", "ui_control": "wx Settings spin (profile)", "scope": "profile", "live": True},
     {"key": "keepalive_interval_seconds", "owner": "core/connection", "type": "int 0..3600", "default": 30, "persisted": "config.json:profiles[].keepalive_interval_seconds", "sensitive": False, "migrated_from": None, "consumer": "coerce_keepalive_interval (CLI+GUI)", "ui_control": "connection dialog keepalive spin", "scope": "profile", "live": True},
     {"key": "x11_enabled", "owner": "core/connection", "type": "bool", "default": False, "persisted": "config.json:profiles[].x11_forwarding", "sensitive": False, "migrated_from": None, "consumer": "x11_runner / ssh client / CLI session", "ui_control": "connection dialog X11 checkbox", "scope": "profile", "live": True},
+    {"key": "x11_trusted", "owner": "core/connection", "type": "bool", "default": False, "persisted": "config.json:profiles[].x11_trusted", "sensitive": False, "migrated_from": None, "consumer": "x11_untrusted / ssh client / CLI session", "ui_control": "connection dialog Trusted X11 checkbox", "scope": "profile", "live": True},
+    {"key": "x11_share_clipboard", "owner": "core/connection", "type": "bool", "default": False, "persisted": "config.json:settings.x11_share_clipboard", "sensitive": False, "migrated_from": None, "consumer": "embedded VcXsrv launcher (applies on the next server start, not live)", "ui_control": "wx Settings checkbox (connection group)", "scope": "global", "live": False},
 )
 
 #: Workstream A flags, evaluated against live code (SET-002..006).
@@ -215,6 +220,14 @@ def build_model_from_storage(
     raw_shortcuts = settings.get("shortcut_preferences")
     if isinstance(raw_shortcuts, dict):
         global_values["shortcut_preferences"] = raw_shortcuts
+    try:
+        from hpc_gui.services.embedded_xserver_launch import (
+            get_x11_share_clipboard as _share_clip,
+        )
+
+        global_values["x11_share_clipboard"] = bool(_share_clip(settings))
+    except Exception:
+        global_values["x11_share_clipboard"] = False
 
     profile_values: dict[str, Any] = {}
     target = _active_profile_name(profile_name)
@@ -249,6 +262,7 @@ def build_model_from_storage(
                     "keepalive_interval_seconds", 30
                 )
             profile_values["x11_enabled"] = bool(record.get("x11_forwarding", False))
+            profile_values["x11_trusted"] = bool(record.get("x11_trusted", False))
 
     return WxSettingsModel(
         {**global_values, **profile_values},
@@ -342,6 +356,16 @@ def persist_model_snapshot(
             )
         except Exception as exc:
             _fail("shortcut_preferences", exc)
+    if "x11_share_clipboard" in mapping:
+        try:
+            _storage.update_settings(
+                {"x11_share_clipboard": bool(mapping["x11_share_clipboard"])}
+            )
+            persisted["global"]["x11_share_clipboard"] = bool(
+                mapping["x11_share_clipboard"]
+            )
+        except Exception as exc:
+            _fail("x11_share_clipboard", exc)
 
     # -- profile scope (active profile only) ------------------------------
     profile_patch = {
@@ -377,6 +401,8 @@ def persist_model_snapshot(
                         ]
                     if "x11_enabled" in profile_patch:
                         updated["x11_forwarding"] = bool(profile_patch["x11_enabled"])
+                    if "x11_trusted" in profile_patch:
+                        updated["x11_trusted"] = bool(profile_patch["x11_trusted"])
                     _storage.upsert_profile(updated)
                     persisted["profile"] = {
                         PROFILE_STORAGE_KEYS.get(k, k): updated.get(

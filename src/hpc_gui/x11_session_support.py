@@ -19,9 +19,12 @@ _log = logging.getLogger(__name__)
 
 _STATUS_KEY_BY_STATE = {
     "ok": "x11.status_ok",
+    "ok_trusted": "x11.status_ok_trusted",
+    "ok_restricted": "x11.status_ok_restricted",
     "refused": "x11.status_refused",
     "no_local_server": "x11.status_no_server",
     "no_local_cookie": "x11.status_no_cookie",
+    "untrusted_failed": "x11.status_untrusted_failed",
 }
 
 _UNKNOWN_STATE_KEY = "x11.status_unknown"

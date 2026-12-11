@@ -207,6 +207,25 @@ class TestPosixTarget:
         assert target.path == "/tmp/.X11-unix/X0"
         assert target.cookie == bytes.fromhex(cookie_hex)
 
+    def test_fills_xauthority_and_xauth_exe(self):
+        cookie_hex = "d" * 32
+        run = _run_with(f"h/unix:10  MIT-MAGIC-COOKIE-1  {cookie_hex}\n")
+        target = posix_target_from_environ(
+            {"DISPLAY": "localhost:10", "XAUTHORITY": "/tmp/trusted-xauth"},
+            run=run,
+        )
+        assert target is not None
+        assert target.xauthority == "/tmp/trusted-xauth"
+        assert target.xauth_exe == "xauth"
+
+    def test_empty_xauthority_when_unset(self):
+        cookie_hex = "e" * 32
+        run = _run_with(f"h/unix:10  MIT-MAGIC-COOKIE-1  {cookie_hex}\n")
+        target = posix_target_from_environ({"DISPLAY": "localhost:10"}, run=run)
+        assert target is not None
+        assert target.xauthority == ""
+        assert target.xauth_exe == "xauth"
+
     def test_missing_cookie_returns_none_fail_closed(self):
         run = _run_with("", returncode=1)
         assert posix_target_from_environ({"DISPLAY": "localhost:10.0"}, run=run) is None

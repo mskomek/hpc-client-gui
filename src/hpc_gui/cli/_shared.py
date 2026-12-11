@@ -49,6 +49,7 @@ def _safe_profile(profile: dict[str, Any]) -> dict[str, Any]:
         "key_path",
         "host_key_policy",
         "x11_forwarding",
+        "x11_trusted",
         "system",
     )
     return {key: profile.get(key) for key in allowed if key in profile}

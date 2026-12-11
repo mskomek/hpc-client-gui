@@ -102,6 +102,7 @@ def _server(monkeypatch, exe, clock=None, source="bundled", **probes):
         clock=clock, sleep=clock.sleep,
         pid_alive=probes.pop("pid_alive", lambda pid: True),
         auth_probe=probes.pop("auth_probe", lambda port: 0),
+        share_clipboard_reader=probes.pop("share_clipboard_reader", lambda: False),
         **probes,
     )
     monkeypatch.setattr(srv, "find_exe", lambda: (exe, source))
@@ -184,14 +185,19 @@ def test_start_args_exact_and_target(dirs, monkeypatch, tmp_path):
     auth = args[args.index("-auth") + 1]
     assert Path(auth).is_absolute()
     assert args[:9] == [
-        str(exe), ":12", "-multiwindow", "-clipboard", "-wgl",
+        str(exe), ":12", "-multiwindow", "-noclipboard", "-wgl",
         "-noreset", "-notrayicon", "-listen", "tcp",
     ]
-    assert args[9] == "-auth"
     assert "-ac" not in args
+    assert args[9] == "-logfile"
+    assert args[11] == "-logverbose" and args[12] == "1"
+    assert args[-2] == "-auth" and args[-1] == auth
+    assert Path(args[10]).name == "vcxsrv-12-a1b2c3d4.log"
     assert target.kind == "tcp" and target.host == "127.0.0.1"
     assert target.port == 6012 and target.cookie == COOKIE
     assert target.display_name == "127.0.0.1:12"
+    assert target.xauth_exe.endswith("xauth.exe")
+    assert target.xauthority == auth
 
 
 def test_readiness_timeout_kills_and_waits(dirs, monkeypatch, tmp_path):

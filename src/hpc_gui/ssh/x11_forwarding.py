@@ -17,6 +17,7 @@ import secrets
 import socket
 import threading
 import time
+import weakref
 from typing import Callable, NamedTuple
 
 from hpc_gui.ssh.x11_setup_codec import (
@@ -33,6 +34,15 @@ _SETUP_TIMEOUT_SECONDS = 10.0
 _BRIDGE_IO_TIMEOUT_SECONDS = 2.0
 _PUMP_JOIN_TIMEOUT_SECONDS = 5.0
 _CLOSE_JOIN_TIMEOUT_SECONDS = 2.0
+
+_forwarder_registry_lock = threading.Lock()
+_live_forwarders: "weakref.WeakSet[X11Forwarder]" = weakref.WeakSet()
+
+
+def active_forwarder_count() -> int:
+    """Live X11 forwarders (production clipboard-restart guard)."""
+    with _forwarder_registry_lock:
+        return len(_live_forwarders)
 
 
 class X11Status(NamedTuple):
@@ -124,6 +134,8 @@ class X11Forwarder:
         self._active_count = 0
         self._closed = False
         self._stop = threading.Event()
+        with _forwarder_registry_lock:
+            _live_forwarders.add(self)
 
     @property
     def fake_cookie_hex(self) -> str:
@@ -331,6 +343,11 @@ class X11Forwarder:
 
     def close(self) -> None:
         """Close every live bridge; idempotent."""
+        with _forwarder_registry_lock:
+            try:
+                _live_forwarders.discard(self)
+            except Exception:
+                pass
         with self._guard:
             self._closed = True
             self._stop.set()

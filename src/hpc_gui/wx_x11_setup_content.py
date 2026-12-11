@@ -111,12 +111,18 @@ def build_local_lines(
 ) -> tuple[list[str], str | None]:
     """Return (body lines, technical details or None) for the local section."""
     if platform == "windows":
-        return _windows_lines(state, tr)
-    if platform == "macos":
-        return _macos_lines(state, tr)
-    if platform == "linux":
-        return _linux_lines(state, tr)
-    return [tr("x11setup.unknown_state")], None
+        lines, details = _windows_lines(state, tr)
+    elif platform == "macos":
+        lines, details = _macos_lines(state, tr)
+    elif platform == "linux":
+        lines, details = _linux_lines(state, tr)
+    else:
+        return [tr("x11setup.unknown_state")], None
+    try:
+        lines = [*lines, tr("x11setup.trusted_note")]
+    except Exception:
+        pass
+    return lines, details
 
 
 def _windows_lines(state: dict, tr: Callable[[str], str]) -> tuple[list[str], str | None]:

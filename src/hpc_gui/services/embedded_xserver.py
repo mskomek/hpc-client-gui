@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import atexit
 import logging
-import os
 import socket
 import subprocess
 import sys
@@ -16,21 +15,30 @@ from typing import Callable, Optional
 from hpc_gui.core.paths import app_data_dir, app_log_dir
 from hpc_gui.services import process_registry
 from hpc_gui.services.embedded_xserver_status import EmbeddedXStatus
+from hpc_gui.services.embedded_xserver_control import (
+    STOP_WAIT_SECONDS,
+    EmbeddedXServerControlMixin,
+)
+from hpc_gui.services.embedded_xserver_io import (
+    log_indicates_auth_failure,
+    per_display_log_path,
+    reset_display_log,
+    sweep_old_display_logs,
+    verify_auth_file_readback,
+)
 from hpc_gui.services.embedded_xserver_authcheck import (
     enforce_auth_selfcheck,
     probe_unauthenticated_setup,
 )
 from hpc_gui.services.embedded_xserver_launch import (
-    AUTH_DIRNAME,
     BASE_PORT,
-    FAILURE_COOLDOWN_SECONDS,
-    LOG_FILENAME,
     LOOPBACK_HOST,
     MAX_START_ATTEMPTS,
     REGISTRY_KIND,
     BindProbe,
     ListenProbe,
-    _new_auth_suffix,
+    FAILURE_COOLDOWN_SECONDS,  # noqa: F401  (re-exported for tests)
+    _new_auth_suffix,  # noqa: F401  (re-exported; tests patch it here)
     _new_cookie,
     _pick_display_with_reason,
     _remove_quietly,
@@ -38,10 +46,9 @@ from hpc_gui.services.embedded_xserver_launch import (
     build_xauthority_bytes,
     default_pid_alive,
     find_vcxsrv_with_source,
+    get_x11_share_clipboard,
     kill_and_reap,
     spawn_vcxsrv_process,
-    sweep_stale_auth_files,
-    terminate_and_reap,
     wait_for_port,
     write_xauthority_file,
 )
@@ -49,7 +56,10 @@ from hpc_gui.ssh.x11_target import X11Target
 
 _log = logging.getLogger(__name__)
 
-STOP_WAIT_SECONDS = 2.0
+# Re-exported for tests and the setup dialog: ``app_data_dir`` and
+# ``EmbeddedXStatus`` are patched/used via this module.
+_REEXPORTED = (app_data_dir, EmbeddedXStatus)
+
 READY_POLL_INTERVAL_SECONDS = 0.2
 
 Clock = Callable[[], float]
@@ -69,8 +79,15 @@ def _is_windows() -> bool:
         return False
 
 
-class EmbeddedXServer:
-    """Process-wide owner of one embedded VcXsrv process (Windows only)."""
+class EmbeddedXServer(EmbeddedXServerControlMixin):
+    """Process-wide owner of one embedded VcXsrv process (Windows only).
+
+    Clipboard mode comes from the ``x11_share_clipboard`` app setting and is
+    applied at start. When the setting changes while the server runs, the
+    next ``ensure_started`` restarts it if no forwarder is using it;
+    otherwise the running mode is kept and the new mode applies on the next
+    start. ``has_active_forwarders`` reports active use (injectable).
+    """
 
     def __init__(
         self, *, bind_probe: BindProbe | None = None,
@@ -79,6 +96,8 @@ class EmbeddedXServer:
         auth_probe: Callable[[int], int | None] = probe_unauthenticated_setup,
         clock: Clock | None = None, sleep: Sleeper | None = None,
         pid_alive: PidAlive | None = None,
+        share_clipboard_reader: Callable[[], bool] | None = None,
+        has_active_forwarders: Callable[[], bool] | None = None,
     ) -> None:
         self._state = threading.Lock()
         self._start_cond = threading.Condition(threading.Lock())
@@ -101,6 +120,28 @@ class EmbeddedXServer:
         self._last_failure_ts: float | None = None
         self._stop_requested = False
         self._swept = False
+        self._share_reader = share_clipboard_reader
+        self._has_forwarders = has_active_forwarders
+        self._share_clipboard: bool | None = None
+
+    def _desired_share_clipboard(self) -> bool:
+        if self._share_reader is not None:
+            try:
+                return bool(self._share_reader())
+            except Exception:
+                pass
+        try:
+            return bool(get_x11_share_clipboard())
+        except Exception:
+            return False
+
+    def _forwarders_active(self) -> bool:
+        if self._has_forwarders is None:
+            return False
+        try:
+            return bool(self._has_forwarders())
+        except Exception:
+            return True
 
     def find_exe(self) -> tuple[Path | None, str | None]:
         """Locate VcXsrv; override in tests instead of touching the disk."""
@@ -112,100 +153,31 @@ class EmbeddedXServer:
         except Exception:
             return time.monotonic()
 
-    def _auth_path_for_run(self) -> Path:
-        suffix = _new_auth_suffix()
-        return app_data_dir() / AUTH_DIRNAME / f"Xauthority.{os.getpid()}.{suffix}"
-
-    def _is_ready(self, port: int) -> bool:
-        probe = self._ready_probe
-        if probe is None:
-            from hpc_gui.services.embedded_xserver_launch import (
-                is_loopback_listening as _probe,
-            )
-
-            probe = _probe
-        try:
-            return bool(probe(port))
-        except Exception:
-            return False
-
-    def _stop_flagged(self) -> bool:
-        with self._state:
-            return self._stop_requested
-
-    def _consume_stop_flag(self) -> bool:
-        with self._state:
-            flagged = self._stop_requested
-            if flagged:
-                self._stop_requested = False
-            return flagged
-
-    def _note_failure_locked(self, reason: str) -> None:
-        self._last_error = reason
-        self._last_failure_ts = self._now()
-        _log.warning("embedded VcXsrv not started: %s", reason)
-
-    def _note_failure(self, reason: str) -> None:
-        with self._state:
-            self._note_failure_locked(reason)
-
-    def _cooling_down(self) -> bool:
-        with self._state:
-            if self._last_failure_ts is None:
-                return False
-            return self._now() - self._last_failure_ts < FAILURE_COOLDOWN_SECONDS
-
-    def _maybe_sweep_stale(self) -> None:
-        with self._state:
-            if self._swept:
-                return
-            self._swept = True
-        try:
-            x11_dir = app_data_dir() / AUTH_DIRNAME
-        except Exception:
-            return
-        try:
-            sweep_stale_auth_files(x11_dir, os.getpid(), self._pid_alive)
-        except Exception:
-            pass
-
-    def _take_running(self) -> X11Target | None:
-        """Return live target; reap a dead server (unregister + file)."""
-        with self._state:
-            proc = self._proc
-            target = self._target
-            if proc is None or target is None:
-                return None
-            try:
-                alive = proc.poll() is None
-            except Exception:
-                alive = False
-            if alive:
-                return target
-            old_pid: int | None = None
-            try:
-                old_pid = int(proc.pid)
-            except Exception:
-                old_pid = None
-            old_auth = self._auth_path
-            self._proc = None
-            self._target = None
-            self._cookie = None
-            self._display = None
-            self._auth_path = None
-        if old_pid is not None:
-            try:
-                process_registry.unregister(old_pid)
-            except Exception:
-                pass
-        _remove_quietly(old_auth)
-        return None
-
     def ensure_started(self, timeout: float = 8.0) -> X11Target | None:
         """Start the server if needed and return its target, else None."""
         target = self._take_running()
         if target is not None:
-            return target
+            try:
+                desired = self._desired_share_clipboard()
+            except Exception:
+                return target
+            if (
+                self._share_clipboard is not None
+                and desired == self._share_clipboard
+            ):
+                return target
+            # Unknown stored mode (None) or a changed setting: restart the
+            # server when idle so the running mode always matches the mode
+            # the server actually started with. While forwarders are active
+            # the running mode is kept and applies on the next start.
+            if self._forwarders_active():
+                return target
+            try:
+                self.stop()
+            except Exception:
+                pass
+            with self._state:
+                self._share_clipboard = None
         if self._cooling_down():
             return None
         with self._start_cond:
@@ -234,6 +206,10 @@ class EmbeddedXServer:
 
     def _do_start(self, timeout: float) -> X11Target | None:
         self._maybe_sweep_stale()
+        try:
+            sweep_old_display_logs(app_log_dir())
+        except Exception:
+            pass
         if self._stop_flagged():
             self._consume_stop_flag()
             return None
@@ -267,24 +243,62 @@ class EmbeddedXServer:
                 hostname = socket.gethostname()
             except Exception:
                 hostname = ""
+            auth_bytes = build_xauthority_bytes(cookie, display, hostname)
             try:
-                write_xauthority_file(
-                    auth_path,
-                    build_xauthority_bytes(cookie, display, hostname),
-                )
+                write_xauthority_file(auth_path, auth_bytes)
             except Exception as exc:
                 self._note_failure(
                     f"cannot write Xauthority file ({exc.__class__.__name__})"
                 )
                 return None
+            if not verify_auth_file_readback(
+                auth_path, auth_bytes, clock=self._now, sleep=self._sleep
+            ):
+                _remove_quietly(auth_path)
+                reason = f"VcXsrv on :{display} Xauthority readback failed"
+                tried.add(display)
+                if len(tried) >= MAX_START_ATTEMPTS:
+                    self._note_failure(reason)
+                    return None
+                continue
             if self._stop_flagged():
                 _remove_quietly(auth_path)
                 self._consume_stop_flag()
                 return None
-            base_args = base_vcxsrv_args(exe, display)
-            args = base_args + ["-auth", str(auth_path)]
             try:
-                proc = spawn_vcxsrv_process(exe, args, log_path=app_log_dir() / LOG_FILENAME)
+                share_clipboard = self._desired_share_clipboard()
+            except Exception:
+                share_clipboard = False
+            base_args = base_vcxsrv_args(
+                exe, display, share_clipboard=share_clipboard
+            )
+            # Per-attempt log shares the auth file's random suffix, so a log
+            # from a previous attempt can never be read for this attempt.
+            try:
+                log_dir = app_log_dir()
+                suffix = Path(auth_path).name.rsplit(".", 1)[-1].strip()
+                if not suffix or "/" in suffix or "\\" in suffix:
+                    raise ValueError("bad auth suffix")
+                display_log = per_display_log_path(log_dir, display, suffix)
+            except Exception:
+                _remove_quietly(auth_path)
+                reason = f"VcXsrv on :{display} cannot build log path"
+                tried.add(display)
+                if len(tried) >= MAX_START_ATTEMPTS:
+                    self._note_failure(reason)
+                    return None
+                continue
+            try:
+                reset_display_log(display_log)
+            except Exception:
+                pass
+            args = base_args + [
+                "-logfile", str(display_log),
+                "-logverbose", "1",
+                "-auth", str(auth_path),
+            ]
+            try:
+                proc = spawn_vcxsrv_process(exe, args, log_path=display_log)
             except Exception as exc:
                 _remove_quietly(auth_path)
                 name = exc.__class__.__name__
@@ -334,6 +348,30 @@ class EmbeddedXServer:
                     tried.add(display)
                     continue
                 try:
+                    log_failed = log_indicates_auth_failure(display_log)
+                except Exception:
+                    log_failed = False
+                if log_failed:
+                    try:
+                        kill_and_reap(proc, STOP_WAIT_SECONDS)
+                    except Exception:
+                        pass
+                    try:
+                        process_registry.unregister(int(proc.pid))
+                    except Exception:
+                        pass
+                    _remove_quietly(auth_path)
+                    _log.warning(
+                        "embedded VcXsrv auth log check failed on :%s; retrying",
+                        display,
+                    )
+                    last_auth_reason = (
+                        "The X server could not open its authorization file; "
+                        "it was stopped for safety."
+                    )
+                    tried.add(display)
+                    continue
+                try:
                     process_registry.register(
                         proc.pid,
                         kind=REGISTRY_KIND,
@@ -349,12 +387,23 @@ class EmbeddedXServer:
                     self._cookie = cookie
                     self._display = display
                     self._auth_path = auth_path
+                    self._share_clipboard = share_clipboard
+                    try:
+                        xauth_exe = str(Path(exe).parent / "xauth.exe")
+                    except Exception:
+                        xauth_exe = "xauth.exe"
+                    try:
+                        xauthority = str(auth_path)
+                    except Exception:
+                        xauthority = ""
                     self._target = X11Target(
                         kind="tcp",
                         host=LOOPBACK_HOST,
                         port=port,
                         cookie=cookie,
                         display_name=f"{LOOPBACK_HOST}:{display}",
+                        xauth_exe=xauth_exe,
+                        xauthority=xauthority,
                     )
                     self._last_error = ""
                     self._last_failure_ts = None
@@ -380,89 +429,6 @@ class EmbeddedXServer:
             self._note_failure(last_auth_reason)
         return None
 
-    def status(self) -> EmbeddedXStatus:
-        """Current snapshot for the UI; never starts or stops anything."""
-        with self._state:
-            proc = self._proc
-            target = self._target
-            try:
-                running = (
-                    proc is not None
-                    and target is not None
-                    and proc.poll() is None
-                )
-            except Exception:
-                running = False
-            if running and target is not None:
-                return EmbeddedXStatus(
-                    available=True,
-                    source=self._source,
-                    running=True,
-                    display=target.display_name,
-                    last_error=self._last_error,
-                )
-            dead_pid: int | None = None
-            dead_auth: Path | None = None
-            if proc is not None:
-                try:
-                    dead_pid = int(proc.pid)
-                except Exception:
-                    dead_pid = None
-                dead_auth = self._auth_path
-                self._proc = None
-                self._target = None
-                self._cookie = None
-                self._display = None
-                self._auth_path = None
-            last_error = self._last_error
-        if dead_pid is not None:
-            try:
-                process_registry.unregister(dead_pid)
-            except Exception:
-                pass
-            _remove_quietly(dead_auth)
-        exe, source = self.find_exe()
-        return EmbeddedXStatus(
-            available=exe is not None,
-            source=source,
-            running=False,
-            display=None,
-            last_error=last_error,
-        )
-
-    def stop(self) -> None:
-        """Stop only the process this object started; safe to call twice."""
-        with self._state:
-            self._stop_requested = True
-            proc, self._proc = self._proc, None
-            auth_path, self._auth_path = self._auth_path, None
-            self._target = None
-            self._cookie = None
-            self._display = None
-            in_progress = self._start_in_progress
-        if proc is None:
-            if not in_progress:
-                with self._state:
-                    if not self._start_in_progress:
-                        self._stop_requested = False
-            if auth_path is not None:
-                _remove_quietly(auth_path)
-            return
-        exited = terminate_and_reap(proc, STOP_WAIT_SECONDS)
-        if not exited:
-            _log.warning(
-                "embedded VcXsrv pid=%s did not exit after kill",
-                getattr(proc, "pid", "?"),
-            )
-        try:
-            process_registry.unregister(proc.pid)
-        except Exception:
-            pass
-        _remove_quietly(auth_path)
-        with self._state:
-            if not self._start_in_progress:
-                self._stop_requested = False
-
 
 _instance: EmbeddedXServer | None = None
 _instance_lock = threading.Lock()
@@ -475,7 +441,11 @@ def get_embedded_xserver() -> EmbeddedXServer:
     if _instance is None:
         with _instance_lock:
             if _instance is None:
-                _instance = EmbeddedXServer()
+                from hpc_gui.ssh.x11_forwarding import active_forwarder_count
+
+                _instance = EmbeddedXServer(
+                    has_active_forwarders=lambda: active_forwarder_count() > 0
+                )
                 if not _atexit_registered:
                     try:
                         atexit.register(_instance.stop)

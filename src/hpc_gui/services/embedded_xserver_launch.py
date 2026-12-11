@@ -24,6 +24,7 @@ __all__ = [
     "AUTH_PROTOCOL_NAME",
     "BASE_PORT",
     "COOKIE_BYTES",
+    "DEFAULT_X11_SHARE_CLIPBOARD",
     "FAILURE_COOLDOWN_SECONDS",
     "FAMILY_INTERNET",
     "FAMILY_LOCAL",
@@ -42,6 +43,7 @@ __all__ = [
     "default_pid_alive",
     "find_vcxsrv",
     "find_vcxsrv_with_source",
+    "get_x11_share_clipboard",
     "is_loopback_listening",
     "kill_and_reap",
     "pick_display",
@@ -63,6 +65,9 @@ REGISTRY_KIND = "vcxsrv_embedded"
 LOOPBACK_HOST = "127.0.0.1"
 AUTH_PROTOCOL_NAME = b"MIT-MAGIC-COOKIE-1"
 COOKIE_BYTES = 16
+# Off by default: untrusted X11 clients can still read a shared Windows
+# clipboard (measured with real VcXsrv in the Windows11 VM, 2026-12-11).
+DEFAULT_X11_SHARE_CLIPBOARD = False
 FAMILY_LOCAL = 256
 FAMILY_INTERNET = 0
 FAMILY_WILD = 65535
@@ -308,19 +313,55 @@ def sweep_stale_auth_files(
     return removed
 
 
-def base_vcxsrv_args(exe: Path, display: int) -> list[str]:
+def base_vcxsrv_args(
+    exe: Path, display: int, share_clipboard: bool = DEFAULT_X11_SHARE_CLIPBOARD
+) -> list[str]:
     """VcXsrv argv without the ``-auth <path>`` tail (never logged)."""
+    clipboard_flag = "-clipboard" if share_clipboard else "-noclipboard"
     return [
         str(exe),
         f":{display}",
         "-multiwindow",
-        "-clipboard",
+        clipboard_flag,
         "-wgl",
         "-noreset",
         "-notrayicon",
         "-listen",
         "tcp",
     ]
+
+
+def get_x11_share_clipboard(
+    settings: dict | None = None,
+    default: bool = DEFAULT_X11_SHARE_CLIPBOARD,
+) -> bool:
+    """App-level clipboard sharing flag (Settings connection group).
+
+    Reads ``x11_share_clipboard`` from ``config.json`` settings; unknown or
+    missing values fall back to ``DEFAULT_X11_SHARE_CLIPBOARD``. Never raises.
+    """
+    if settings is None:
+        try:
+            from hpc_gui.config.storage import load_settings as _load
+
+            settings = _load()
+        except Exception:
+            return bool(default)
+    try:
+        value = (settings or {}).get("x11_share_clipboard", default)
+    except Exception:
+        return bool(default)
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in {"1", "true", "yes", "on"}:
+            return True
+        if lowered in {"0", "false", "no", "off"}:
+            return False
+    if isinstance(value, (int, float)):
+        return bool(value)
+    return bool(default)
 
 
 def default_pid_alive(pid: int) -> bool:

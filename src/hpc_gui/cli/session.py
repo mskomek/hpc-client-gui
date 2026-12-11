@@ -202,6 +202,7 @@ def build_ssh_conn_info(args) -> SSHConnInfo:
         key_path=key_path,
         host_key_policy=host_key_policy,
         x11_forwarding=bool((profile or {}).get("x11_forwarding", False)),
+        x11_trusted=bool((profile or {}).get("x11_trusted", False)),
         timeout=timeout,
         keepalive_interval_seconds=keepalive_interval_seconds,
         keyboard_interactive_handler=keyboard_interactive_handler,

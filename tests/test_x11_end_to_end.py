@@ -102,6 +102,7 @@ def _connect(known_hosts_path, server, target):
         allow_agent=False,
         look_for_keys=False,
         x11_forwarding=True,
+        x11_trusted=True,
     )
     wrapper = SSHClientWrapper(info)
     wrapper.x11.set_target_provider(lambda: target)
@@ -133,7 +134,7 @@ class TestX11EndToEnd:
             with MockSSHServer(root) as server:
                 wrapper = _connect(tmp_path / "known_hosts", server, target)
                 try:
-                    assert wrapper.x11.status.state == "ok", wrapper.x11.status.reason
+                    assert wrapper.x11.status.state == "ok_trusted", wrapper.x11.status.reason
                     request = wait_for_x11_request(server)
                     assert request["protocol"] == "MIT-MAGIC-COOKIE-1"
                     fake_cookie = bytes.fromhex(request["cookie"].decode("ascii"))
@@ -177,6 +178,7 @@ class TestX11EndToEnd:
                 allow_agent=False,
                 look_for_keys=False,
                 x11_forwarding=True,
+                x11_trusted=True,
             )
             wrapper = SSHClientWrapper(info, shell_output_cb=output.append)
             try:
@@ -212,6 +214,7 @@ class TestX11EndToEnd:
                     allow_agent=False,
                     look_for_keys=False,
                     x11_forwarding=True,
+                    x11_trusted=True,
                 )
                 wrapper = SSHClientWrapper(info, shell_output_cb=output.append)
                 try:

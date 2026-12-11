@@ -26,6 +26,10 @@ class ConnectionDialogEventsMixin:
         self.btn_save.Bind(wx.EVT_BUTTON, lambda e: self._save_clicked())
         self.btn_save_connect.Bind(wx.EVT_BUTTON, lambda e: self._save_and_connect_clicked())
         self.cb_jump_enabled.Bind(wx.EVT_CHECKBOX, lambda e: self._set_jump_children_enabled(e.IsChecked()))
+        try:
+            self.cb_x11.Bind(wx.EVT_CHECKBOX, lambda e: self._on_x11_toggle(e.IsChecked()))
+        except Exception:
+            pass
         self.quota_enabled_cb.Bind(wx.EVT_CHECKBOX, lambda e: self._update_quota_status())
         self.quota_consent_cb.Bind(wx.EVT_CHECKBOX, lambda e: self._update_quota_status())
         self.quota_backend_choice.Bind(wx.EVT_CHOICE, lambda e: self._update_quota_status())
@@ -76,6 +80,16 @@ class ConnectionDialogEventsMixin:
             self.cb_jump_host_key_policy,
         ):
             ctrl.Enable(enabled)
+
+    def _on_x11_toggle(self, enabled: bool) -> None:
+        """Trusted X11 is only meaningful when X11 forwarding is on."""
+        try:
+            self.cb_x11_trusted.Enable(bool(enabled))
+            if not enabled:
+                # Re-enabling X11 must never silently restore trusted mode.
+                self.cb_x11_trusted.SetValue(False)
+        except Exception as exc:
+            _log.warning("X11: trusted toggle failed (%s: %s)", exc.__class__.__name__, exc)
     def _on_save_password_toggle(self, checked: bool) -> None:
         self.rb_prompt_when_needed.Enable(checked)
         self.rb_prompt_edit_only.Enable(checked)
