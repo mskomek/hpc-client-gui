@@ -148,6 +148,25 @@ class EmbeddedXServer(EmbeddedXServerControlMixin):
         """Locate VcXsrv; override in tests instead of touching the disk."""
         return find_vcxsrv_with_source()
 
+    def _control_app_data_dir(self) -> Path:
+        """Provide the control mixin's data path through this module's facade."""
+        try:
+            return app_data_dir()
+        except Exception:
+            from hpc_gui.core.paths import app_data_dir as fallback_app_data_dir
+
+            return fallback_app_data_dir()
+
+    def _control_auth_suffix(self) -> str:
+        """Provide a fresh auth suffix through this module's facade."""
+        suffix_factory = _new_auth_suffix
+        if not callable(suffix_factory):
+            from hpc_gui.services.embedded_xserver_launch import (
+                _new_auth_suffix as suffix_factory,
+            )
+
+        return suffix_factory()
+
     def _now(self) -> float:
         try:
             return float(self._clock())

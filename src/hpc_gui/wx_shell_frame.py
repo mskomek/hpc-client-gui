@@ -13,6 +13,7 @@ from hpc_gui.wx_shell_events import _logs_callbacks
 from hpc_gui.wx_shell_terminal import _run_shell_in_terminal
 from hpc_gui.wx_shell_teardown import build_shell_close_handler
 from hpc_gui.wx_shell_notebook import bind_notebook_page_resize
+from hpc_gui.wx_shell_frame_accelerators import install_shell_frame_accelerators
 from hpc_gui.core.i18n import current_language, set_language, t
 from hpc_gui.wx_view_support import mnemonic_safe, notebook_page_label
 from hpc_gui.x11_session_support import announce_x11_status_safe as _announce_x11_safe
@@ -425,82 +426,8 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
         shell_ref, refresh_labels, _save_main_window_state,
     )
 
-    # W55 A1/A2 (HPC-W10-GJ2-029/038): keyboard accelerators for shell
-    # navigation. Ctrl+1..7 selects notebook tabs; F1 opens Help. The table
-    # is the keyboard-only traversal contract for the main shell.
-    _wx_shell_accel_ids: dict = {}
-    _wx_shell_accel_spec: list = []
-    try:
-        _accel_entries = []
-        for _tab_index in range(min(7, int(notebook.GetPageCount()))):
-            _tab_cmd = wx.NewIdRef()
-            _wx_shell_accel_ids[int(_tab_cmd)] = _tab_index
-
-            def _make_tab_handler(_idx=_tab_index):
-                def _on_accel_tab(_evt):
-                    try:
-                        if frame.IsBeingDeleted():
-                            return
-                        if 0 <= _idx < int(notebook.GetPageCount()):
-                            notebook.SetSelection(_idx)
-                    except Exception:
-                        pass
-                return _on_accel_tab
-
-            frame.Bind(wx.EVT_MENU, _make_tab_handler(), id=int(_tab_cmd))
-            _accel_entries.append(
-                wx.AcceleratorEntry(wx.ACCEL_CTRL, ord(str(_tab_index + 1)), int(_tab_cmd))
-            )
-            _wx_shell_accel_spec.append(
-                (int(wx.ACCEL_CTRL), ord(str(_tab_index + 1)), int(_tab_cmd))
-            )
-        # Bridge the stored shortcut preferences into native wx accelerators.
-        # Existing Ctrl+1..7 tab navigation has priority over remapped keys.
-        try:
-            from hpc_gui.core.platform import current_os
-            from hpc_gui.wx_shortcuts import shell_accelerators, shell_bindings
-            _shell_accels = shell_accelerators(wx, shell_bindings(current_os()))
-        except Exception:
-            _shell_accels = []
-        _used_accels = {(flags, key) for flags, key, _cmd in _wx_shell_accel_spec}
-        _available_help = any(
-            cmd == "APP-HELP" and (flags, key) not in _used_accels
-            for cmd, flags, key in _shell_accels
-        )
-        if not _available_help:
-            _shell_accels.insert(0, ("APP-HELP", int(wx.ACCEL_NORMAL), int(wx.WXK_F1)))
-
-        def _make_command_handler(command_id):
-            def _on_accel_command(_evt):
-                try:
-                    if frame.IsBeingDeleted():
-                        return
-                    _dispatch(command_id, frame, lifecycle, session_state)
-                except Exception:
-                    pass
-            return _on_accel_command
-
-        for _cmd_id, _flags, _key in _shell_accels:
-            _shortcut = (int(_flags), int(_key))
-            if _shortcut in _used_accels:
-                continue
-            _used_accels.add(_shortcut)
-            _accel_cmd = wx.NewIdRef()
-            _wx_shell_accel_ids[int(_accel_cmd)] = {
-                "APP-HELP": "help", "APP-SETTINGS": "settings",
-            }.get(_cmd_id, _cmd_id)
-            frame.Bind(wx.EVT_MENU, _make_command_handler(_cmd_id), id=int(_accel_cmd))
-            _accel_entries.append(wx.AcceleratorEntry(_flags, _key, int(_accel_cmd)))
-            _wx_shell_accel_spec.append((int(_flags), int(_key), int(_accel_cmd)))
-        frame.SetAcceleratorTable(wx.AcceleratorTable(_accel_entries))
-    except Exception:
-        pass
-    frame._wx_shell_accel_ids = _wx_shell_accel_ids
-    frame._wx_shell_accel_spec = _wx_shell_accel_spec
-
-    from hpc_gui.wx_shortcuts import refresh_shell_accelerators
-    frame._wx_shell_refresh_shortcuts = lambda: refresh_shell_accelerators(
-        wx, frame, _wx_shell_accel_ids, _wx_shell_accel_spec, _make_command_handler,
+    install_shell_frame_accelerators(
+        wx, frame, notebook, lifecycle, session_state, _dispatch
     )
 
     frame.Bind(wx.EVT_CLOSE, close)

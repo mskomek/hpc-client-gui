@@ -27,27 +27,8 @@ class EmbeddedXServerControlMixin:
             AUTH_DIRNAME as _dirname,
         )
 
-        try:
-            from hpc_gui.services import embedded_xserver as _ex
-
-            data_dir = _ex.app_data_dir()  # type: ignore[attr-defined]
-        except Exception:
-            from hpc_gui.core.paths import app_data_dir as _data_dir
-
-            data_dir = _data_dir()
-        try:
-            from hpc_gui.services import embedded_xserver as _ex2
-
-            suffix_fn = getattr(_ex2, "_new_auth_suffix", None)
-        except Exception:
-            suffix_fn = None
-        if not callable(suffix_fn):
-            from hpc_gui.services.embedded_xserver_launch import (
-                _new_auth_suffix as _suffix,
-            )
-
-            suffix_fn = _suffix
-        suffix = suffix_fn()
+        data_dir = self._control_app_data_dir()  # type: ignore[attr-defined]
+        suffix = self._control_auth_suffix()  # type: ignore[attr-defined]
         return data_dir / _dirname / f"Xauthority.{os.getpid()}.{suffix}"
 
     def _is_ready(self, port: int) -> bool:  # type: ignore[no-redef]
@@ -109,16 +90,7 @@ class EmbeddedXServerControlMixin:
                 return
             self._swept = True  # type: ignore[attr-defined]
         try:
-            try:
-                from hpc_gui.services import embedded_xserver as _ex
-
-                data_dir_fn = getattr(_ex, "app_data_dir", None)
-            except Exception:
-                data_dir_fn = None
-            if not callable(data_dir_fn):
-                from hpc_gui.core.paths import app_data_dir as _data_dir
-
-                data_dir_fn = _data_dir
+            data_dir = self._control_app_data_dir()  # type: ignore[attr-defined]
             from hpc_gui.services.embedded_xserver_launch import (
                 AUTH_DIRNAME as _dirname,
             )
@@ -126,7 +98,7 @@ class EmbeddedXServerControlMixin:
                 sweep_stale_auth_files as _sweep,
             )
 
-            x11_dir = data_dir_fn() / _dirname
+            x11_dir = data_dir / _dirname
         except Exception:
             return
         try:
