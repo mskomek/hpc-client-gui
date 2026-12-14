@@ -11,12 +11,8 @@ import logging
 import os
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from hpc_gui.services.embedded_xserver_status import EmbeddedXStatus
-
-if TYPE_CHECKING:
-    import subprocess as _subprocess
 
 STOP_WAIT_SECONDS = 2.0
 

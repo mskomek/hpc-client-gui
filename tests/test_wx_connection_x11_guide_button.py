@@ -29,7 +29,7 @@ def _make_dialog(frame, tmp_path, monkeypatch):
 def test_guide_button_next_to_x11_checkbox(tmp_path, monkeypatch):
     previous = current_language()
     set_language("en")
-    app = wx.App.Get() or wx.App(False)
+    _app = wx.App.Get() or wx.App(False)
     frame = wx.Frame(None)
     dialog = _make_dialog(frame, tmp_path, monkeypatch)
     try:
@@ -49,7 +49,7 @@ def test_guide_button_next_to_x11_checkbox(tmp_path, monkeypatch):
 
 
 def test_guide_button_opens_setup_dialog(tmp_path, monkeypatch):
-    app = wx.App.Get() or wx.App(False)
+    _app = wx.App.Get() or wx.App(False)
     frame = wx.Frame(None)
     dialog = _make_dialog(frame, tmp_path, monkeypatch)
     try:

@@ -74,8 +74,6 @@ def test_configure_sets_provider_only_for_x11_on_windows(monkeypatch):
         marker,
         raising=False,
     )
-    import importlib
-
     import hpc_gui.services.embedded_xserver as embedded
 
     monkeypatch.setattr(embedded, "windows_target_provider", marker, raising=False)

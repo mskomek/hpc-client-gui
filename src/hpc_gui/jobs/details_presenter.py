@@ -74,7 +74,6 @@ class JobDetailsPresenter:
 
     def update_summary_header(self) -> None:
         context = self.bindings.model.selected_job_store.context
-        parts = [value for value in (context.job_id, context.name) if value]
         if "job_id" in self.bindings.values:
             self.set_field("job_id", context.job_id)
         if "name" in self.bindings.values:

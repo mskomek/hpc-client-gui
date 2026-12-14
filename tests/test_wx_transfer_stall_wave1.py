@@ -9,7 +9,6 @@ import pytest
 
 wx = pytest.importorskip("wx")
 
-from hpc_gui.services.transfer_abort import TransferAborted
 from hpc_gui.services.transfer_controller import TransferItem
 from hpc_gui.services.transfer_session_controller import TransferSessionController
 from hpc_gui.wx_shell import _start_file_transfers

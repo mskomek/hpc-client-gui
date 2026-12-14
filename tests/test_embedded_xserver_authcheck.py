@@ -5,7 +5,6 @@ All fakes: spawn, probes, clock/sleep, app dirs. No real sockets.
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 

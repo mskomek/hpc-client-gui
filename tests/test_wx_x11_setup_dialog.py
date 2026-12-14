@@ -95,7 +95,7 @@ def _missing_status():
 
 def test_renders_in_en_and_tr_without_missing_keys():
     previous = current_language()
-    app = wx.App.Get() or wx.App(False)
+    _app = wx.App.Get() or wx.App(False)
     frame = wx.Frame(None)
     try:
         for lang in ("en", "tr"):
@@ -120,7 +120,7 @@ def test_renders_in_en_and_tr_without_missing_keys():
 
 def test_check_again_refreshes_bundled_vs_missing(monkeypatch):
     set_language("en")
-    app = wx.App.Get() or wx.App(False)
+    _app = wx.App.Get() or wx.App(False)
     frame = wx.Frame(None)
     states = {"current": _bundled_status()}
 
@@ -159,7 +159,7 @@ def test_status_read_happens_off_gui_thread(monkeypatch):
         return SimpleNamespace(status=fake_status, stop=lambda: None)
 
     monkeypatch.setattr(embedded, "get_embedded_xserver", fake_server)
-    app = wx.App.Get() or wx.App(False)
+    _app = wx.App.Get() or wx.App(False)
     frame = wx.Frame(None)
     dialog = _make_dialog(frame, "windows")
     try:
@@ -191,7 +191,7 @@ def test_check_again_shows_checking_then_result(monkeypatch):
         }
 
     monkeypatch.setattr(dialog_module, "describe_local_state", fake_describe)
-    app = wx.App.Get() or wx.App(False)
+    _app = wx.App.Get() or wx.App(False)
     frame = wx.Frame(None)
     dialog = _make_dialog(frame, "windows")
     try:
@@ -231,7 +231,7 @@ def test_result_after_close_is_ignored(monkeypatch):
         }
 
     monkeypatch.setattr(dialog_module, "describe_local_state", fake_describe)
-    app = wx.App.Get() or wx.App(False)
+    _app = wx.App.Get() or wx.App(False)
     frame = wx.Frame(None)
     dialog = _make_dialog(frame, "windows")
     try:
@@ -270,7 +270,7 @@ def test_linux_and_macos_bodies_have_status_and_steps(monkeypatch):
     monkeypatch.setattr(
         dialog_module, "describe_local_state", lambda platform: dict(canned[platform])
     )
-    app = wx.App.Get() or wx.App(False)
+    _app = wx.App.Get() or wx.App(False)
     frame = wx.Frame(None)
     try:
         linux = _make_dialog(frame, "linux")
@@ -303,7 +303,7 @@ def test_failed_dialog_open_shows_error_box(monkeypatch, tmp_path):
     from hpc_gui.wx_connection_dialog import WxConnectionDialog
 
     set_language("en")
-    app = wx.App.Get() or wx.App(False)
+    _app = wx.App.Get() or wx.App(False)
     frame = wx.Frame(None)
     monkeypatch.setenv("HPC_GUI_CONFIG_ROOT", str(tmp_path / "config"))
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
@@ -334,7 +334,7 @@ def test_failed_dialog_open_shows_error_box(monkeypatch, tmp_path):
 
 
 def test_windows_link_button_opens_vcxsrv_url(monkeypatch):
-    app = wx.App.Get() or wx.App(False)
+    _app = wx.App.Get() or wx.App(False)
     frame = wx.Frame(None)
     dialog = _make_dialog(frame, "windows")
     try:
@@ -348,7 +348,7 @@ def test_windows_link_button_opens_vcxsrv_url(monkeypatch):
 
 
 def test_macos_link_button_opens_xquartz_url(monkeypatch):
-    app = wx.App.Get() or wx.App(False)
+    _app = wx.App.Get() or wx.App(False)
     frame = wx.Frame(None)
     dialog = _make_dialog(frame, "macos")
     try:

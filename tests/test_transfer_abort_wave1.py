@@ -6,11 +6,8 @@ import logging
 import os
 import threading
 
-import pytest
-
 from support.mock_ssh_server import MOCK_PASSWORD, MOCK_USERNAME, MockSSHServer, _StubSFTPHandle
 from hpc_gui.services.files_ssh import SSHFilesBackend
-from hpc_gui.services.transfer_abort import TransferContext
 from hpc_gui.services.transfer_abort import TransferContext
 from hpc_gui.services.transfer_controller import TransferController, TransferItem
 from hpc_gui.ssh.client import SSHClientWrapper, SSHConnInfo
@@ -71,7 +68,10 @@ def test_repeated_batches_reclaim_completed_item_runners():
 
     for batch_number in range(25):
         item = TransferItem("upload", f"source-{batch_number}", f"/target-{batch_number}")
-        runner = lambda _item, _progress: None
+
+        def runner(_item, _progress):
+            return None
+
         assert controller.enqueue([item], run_item=runner)
         assert controller.wait(2)
         assert not controller._item_runners

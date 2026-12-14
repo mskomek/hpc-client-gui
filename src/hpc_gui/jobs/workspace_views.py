@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from hpc_gui.core.i18n import t
+from hpc_gui.jobs.details_page_view import DetailsPage, build_details_page
 
 
 @dataclass
@@ -37,9 +38,6 @@ class ClusterPage:
     last_update: Any
     servers_text: Any
     servers_table: Any
-
-
-from hpc_gui.jobs.details_page_view import DetailsPage, build_details_page
 
 
 @dataclass
