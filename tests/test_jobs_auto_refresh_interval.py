@@ -16,6 +16,7 @@ def _lifecycle(monkeypatch, interval=15):
     )
     calls = []
     bindings = SimpleNamespace(
+        host=SimpleNamespace(GetId=lambda: 1),
         actions=SimpleNamespace(refresh_jobs=lambda event=None: calls.append(clock["now"])),
         state={},
         auto_refresh=SimpleNamespace(GetValue=lambda: True),

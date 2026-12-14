@@ -223,7 +223,14 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
         def on_terminal_page_changed(event):
             event.Skip()
             if notebook.GetCurrentPage() is terminal_page:
-                wx.CallAfter(mount_terminal)
+                def mount_and_focus():
+                    mount_terminal()
+                    panel = session_state.get("_embedded_terminal_panel")
+                    focus = getattr(panel, "hpc_focus", None)
+                    if callable(focus):
+                        focus()
+
+                wx.CallAfter(mount_and_focus)
 
         notebook.Bind(wx.EVT_NOTEBOOK_PAGE_CHANGED, on_terminal_page_changed)
         if notebook.GetCurrentPage() is terminal_page:
@@ -234,6 +241,15 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
         notebook.AddPage(terminal_page, t("help.section_terminal"), False)
         _term_controls = getattr(terminal_page, "_wx_terminal_controls", {})
         page_controls["NAV-TERMINAL"] = {"page": terminal_page, **_term_controls, "output": _term_controls.get("output"), "panel": terminal_page}
+        def focus_terminal_page(event):
+            event.Skip()
+            if notebook.GetCurrentPage() is terminal_page:
+                panel = session_state.get("_embedded_terminal_panel")
+                focus = getattr(panel, "hpc_focus", None)
+                if callable(focus):
+                    wx.CallAfter(focus)
+
+        notebook.Bind(wx.EVT_NOTEBOOK_PAGE_CHANGED, focus_terminal_page)
 
     # Jobs & Outputs
     _jobs = _jobs_callbacks(session_state, frame, lifecycle)

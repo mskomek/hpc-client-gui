@@ -321,6 +321,11 @@ class TerminalBridgeMixin(TerminalNavigationMixin):
         # renderer reload resets the JavaScript generation to null even when
         # the native panel remains ready.
         self._schedule_fit()
+        try:
+            if self.IsShownOnScreen():
+                self.hpc_focus()
+        except Exception:
+            pass
 
     def _on_readiness_timeout(self, _evt=None):
         if self._closed or self._ready:
