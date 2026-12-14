@@ -81,7 +81,9 @@ def test_menu_events__route_to_canonical_owners(wx_app, monkeypatch):
     # network worker is covered by its own tests; do not race wx.App teardown.
     monkeypatch.setattr(threading.Thread, "start", lambda _thread: None)
 
-    frame, _lifecycle, _session = wx_shell.create_shell_frame(wx_app)
+    frame, _lifecycle, _session = wx_shell.create_shell_frame(
+        wx_app, tray_factory=lambda _parent: None
+    )
     try:
         _fire_menu(frame, frame._wx_shell_menu_items["settings"])
         assert "settings" in calls, "APP-SETTINGS must reach show_settings"
@@ -213,7 +215,9 @@ def test_plugin_menu__lacking_capability_renders_disabled_and_unbound(wx_app, mo
         lambda *args, **kwargs: dispatched.append((args, kwargs)) or True,
     )
 
-    frame, _lifecycle, _session = wx_shell.create_shell_frame(wx_app)
+    frame, _lifecycle, _session = wx_shell.create_shell_frame(
+        wx_app, tray_factory=lambda _parent: None
+    )
     try:
         assert callable(frame._wx_rebuild_plugins_menu)
         frame._wx_rebuild_plugins_menu()
@@ -257,7 +261,9 @@ def test_wx_menu_surface_routes_help_and_keeps_language_version(wx_app, monkeypa
 
     calls = []
     monkeypatch.setattr(help_view, "show_help", lambda parent: calls.append(parent))
-    frame, _lifecycle, _session = wx_shell.create_shell_frame(wx_app)
+    frame, _lifecycle, _session = wx_shell.create_shell_frame(
+        wx_app, tray_factory=lambda _parent: None
+    )
     try:
         menu_bar = frame.GetMenuBar()
         labels = [menu_bar.GetMenuLabel(index) for index in range(menu_bar.GetMenuCount())]
@@ -287,7 +293,9 @@ def test_plugin_action__stale_plugin__visible_coded_error(wx_app, monkeypatch):
     """TRUTH-067/072: clicking a menu action whose plugin vanished (rebuild
     raced an uninstall) shows exactly one coded error, never silence."""
     capture = _MessageBoxCapture(monkeypatch)
-    frame, _lifecycle, _session = wx_shell.create_shell_frame(wx_app)
+    frame, _lifecycle, _session = wx_shell.create_shell_frame(
+        wx_app, tray_factory=lambda _parent: None
+    )
     try:
         frame._wx_dispatch_plugin_action("editor.lint_current", "ghost-plugin-id")
         wx.Yield()
@@ -318,7 +326,9 @@ def test_plugin_action__exception__visible_coded_error(wx_app, monkeypatch):
 
     monkeypatch.setattr(actions_module, "dispatch_plugin_menu_action", _raise)
     capture = _MessageBoxCapture(monkeypatch)
-    frame, _lifecycle, _session = wx_shell.create_shell_frame(wx_app)
+    frame, _lifecycle, _session = wx_shell.create_shell_frame(
+        wx_app, tray_factory=lambda _parent: None
+    )
     try:
         frame._wx_dispatch_plugin_action("editor.lint_current", "w04-p1")
         wx.Yield()
@@ -345,7 +355,9 @@ def test_plugin_action__success__silent(wx_app, monkeypatch):
         lambda *args, **kwargs: dispatched.append((args, kwargs)) or True,
     )
     capture = _MessageBoxCapture(monkeypatch)
-    frame, _lifecycle, _session = wx_shell.create_shell_frame(wx_app)
+    frame, _lifecycle, _session = wx_shell.create_shell_frame(
+        wx_app, tray_factory=lambda _parent: None
+    )
     try:
         frame._wx_dispatch_plugin_action("editor.lint_current", "w04-p1")
         wx.Yield()

@@ -14,6 +14,14 @@ import pytest
 wx = pytest.importorskip("wx")
 
 from hpc_gui.wx_editor_view import build_editor_panel
+from hpc_gui.core.i18n import load_language
+
+
+@pytest.fixture(autouse=True)
+def _english_bundle():
+    load_language("en")
+    yield
+    load_language("en")
 
 
 def _pump(app, predicate, timeout=3):
