@@ -80,9 +80,13 @@ def test_shortcut_collisions_are_deduplicated_with_first_winner():
 
 
 def test_shell_frame_prefers_ctrl_tab_navigation_and_help_fallback():
-    path = Path(__file__).resolve().parents[1] / "src/hpc_gui/wx_shell_frame.py"
-    frame = path.read_text(encoding="utf-8")
-    assert "shell_accelerators(wx, shell_bindings(current_os()))" in frame
-    assert "_used_accels = {" in frame
-    assert "if _shortcut in _used_accels:" in frame
-    assert '_shell_accels.insert(0, ("APP-HELP"' in frame
+    source_root = Path(__file__).resolve().parents[1] / "src/hpc_gui"
+    frame = (source_root / "wx_shell_frame.py").read_text(encoding="utf-8")
+    accelerators = (source_root / "wx_shell_frame_accelerators.py").read_text(
+        encoding="utf-8"
+    )
+    assert "install_shell_frame_accelerators(" in frame
+    assert "shell_accelerators(wx, shell_bindings(current_os()))" in accelerators
+    assert "used = {" in accelerators
+    assert "if shortcut in used:" in accelerators
+    assert 'requested.insert(0, ("APP-HELP"' in accelerators
