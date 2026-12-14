@@ -427,7 +427,14 @@ def create_shell_frame(app=None, *, tray_factory=None, lifecycle=None, session_s
     )
 
     install_shell_frame_accelerators(
-        wx, frame, notebook, lifecycle, session_state, _dispatch
+        wx,
+        frame,
+        notebook,
+        lifecycle,
+        session_state,
+        lambda command_id, parent, active_lifecycle, state: _dispatch(
+            command_id, parent, active_lifecycle, state
+        ),
     )
 
     frame.Bind(wx.EVT_CLOSE, close)
