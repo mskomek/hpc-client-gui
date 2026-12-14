@@ -37,7 +37,7 @@ def english_ui(monkeypatch, tmp_path):
 @pytest.mark.gui
 @pytest.mark.wx
 def test_cluster_tab_renders_all_fixture_columns(english_ui):
-    wx = pytest.importorskip("wx")
+    pytest.importorskip("wx")
     from support.wx_jobs_test_harness import build_workspace, click_button, close_frame, pump_wx
 
     app, frame, panel = build_workspace(
@@ -62,7 +62,7 @@ def test_cluster_tab_renders_all_fixture_columns(english_ui):
 @pytest.mark.gui
 @pytest.mark.wx
 def test_raw_viewer_styles_ansi_copies_plain_text_and_localizes_unknown_exit(english_ui, monkeypatch):
-    pytest.importorskip("wx")
+    wx = pytest.importorskip("wx")
     from hpc_gui.services.raw_command_result import RawCommandResult
     from hpc_gui.wx_raw_viewer import show_raw_viewer
 
