@@ -10,6 +10,8 @@
 
 Source CI [run 49544307049](https://github.com/mskomek/hpc-client-gui/actions/runs/49544307049) passed on the candidate commit. Release Build run 49544682281 passed the Windows, Linux, unsigned macOS arm64/x86_64, packaged GUI smoke, unsigned inventory, and Ubuntu/Fedora/openSUSE AppImage compatibility jobs. The candidate was built with unsigned macOS mode and `publish=false`.
 
+The status/evidence update CI [run 49559156304](https://github.com/mskomek/hpc-client-gui/actions/runs/49559156304) passed on commit `b803ea2acb920a727ae5ae0c4371f8de576620ce`. Source quality, architecture, and portable wx contract jobs passed on Ubuntu and Windows; the separate strict Qt migration readiness job was skipped by workflow configuration.
+
 | Platform | Candidate artifact | SHA-256 |
 | --- | --- | --- |
 | Windows | `hpc-client-gui_windows_onedir.zip` | `4b41b3a81a000ff28b91e04355225be3a3a1571788adb0625ce0be9bbc5946ce` |
