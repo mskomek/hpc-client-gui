@@ -305,6 +305,17 @@ def test_wx_tree_group_click_refresh_copy_and_normal_view(tmp_path, wx_app, engl
     host._wx_logs_refresh()
     expected = original + _query(3, "squeue -h -u alice") + _query(4, "squeue -h -u alice")
     assert _pump_until(lambda: host._wx_logs_model.text == expected)
+
+    def _refreshed_command_rows() -> int:
+        root = tree.GetRootItem()
+        group, _ = tree.GetFirstChild(root)
+        if not group.IsOk():
+            return -1
+        command_item, _ = tree.GetFirstChild(group)
+        return tree.GetChildrenCount(command_item, False) if command_item.IsOk() else -1
+
+    # The model text updates before the tree rebuild finishes on slow GTK runners.
+    assert _pump_until(lambda: _refreshed_command_rows() == 8, timeout_s=5.0)
     refreshed_root = tree.GetRootItem()
     refreshed_item, refreshed_cookie = tree.GetFirstChild(refreshed_root)
     assert tree.IsExpanded(refreshed_item)
