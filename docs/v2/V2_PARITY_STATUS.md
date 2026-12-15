@@ -2,6 +2,16 @@
 
 Automated evidence only; manual-only behavior is never marked covered.
 
+## User-reported TRUBA verification (2026-12-15)
+
+The user reports that they manually completed TRUBA verification successfully.
+This is recorded as a user-attested PASS for the reported check. The procedure,
+test timestamp, package/source identity, logs, and screenshots were not supplied
+in this conversation, so this record does not claim independent reproduction or
+validate a specific quota or provider-stream behavior. It does not replace the
+artifact-bound manual GUI acceptance scenarios required by the v1.5.9 release
+workflow. See `release-acceptance/v1.5.9/manual-evidence/TRUBA_USER_ATTESTATION.json`.
+
 | ID | Status | Qt evidence | wx evidence | Tests |
 |---|---|---|---|---|
 | GUI-WORKSPACE-001 | COVERED | main_window.py | wx_shell.py | test_wx_shell.py; test_wx_layout_resize.py — Integrated wx primary notebook embeds all seven workspace tabs; Terminal is the intentional wx-only extra tab. |
@@ -12,7 +22,7 @@ Automated evidence only; manual-only behavior is never marked covered.
 | GUI-CONN-001 | PARTIAL | login_widget.py | wx_connection.py; wx_connection_dialog.py | test_wx_connection.py; test_wx_connection_profiles.py; test_wx_connection_real_ssh_r16.py — Real wx event paths cover profile lifecycle, selection, controller state, and reconnect over disposable loopback SSH. Human desktop appearance and prompt capture remain pending. |
 | GUI-CONN-002 | PARTIAL | connection_dialog.py | wx_connection.py; wx_connection_dialog.py | test_wx_connection_profiles.py; test_optional_ssh_credentials.py; test_wx_connection_real_ssh_r16.py; test_wx_connection_negative_ssh_r16.py; test_ssh_jump_host_loopback.py — Password, public-key, encrypted-key, MFA, host-key decisions, and jump-host forwarding use the SSH client with disposable loopback fixtures. Live HPC access and human prompt capture remain unavailable. |
 | GUI-CONN-003 | PARTIAL | connection_dialog.py | wx_connection_dialog.py | test_wx_connection_profiles.py; test_wx_connection_profiles_provider_storage.py; test_provider_capabilities.py; test_plugin_v2.py — Builtin, plugin, and user declarative templates plus provenance and required project/account metadata are exercised. Installed-provider visual capture remains pending. |
-| GUI-CONN-004 | PARTIAL | quota_monitor.py | wx_connection_dialog.py | test_wx_connection_profiles.py; test_quota_monitor.py; test_quota_runtime.py; test_session_quota_r16.py; test_session_quota_r20.py; test_quota_real_ssh_r16.py; test_quota_bounded_wire_r16.py — Fail-closed consent/backend/scope/timeout behavior and provider lookup are tested; NERSC quota commands run over disposable loopback SSH. LUMI, CINECA, and Pawsey adapters remain parse-only until their identity-bound query contracts are verified. A TRUBA quota backend is not implemented. No live provider endpoint is used or claimed, and live TRUBA validation remains BLOCKED_EXTERNAL. |
+| GUI-CONN-004 | PARTIAL | quota_monitor.py | wx_connection_dialog.py | test_wx_connection_profiles.py; test_quota_monitor.py; test_quota_runtime.py; test_session_quota_r16.py; test_session_quota_r20.py; test_quota_real_ssh_r16.py; test_quota_bounded_wire_r16.py — Fail-closed consent/backend/scope/timeout behavior and provider lookup are tested; NERSC quota commands run over disposable loopback SSH. LUMI, CINECA, and Pawsey adapters remain parse-only until their identity-bound query contracts are verified. A TRUBA quota backend is not implemented. The user-reported TRUBA verification above does not specify a quota check, so this quota capability remains unverified. |
 | GUI-CONN-005 | COVERED | login_widget.py | wx_connection.py | test_linux_x11.py; test_macos_x11.py |
 | GUI-TERM-001 | PARTIAL | terminal_widget.py; terminal_header.py; terminal_bridge.py; assets/terminal/index.html+bridge.js+xterm.js+addon-fit.js | wx_terminal.py; wx_terminal_webview.py | test_wx_terminal.py; test_wx_embedded_terminal.py; test_wx_terminal_webview_bridge.py; test_wx_terminal_webview_output.py; test_wx_terminal_webview_input.py; test_wx_terminal_webview_readback.py; test_wx_terminal_webview_lifecycle.py; test_wx_terminal_parity_evidence.py; test_terminal_native_wire_r16.py; test_terminal_native_keyboard_acceptance_r19.py — Linux run 47533342078/job 145715225056 passed xterm alternate-buffer readback and loopback SSH PTY paste/readback/resize (programmatic paste). The Windows11 SendInput test is automated native input, not physical-key acceptance. Windows/Linux packaged GUI evidence is not built because preflight failed; macOS packaged smoke failed closed at foreground confirmation. Packaged evidence and human acceptance remain PARTIAL. |
 | GUI-TERM-002 | COVERED | main_window.py | wx_shell.py; wx_local_files.py; wx_remote_files_view.py; wx_editor_view.py | test_wx_term002.py; test_wx_terminal.py; test_wx_embedded_terminal.py — Real wx production shell/file/editor paths plus unified terminal panel prove shell-script dispatch and shared Find/Clear/font behavior. 9 embedded tests cover detached+embedded parity. |

@@ -1,0 +1,14 @@
+{
+  "schema": "hpc-client-gui.user-attested-validation/1",
+  "area": "TRUBA",
+  "result": "PASS",
+  "reported_by": "user",
+  "reported_on": "2026-12-15",
+  "reported_timezone": "Europe/Istanbul",
+  "statement": "The user reports that they manually completed TRUBA verification successfully and asks that it be accepted as PASS.",
+  "procedure": null,
+  "tested_package_sha256": null,
+  "tested_source_commit": null,
+  "assistant_independently_reproduced": false,
+  "scope_note": "This records only the user-reported TRUBA verification. It does not claim specific quota/provider-stream checks or artifact-bound manual GUI scenarios M01-M10."
+}
