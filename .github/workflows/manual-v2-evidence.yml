@@ -1,0 +1,83 @@
+name: Manual V2 Evidence Bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact candidate version (X.Y.Z)"
+        required: true
+        type: string
+      source_commit:
+        description: "Commit containing release-acceptance/vX.Y.Z/manual-evidence/"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manual-v2-evidence-${{ inputs.version }}-${{ inputs.source_commit }}
+  cancel-in-progress: false
+
+jobs:
+  package-manual-evidence:
+    name: Package manual evidence bytes
+    if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Validate version and source commit
+        id: validate
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import sys
+
+          version = os.environ.get("RELEASE_VERSION", "")
+          source_commit = os.environ.get("SOURCE_COMMIT", "")
+          if not re.fullmatch(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", version):
+              print("release version must use semantic X.Y.Z format", file=sys.stderr)
+              raise SystemExit(1)
+          if not re.fullmatch(r"[0-9a-fA-F]{40}", source_commit):
+              print("source_commit must be a full Git SHA", file=sys.stderr)
+              raise SystemExit(1)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"version={version}\nsource_commit={source_commit.lower()}\n")
+          PY
+      - name: Checkout trusted workflow code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          path: repository
+          persist-credentials: false
+      - name: Checkout inert manual evidence source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ steps.validate.outputs.source_commit }}
+          path: evidence-source
+          persist-credentials: false
+      - name: Hash and package evidence files
+        env:
+          RELEASE_VERSION: ${{ steps.validate.outputs.version }}
+          SOURCE_COMMIT: ${{ steps.validate.outputs.source_commit }}
+        run: |
+          python repository/scripts/package_manual_evidence_bundle.py \
+            --source-root "evidence-source/release-acceptance/v${RELEASE_VERSION}/manual-evidence" \
+            --allowed-root evidence-source \
+            --output-root manual-evidence \
+            --version "$RELEASE_VERSION" \
+            --source-commit "$SOURCE_COMMIT" \
+            --producer-commit "$GITHUB_SHA"
+      - name: Upload hash-indexed manual evidence bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: final-v2-manual-evidence-${{ steps.validate.outputs.version }}
+          path: manual-evidence
+          if-no-files-found: error
+          retention-days: 30
