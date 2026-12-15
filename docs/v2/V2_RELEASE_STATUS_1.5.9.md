@@ -1,76 +1,45 @@
 # V2 Release Status — 1.5.9
 
 - **Status date:** 2026-12-15 (Europe/Istanbul)
-- **Source candidate:** `0f5e0f3de56ec0b679be957d336b8ec6c24ba174`
-- **GitHub branch:** `develop`
+- **Exact package candidate:** commit `c0d84db4284ec3fcb97ee618fd21eb5d7d4f3482`, branch `develop`
+- **Candidate release build:** [run 49544682281](https://github.com/mskomek/hpc-client-gui/actions/runs/49544682281)
+- **Package-input fingerprint:** `d818488880929c654269941484ed6124f3b1d6b943efcbdc79ecf4c5e2f23591`
+- **Release manifest SHA-256:** `ceb48bbaf03d14212a11b91e1666082eca5cc34b7f99b99bec0b47d49a30d1b6`
+
+## Automated candidate checks
+
+Source CI [run 49544307049](https://github.com/mskomek/hpc-client-gui/actions/runs/49544307049) passed on the candidate commit. Release Build run 49544682281 passed the Windows, Linux, unsigned macOS arm64/x86_64, packaged GUI smoke, unsigned inventory, and Ubuntu/Fedora/openSUSE AppImage compatibility jobs. The candidate was built with unsigned macOS mode and `publish=false`.
+
+| Platform | Candidate artifact | SHA-256 |
+| --- | --- | --- |
+| Windows | `hpc-client-gui_windows_onedir.zip` | `4b41b3a81a000ff28b91e04355225be3a3a1571788adb0625ce0be9bbc5946ce` |
+| Windows GUI executable inside package | `hpc-client-gui.exe` | `650855bef40d439df057d4dcbd636b30f4abc5248dc004323600fb20d417ad1e` |
+| Linux | `hpc-client-gui-1.5.9-x86_64.AppImage` | `6ff522d6547e775bcfdc6e101fd8e937c8cc57a5cb1e9140955966c98b0c011e` |
+| macOS arm64 unsigned | `hpc-client-gui_macos_arm64.dmg` | `29f5c4d5e5b7fa79fd717673422a17ad420a6f9175848ad4179360045dd347a7` |
+| macOS x86_64 unsigned | `hpc-client-gui_macos_x86_64.dmg` | `007fafcbdd70c6e8fc0520d156d7cf477fcf5b733e24b0671c53a749e30f7f39` |
+
+The Windows package SBOM SHA-256 is `908e2f85911ff018c623dbd22853b24e8a815717a09130c7d9275ae5eec1a607`. Candidate manifest and package hashes are retained with the exact-run observations under [`assistant-observed-candidate-49544682281`](../../release-acceptance/v1.5.9/assistant-observed-candidate-49544682281/README.md).
+
+## VM GUI observations
+
+Both VM checks below are assistant-observed bounded smoke runs. They are not human manual acceptance and do not claim live HPC behavior or satisfy M01–M10.
+
+- **Windows 11:** the canonical `Invoke-Windows11Interactive.ps1` runner completed as `test\home` in Explorer session 2. Run `8921adeb9e5e4a7fa69f4d1a9daa991d` exited 0, did not time out, and cleaned staging. The candidate ZIP hash was checked against the release manifest; the packaged GUI executable and SBOM hashes matched between host and guest. The fresh isolated profile was removed after evidence export. The app showed version 1.5.9; the blank connection form was cancelled; disconnected Terminal, Jobs, Directories, and Files views were opened; harmless `echo ok` lint passed without save or send; Plugin Manager, Settings, and Logs were reviewed read-only; language switching and the No close-prompt path completed. No remote connection, transfer, job, or plugin action was performed.
+- **Ubuntu 24.04.5 GNOME/X11:** Codex reported `PASS_WITH_LIMITATIONS` for the exact candidate AppImage. Its SHA-256 matched the release manifest before and after the bounded GUI smoke. Version 1.5.9 opened; harmless `echo ok` lint passed; No was selected at the save prompt and the isolated profile was removed. Non-fatal GTK allocation and libEGL DRI3 warnings were recorded; the UI remained interactive. No TRUBA connection or remote operation was attempted.
+- The full Windows and Linux observations, reports, screenshots, UI Automation snapshots, logs, manifest, and file hashes are in [`assistant-observed-candidate-49544682281`](../../release-acceptance/v1.5.9/assistant-observed-candidate-49544682281/README.md). Local W/L identifiers describe these bounded checks only.
 
 ## User-reported TRUBA result
 
-The user reports manually completing TRUBA verification successfully and has
-asked that it be recorded as PASS. This is a user-attested result. The exact
-test procedure, execution timestamp, package hash, logs, and screenshots were
-not provided, and the assistant did not independently execute a TRUBA test.
-The attestation is recorded at
-`release-acceptance/v1.5.9/manual-evidence/TRUBA_USER_ATTESTATION.json`.
+The user reports manually completing TRUBA verification successfully and has asked that it be recorded as PASS. This remains a separate user attestation in `release-acceptance/v1.5.9/manual-evidence/TRUBA_USER_ATTESTATION.json`. The assistant did not independently execute a TRUBA test, and the attestation does not claim the Windows/Linux GUI scenarios.
 
-## Automated validation
+## macOS unsigned decision
 
-- Windows11 architecture regression: 32 passed.
-- Focused shell, shortcut, and embedded X server checks: 66 passed.
-- Source architecture: 1,307 Python files and 1,336 first-party sources; zero
-  files over 500 lines and no dependency cycles.
-- `compileall`, Ruff 0.16.8, and i18n drift checks passed.
-- GitHub CI run [49399100238](https://github.com/mskomek/hpc-client-gui/actions/runs/49399100238)
-  passed for the source candidate.
-- GitHub CI run [49489656359](https://github.com/mskomek/hpc-client-gui/actions/runs/49489656359)
-  passed for the V2 status and TRUBA attestation update.
-- Signed-mode Release Build run
-  [49399178800](https://github.com/mskomek/hpc-client-gui/actions/runs/49399178800)
-  passed Windows and Linux package builds, packaged GUI smoke, Linux AppImage
-  smoke, and the Ubuntu/Fedora/openSUSE compatibility matrix. Its macOS
-  candidate builds and runtime smoke passed. Signing failed because the
-  protected certificate secret was absent, so that run did not produce the
-  unsigned-mode release manifest needed for publication.
+Per the user's explicit instruction, there is no macOS GUI run or GUI record. The user-authorized waiver file `release-acceptance/v1.5.9/manual-evidence/MACOS_UNSIGNED_GUI_WAIVERS.json` is sealed against this candidate commit, package-input fingerprint, and both unsigned DMG hashes above. Automated macOS builds, packaged smoke checks, and unsigned inventory verification passed in run 49544682281.
 
-## Release status
+## Release gate and remaining work
 
-The user selected unsigned macOS packaging. Unsigned-mode candidate run
-[49488998312](https://github.com/mskomek/hpc-client-gui/actions/runs/49488998312)
-completed the Windows, Linux, and unsigned macOS package builds, package GUI
-smoke checks, unsigned inventory verification, and Ubuntu/Fedora/openSUSE
-AppImage compatibility checks. Its final gate failed because the exact
-`final-v2-acceptance-1.5.9` artifact has not been submitted; the public release
-job was skipped. Candidate artifacts and release metadata remain available in
-that Actions run.
+The final release gate in run 49544682281 failed at **Fetch final V2 acceptance result** because the exact `final-v2-acceptance-1.5.9` artifact was not submitted. **Publish GitHub Release was skipped. The public 1.5.9 release has not been published.** The package and VM smoke results do not replace the required file-backed human Windows and Linux acceptance records, each covering M01–M10 and bound to the exact candidate package hashes.
 
-The final release workflow requires file-backed manual acceptance records for
-Windows and Linux, each covering scenarios M01–M10 and bound to the exact
-package hash. At the user's direction, the schema now records explicit
-user-authorized waivers for macOS arm64 and x86_64 manual GUI records when the
-release uses unsigned macOS packages. This waiver does not skip macOS package
-builds, package smoke checks, unsigned inventory verification, or package
-hash binding. The reported TRUBA PASS is retained as a separate user
-attestation; it does not assert those GUI scenarios.
+Repository searches found no formal definitions for the M01–M10 manual scenarios. The Windows W01–W07 and Linux L01–L10 observations are explicitly not mapped to them. PR [#85](https://github.com/mskomek/hpc-client-gui/pull/85), which adds the evidence-bundle producer workflow, remains open and `BLOCKED` by GitHub review/branch policy. No policy bypass was attempted.
 
-The dedicated manual-evidence workflow is included in the V2 branch. PR
-[#85](https://github.com/mskomek/hpc-client-gui/pull/85) proposes adding the
-workflow and its packager to default branch `main`; all CI checks passed, but
-GitHub's active branch policy blocked the merge and repository auto-merge is
-disabled.
-
-**Current state:** V2 package candidate checks pass in the selected unsigned
-mode. The public v1.5.9 release remains unpublished pending Windows and Linux
-manual acceptance, the exact acceptance artifact, and availability of its
-producer workflow on `main`.
-
-## VM GUI verification update
-
-- **Windows 11 packaged GUI:** clean canonical interactive run 5 tested candidate `0f5e0f3de56ec0b679be957d336b8ec6c24ba174` from release run `49488998312`. The onedir ZIP SHA-256 is `11b54cb2b46e70fea224ceee5a6d46062b6900588798f2dda8cddea4f0509908`. VM `Windows11` was logged in as `test\home` with Explorer session 2. Runner `90bd63d9da0d486b8ef327d9a18df001` exited 0, did not time out, and cleaned staging. The packaged executable and SBOM matched between host and guest. Screenshots and UI Automation snapshots are retained under `manual-evidence/windows/`.
-- Windows smoke covered launch/version, navigation, blank connection form cancel, disconnected terminal, empty jobs view, isolated empty files view, harmless editor lint/discard, plugin manager, settings/logs, language switching, and clean close. No endpoint was contacted; no job, transfer, or plugin operation was performed.
-- **Ubuntu 24.04.5 packaged GUI:** AppImage SHA-256 `6c5087ce53eec9f5af5b2489e6cd95a1107084aaded81b2f73cadbcf5a60d0ce` matched before launch, and the candidate release manifest's package-input fingerprint matched. The app opened under GNOME/X11; title and logs showed 1.5.9. The harmless `echo ok` lint passed; No was selected at the save prompt and the temporary profile was removed. Screenshots and candidate manifest are retained under `manual-evidence/linux/`. Non-fatal GTK allocation and negative widget-size warnings were recorded.
-- Detailed records `WINDOWS_VM_GUI_OBSERVATION.json` and `LINUX_VM_GUI_OBSERVATION.json` are assistant-observed, bounded smoke results. They do not claim human manual acceptance or live-HPC behavior. The earlier Linux SSH blocker is preserved as superseded history in `LINUX_VM_INITIAL_BLOCKED_ENV.json`.
-- Repository searches found no formal M01–M10 definitions. The local W01–W10 and L01–L10 labels describe only the observed UI smoke and are not substituted for the required M01–M10 manual plan.
-- **TRUBA:** user-reported PASS remains recorded separately in `TRUBA_USER_ATTESTATION.json`; no assistant reproduction is claimed.
-- **macOS:** per the user decision, no GUI run or record is included. `MACOS_UNSIGNED_GUI_WAIVERS.json` binds both unsigned DMG waivers to the candidate commit, fingerprint, and package hashes. Automated macOS build, packaged smoke, and unsigned inventory checks remain required and passed in run `49488998312`.
-
-**Current release state: NO-GO / unpublished.** Candidate package builds and automated compatibility jobs passed, and both VM GUI smoke checks are complete. The exact final acceptance artifact is still absent: the release workflow requires Windows/Linux M01–M10 human manual acceptance records bound to these packages. The VM smoke reports cannot replace those records. The unsigned macOS waiver schema and its focused tests are local changes and have not yet passed GitHub CI. PR [#85](https://github.com/mskomek/hpc-client-gui/pull/85) remains open; its evidence-bundle producer must be available on `main` before it can be dispatched. GitHub's review policy currently blocks merging it.
+**Current release state: NO-GO / unpublished.** To publish, the project still needs the official M01–M10 manual plan and human Windows/Linux records for this exact candidate, then a successful exact-candidate acceptance run. PR #85 also needs its required review/policy block resolved so its producer workflow is available on `main`; the release workflow must then pass its final gate.

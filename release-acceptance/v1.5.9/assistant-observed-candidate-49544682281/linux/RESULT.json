@@ -1,0 +1,127 @@
+{
+  "result": "PASS_WITH_LIMITATIONS",
+  "record_type": "assistant-observed bounded smoke",
+  "human_manual_acceptance": false,
+  "m01_m10_mapping_used": false,
+  "candidate": {
+    "version": "1.5.9",
+    "commit": "c0d84db4284ec3fcb97ee618fd21eb5d7d4f3482",
+    "release_build_run": "49544682281",
+    "package_input_fingerprint": "d818488880929c654269941484ed6124f3b1d6b943efcbdc79ecf4c5e2f23591",
+    "appimage_path": "/home/test/v2-linux-validation-1.5.9-20261215-candidate-49544682281/hpc-client-gui-1.5.9-x86_64.AppImage",
+    "appimage_sha256_expected": "6ff522d6547e775bcfdc6e101fd8e937c8cc57a5cb1e9140955966c98b0c011e",
+    "appimage_sha256_observed": "6ff522d6547e775bcfdc6e101fd8e937c8cc57a5cb1e9140955966c98b0c011e",
+    "checksum_file_path": "hpc-client-gui-1.5.9-x86_64.AppImage.sha256",
+    "checksum_file_content_matches_expected": true,
+    "checksum_file_sha256": "c3e3f07aeb30d4445445bac1be573460e4c072a9c85e8531fa238a22f5d550c8",
+    "package_manifest_independently_inspected": false,
+    "manifest_note": "Manifest not available in this task folder; host agent separately binds the workflow run and source fingerprint."
+  },
+  "environment": {
+    "user": "test",
+    "os": "Ubuntu 24.04.5 LTS",
+    "codename": "noble",
+    "desktop": "ubuntu:GNOME",
+    "session_type": "X11",
+    "display": ":10.0",
+    "resolution": "1364x768",
+    "home_and_xdg_config_data_cache_state_inside_task_directory": true,
+    "isolated_profile": ".smoke-profile",
+    "isolated_profile_removed_after_evidence_retained": true
+  },
+  "steps": [
+    {
+      "capture_id": "L01",
+      "step": "Launch, title/version, connection",
+      "observation": "HPC Client GUI 1.5.9 opened; Disconnected, no saved profiles, no connection attempt.",
+      "evidence": "evidence/L01-connection-version.png"
+    },
+    {
+      "capture_id": "L02",
+      "step": "Disconnected terminal",
+      "observation": "Terminal view was blank while disconnected.",
+      "evidence": "evidence/L02-terminal.png"
+    },
+    {
+      "capture_id": "L03",
+      "step": "Jobs/Outputs",
+      "observation": "No active jobs; auto refresh turned off; no job controls used.",
+      "evidence": "evidence/L03-jobs.png"
+    },
+    {
+      "capture_id": "L04",
+      "step": "Directories",
+      "observation": "Scratch and Home panes were empty; no filesystem actions used.",
+      "evidence": "evidence/L04-directories.png"
+    },
+    {
+      "capture_id": "L05",
+      "step": "Files",
+      "observation": "Task-local pane and empty remote pane; transfer queue 0; no transfer action used.",
+      "evidence": "evidence/L05-files.png"
+    },
+    {
+      "capture_id": "L06",
+      "step": "Harmless lint",
+      "observation": "Editor text echo ok linted successfully with no obvious issues; not saved or submitted. UI showed default Remote path ~/jobs/test.slurm, not used.",
+      "evidence": "evidence/L06-script-lint.png"
+    },
+    {
+      "capture_id": "L07",
+      "step": "Plugin Manager read-only",
+      "observation": "Installed list empty; no install, update, or request action used.",
+      "evidence": "evidence/L07-plugin-manager.png"
+    },
+    {
+      "capture_id": "L08",
+      "step": "Settings read-only",
+      "observation": "Settings reviewed without changing controls.",
+      "evidence": "evidence/L08-settings.png"
+    },
+    {
+      "capture_id": "L09",
+      "step": "Logs read-only",
+      "observation": "Startup metadata only.",
+      "evidence": "evidence/L09-logs.png"
+    },
+    {
+      "capture_id": "L10",
+      "step": "Language switch and close prompt",
+      "observation": "English to Turkish, back to English, then Turkish; unsaved-editor prompt answered No; app exited.",
+      "evidence": "evidence/L10-close-prompt-turkish.png"
+    }
+  ],
+  "safety_and_cleanup": {
+    "truba_hpc_connection_attempted": false,
+    "credentials_entered": false,
+    "remote_commands_run": false,
+    "files_transferred": false,
+    "jobs_submitted_or_cancelled": false,
+    "plugins_installed_or_updated": false,
+    "editor_saved_or_sent": false,
+    "close_prompt_response": "No",
+    "test_app_closed": true,
+    "test_app_process_remained": false,
+    "isolated_profile_removed": true,
+    "evidence_review_found_credentials_or_private_user_content": false
+  },
+  "limitations": [
+    "Non-fatal GTK size assertions and negative content allocation warnings were recorded; the runtime log also contains a libEGL DRI3 warning. The UI remained interactive and listed checks completed.",
+    "Initial shell TTY-context launch produced no visible main window; using the active GNOME display and D-Bus context opened it and the checks completed.",
+    "Plugin Manager displayed Online while its installed list was open; no plugin operation was performed."
+  ],
+  "evidence_sha256": [
+    {"path": "evidence/L01-connection-version.png", "sha256": "f291d76baa476c031eb4d72b5da45076974ca24a64d006fb155cb17e4a83dcc6"},
+    {"path": "evidence/L02-terminal.png", "sha256": "2d9dd0727d3634f0e3a25ee7dd24939e2a96de6cc8cc1a4d98fbd9a180e01c28"},
+    {"path": "evidence/L03-jobs.png", "sha256": "551accb4d234bd78b627488806c5b5fe9bb698a58c2ea265e6cec3b074322d86"},
+    {"path": "evidence/L04-directories.png", "sha256": "f121cf6bb6348a7b24ed360c8345e0fe2a101a29c936de24460ae8d8b6b22c6b"},
+    {"path": "evidence/L05-files.png", "sha256": "54070e3d55ae0ab7791356ca548a71a0ca928d5fd8229cd178748e903e7b561c"},
+    {"path": "evidence/L06-script-lint.png", "sha256": "28f304625e53f3d61ae5d98bbfe1aa34a6739ff45859262877cf748875497fde"},
+    {"path": "evidence/L07-plugin-manager.png", "sha256": "70e70157726183e9c25233914a4474b53c3997deb0fb4b80dbb48a39cf93ba50"},
+    {"path": "evidence/L08-settings.png", "sha256": "ca1f8988e78e1f4e53637351c17c8c73d73f36ab3ef5127ad4e723f3a77c7034"},
+    {"path": "evidence/L09-logs.png", "sha256": "27eeb52088175fcc50e9f30095d8bd941d96c82c99bd00b03369a4c6728b1a88"},
+    {"path": "evidence/L10-close-prompt-turkish.png", "sha256": "80a1d7878ad10a0df9192fd0c10ec7669a090a21bd790569c9ab36bed43b3f21"},
+    {"path": "evidence/app-runtime.log", "sha256": "ef3165dc15804d878e75b42c1cc5013b7fb480a9ddce99cf9a013d853cbdb432"},
+    {"path": "evidence/app.log", "sha256": "a032745ca6d42d72a9a394821b3d9261557e4f754ec07de2ab996d82bec6c814"}
+  ]
+}

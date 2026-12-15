@@ -1,0 +1,17 @@
+﻿{
+    "id":  "w28_discard_no",
+    "captured_at_utc":  "2026-12-15T13:53:51.8320963Z",
+    "screenshot":  "C:\\Users\\home\\AppData\\Local\\Temp\\HPCClientGuiV2_20261215_candidate_49544682281_run4\\evidence\\w28_discard_no.png",
+    "windows":  [
+                    {
+                        "name":  null,
+                        "pid":  null,
+                        "hwnd":  null
+                    }
+                ],
+    "controls":  [
+                     [
+
+                     ]
+                 ]
+}
