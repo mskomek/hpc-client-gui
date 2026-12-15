@@ -22,6 +22,8 @@ The attestation is recorded at
 - `compileall`, Ruff 0.16.8, and i18n drift checks passed.
 - GitHub CI run [49399100238](https://github.com/mskomek/hpc-client-gui/actions/runs/49399100238)
   passed for the source candidate.
+- GitHub CI run [49489656359](https://github.com/mskomek/hpc-client-gui/actions/runs/49489656359)
+  passed for the V2 status and TRUBA attestation update.
 - Signed-mode Release Build run
   [49399178800](https://github.com/mskomek/hpc-client-gui/actions/runs/49399178800)
   passed Windows and Linux package builds, packaged GUI smoke, Linux AppImage
@@ -34,12 +36,24 @@ The attestation is recorded at
 
 The user selected unsigned macOS packaging. Unsigned-mode candidate run
 [49488998312](https://github.com/mskomek/hpc-client-gui/actions/runs/49488998312)
-was dispatched from the source candidate; its status at this report's creation
-is in progress. The final release workflow also requires file-backed manual
-acceptance records for Windows, Linux, macOS arm64, and macOS x86_64, each
-covering scenarios M01–M10 and bound to exact package hashes. The reported
-TRUBA PASS is retained as a user attestation; it does not assert those GUI
-scenarios. The dedicated manual-evidence workflow is not present on the GitHub
-default branch `main`, so it must be made available there before it can upload
-the required bundle. The release remains unpublished until the exact candidate
-and required acceptance evidence pass the repository release gate.
+completed the Windows, Linux, and unsigned macOS package builds, package GUI
+smoke checks, unsigned inventory verification, and Ubuntu/Fedora/openSUSE
+AppImage compatibility checks. Its final gate failed because the exact
+`final-v2-acceptance-1.5.9` artifact has not been submitted; the public release
+job was skipped. Candidate artifacts and release metadata remain available in
+that Actions run.
+
+The final release workflow requires file-backed manual acceptance records for
+Windows, Linux, macOS arm64, and macOS x86_64, each covering scenarios M01–M10
+and bound to exact package hashes. The reported TRUBA PASS is retained as a
+user attestation; it does not assert those GUI scenarios.
+
+The dedicated manual-evidence workflow is included in the V2 branch. PR
+[#85](https://github.com/mskomek/hpc-client-gui/pull/85) proposes adding the
+workflow and its packager to default branch `main`; all CI checks passed, but
+GitHub's active branch policy blocked the merge and repository auto-merge is
+disabled.
+
+**Current state:** V2 package candidate checks pass in the selected unsigned
+mode. The public v1.5.9 release remains unpublished pending the exact manual
+acceptance artifact and availability of its producer workflow on `main`.
