@@ -47,7 +47,8 @@ def _manifest() -> dict:
 def _manual_acceptance(manifest: dict, evidence_root: Path) -> dict:
     package_map = identity.package_set_identity(manifest)["platform_packages"]
     records = {}
-    for platform_name, package in package_map.items():
+    for platform_name in schema.MANUAL_PLATFORM_KEYS:
+        package = package_map[platform_name]
         scenarios = {}
         for scenario_id in schema.MANUAL_SCENARIOS:
             evidence_path = f"evidence/{platform_name}/{scenario_id}.txt"
@@ -74,6 +75,26 @@ def _manual_acceptance(manifest: dict, evidence_root: Path) -> dict:
         record["record_sha256"] = schema.canonical_sha256(record)
         records[platform_name] = record
     return records
+
+
+def _manual_acceptance_waivers(manifest: dict) -> dict:
+    package_map = identity.package_set_identity(manifest)["platform_packages"]
+    waivers = {}
+    for platform_name in schema.MACOS_MANUAL_WAIVER_KEYS:
+        waiver = {
+            "schema": schema.MANUAL_WAIVER_SCHEMA_ID,
+            "status": "WAIVED",
+            "platform": platform_name,
+            "authorized_by": "user",
+            "authorization_basis": schema.USER_MACOS_WAIVER_REASON,
+            "macos_mode": "unsigned",
+            "commit": COMMIT,
+            "package_input_fingerprint": manifest["package_input_fingerprint"],
+            "package_sha256": package_map[platform_name]["sha256"],
+        }
+        waiver["record_sha256"] = schema.canonical_sha256(waiver)
+        waivers[platform_name] = waiver
+    return waivers
 
 
 def _package_root(tmp_path: Path) -> Path:
@@ -103,6 +124,7 @@ def _acceptance(manifest: dict, evidence_root: Path) -> dict:
         "plugin_registry_commit": "frozen-registry-identity",
         "evidence": {domain: "PASS" for domain in gate.REQUIRED_EVIDENCE_DOMAINS},
         "manual_acceptance": _manual_acceptance(manifest, evidence_root),
+        "manual_acceptance_waivers": _manual_acceptance_waivers(manifest),
     }
 
 
@@ -209,6 +231,8 @@ def test_acceptance_artifact_is_bound_to_candidate_and_package_hashes(tmp_path):
     assert result["acceptance_workflow_run_id"] == "456"
     assert result["package_input_fingerprint"] == manifest["package_input_fingerprint"]
     assert set(result["platform_packages"]) == set(schema.PLATFORM_KEYS)
+    assert set(result["manual_acceptance"]) == set(schema.MANUAL_PLATFORM_KEYS)
+    assert set(result["manual_acceptance_waivers"]) == set(schema.MACOS_MANUAL_WAIVER_KEYS)
     assert result["automated_test_evidence"]["candidate_run_id"] == "123"
     assert schema.validate_final_acceptance_schema(result) == []
 
@@ -247,6 +271,12 @@ def test_acceptance_artifact_fails_closed_without_manual_records_or_matching_byt
     assert result is None
     assert any("manual_acceptance" in error for error in errors)
 
+    missing_waivers = _acceptance(manifest, tmp_path / "waivers" / "manual-evidence")
+    del missing_waivers["manual_acceptance_waivers"]
+    result, errors = _prepare(missing_waivers, manifest, tmp_path / "waivers")
+    assert result is None
+    assert any("manual_acceptance_waivers" in error for error in errors)
+
     package_root = _package_root(tmp_path / "bytes")
     (package_root / PACKAGE_NAMES[0]).write_bytes(b"different candidate bytes")
     evidence_root = tmp_path / "bytes" / "manual-evidence"
@@ -276,6 +306,33 @@ def test_acceptance_artifact_rejects_tampered_manual_evidence_digest(tmp_path):
     result, errors = _prepare(acceptance, manifest, tmp_path)
     assert result is None
     assert any("manual evidence digest mismatch" in error for error in errors)
+
+
+def test_acceptance_artifact_rejects_invalid_or_misbound_macos_waivers(tmp_path):
+    manifest = _manifest()
+    acceptance = _acceptance(manifest, tmp_path / "manual-evidence")
+    acceptance["manual_acceptance_waivers"]["macos_arm64"]["macos_mode"] = "signed"
+    result, errors = _prepare(acceptance, manifest, tmp_path)
+    assert result is None
+    assert any("only valid for unsigned mode" in error for error in errors)
+
+    acceptance = _acceptance(manifest, tmp_path / "wrong-package" / "manual-evidence")
+    acceptance["manual_acceptance_waivers"]["macos_x86_64"]["package_sha256"] = "f" * 64
+    result, errors = _prepare(acceptance, manifest, tmp_path / "wrong-package")
+    assert result is None
+    assert any("waiver package SHA-256 mismatch" in error for error in errors)
+
+
+def test_macos_manual_waiver_does_not_skip_automated_package_jobs(tmp_path):
+    manifest = _manifest()
+    jobs = _candidate_jobs()
+    next(job for job in jobs["jobs"] if job["name"] == "macOS arm64 artifacts")["conclusion"] = "failure"
+    result, errors = _prepare(
+        _acceptance(manifest, tmp_path / "manual-evidence"), manifest, tmp_path,
+        jobs=jobs,
+    )
+    assert result is None
+    assert any("macOS arm64 artifacts" in error for error in errors)
 
 
 def test_acceptance_artifact_requires_successful_default_branch_evidence_workflow(tmp_path):

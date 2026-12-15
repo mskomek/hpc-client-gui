@@ -165,7 +165,8 @@ def _passing_acceptance(**overrides):
     package_hashes = {name: f"{index + 1:x}" * 64
                       for index, name in enumerate(package_files)}
     manual = {}
-    for name, package_hash in package_hashes.items():
+    for name in acceptance_schema.MANUAL_PLATFORM_KEYS:
+        package_hash = package_hashes[name]
         scenarios = {}
         for scenario_id in acceptance_schema.MANUAL_SCENARIOS:
             refs = [{"path": f"evidence/{name}/{scenario_id}.png", "sha256": "d" * 64}]
@@ -185,15 +186,29 @@ def _passing_acceptance(**overrides):
         }
         record["record_sha256"] = acceptance_schema.canonical_sha256(record)
         manual[name] = record
+    waivers = {}
+    for name in acceptance_schema.MACOS_MANUAL_WAIVER_KEYS:
+        waiver = {
+            "schema": acceptance_schema.MANUAL_WAIVER_SCHEMA_ID,
+            "status": "WAIVED", "platform": name,
+            "authorized_by": "user",
+            "authorization_basis": acceptance_schema.USER_MACOS_WAIVER_REASON,
+            "macos_mode": "unsigned", "commit": "a" * 40,
+            "package_input_fingerprint": "b" * 64,
+            "package_sha256": package_hashes[name],
+        }
+        waiver["record_sha256"] = acceptance_schema.canonical_sha256(waiver)
+        waivers[name] = waiver
     jobs = [{"name": name, "conclusion": "success"} for name in (
         *acceptance_schema.REQUIRED_PACKAGE_JOBS,
         *acceptance_schema.REQUIRED_COMPATIBILITY_JOBS,
-        "Verify signed macOS candidate artifacts",
+        "Verify unsigned release inventory",
     )]
+    jobs.append({"name": "Verify signed macOS candidate artifacts", "conclusion": "skipped"})
     automated = {
         "schema": "github-actions-job-inventory/1",
         "candidate_run_id": "123", "candidate_commit": "a" * 40,
-        "package_input_fingerprint": "b" * 64, "macos_mode": "signed",
+        "package_input_fingerprint": "b" * 64, "macos_mode": "unsigned",
         "run": {"id": 123, "head_sha": "a" * 40}, "jobs": jobs,
     }
     automated["evidence_sha256"] = acceptance_schema.canonical_sha256(automated)
@@ -218,6 +233,7 @@ def _passing_acceptance(**overrides):
         },
         "automated_test_evidence": automated,
         "manual_acceptance": manual,
+        "manual_acceptance_waivers": waivers,
         "verdict": "PASS",
         "mandatory_fail": 0,
         "mandatory_blocked": 0,

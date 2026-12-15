@@ -1,0 +1,2598 @@
+﻿{
+    "id":  "M09_settings_clean4",
+    "captured_at_utc":  "2026-12-15T12:09:03.3417792Z",
+    "screenshot":  "C:\\Users\\home\\AppData\\Local\\Temp\\HPCClientGuiV2_20261215_clean4\\evidence\\M09_settings_clean4.png",
+    "windows":  [
+                    {
+                        "name":  [
+                                     "Settings",
+                                     "HPC Client GUI 1.5.9"
+                                 ],
+                        "pid":  [
+                                    9868,
+                                    9868
+                                ],
+                        "hwnd":  [
+                                     18089382,
+                                     786868
+                                 ]
+                    }
+                ],
+    "controls":  [
+                     [
+                         {
+                             "window":  "Settings",
+                             "hwnd":  18089382,
+                             "pid":  9868,
+                             "type":  "ControlType.Window"
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "panel",
+                             "type":  "ControlType.Pane",
+                             "automation_id":  "-31422",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  83,
+                                          "width":  824,
+                                          "height":  581,
+                                          "x":  60
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Jobs  Outputs",
+                             "type":  "ControlType.Group",
+                             "automation_id":  "-31421",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  247,
+                                          "width":  791,
+                                          "height":  199,
+                                          "x":  68
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Jobs  Outputs refresh interval (seconds)",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31416",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  271,
+                                          "width":  208,
+                                          "height":  16,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Jobs  Outputs refresh interval (seconds)",
+                             "type":  "ControlType.Spinner",
+                             "automation_id":  "-31415",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  268,
+                                          "width":  52,
+                                          "height":  23,
+                                          "x":  293
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Forward",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallIncrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  268,
+                                          "width":  17,
+                                          "height":  11,
+                                          "x":  328
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Backward",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallDecrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  279,
+                                          "width":  17,
+                                          "height":  12,
+                                          "x":  328
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Live tracking warning interval (0 disables)",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31414",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  302,
+                                          "width":  218,
+                                          "height":  16,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Live tracking warning interval (0 disables)",
+                             "type":  "ControlType.Spinner",
+                             "automation_id":  "-31413",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  299,
+                                          "width":  52,
+                                          "height":  23,
+                                          "x":  303
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Forward",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallIncrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  299,
+                                          "width":  17,
+                                          "height":  11,
+                                          "x":  338
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Backward",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallDecrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  310,
+                                          "width":  17,
+                                          "height":  12,
+                                          "x":  338
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Pause live following when minimized",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31412",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  330,
+                                          "width":  218,
+                                          "height":  15,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Open new follow windows minimized",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31411",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  353,
+                                          "width":  221,
+                                          "height":  15,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Automatically refresh squeue",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31410",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  376,
+                                          "width":  176,
+                                          "height":  15,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Automatically refresh sacct",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31409",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  399,
+                                          "width":  165,
+                                          "height":  15,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Automatically refresh lssrv",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31408",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  422,
+                                          "width":  161,
+                                          "height":  15,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "File transfer",
+                             "type":  "ControlType.Group",
+                             "automation_id":  "-31420",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  454,
+                                          "width":  791,
+                                          "height":  84,
+                                          "x":  68
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Default file transfer type",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31407",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  478,
+                                          "width":  127,
+                                          "height":  16,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Default file transfer type",
+                             "type":  "ControlType.ComboBox",
+                             "automation_id":  "-31406",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  475,
+                                          "width":  61,
+                                          "height":  23,
+                                          "x":  212
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Default file transfer type",
+                             "type":  "ControlType.List",
+                             "automation_id":  "ListBox",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  23,
+                                          "width":  61,
+                                          "height":  47,
+                                          "x":  0
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Auto",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  24,
+                                          "width":  59,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Binary",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  39,
+                                          "width":  59,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "ASCII",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  54,
+                                          "width":  59,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Drop Down Button",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "DropDown",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  476,
+                                          "width":  15,
+                                          "height":  21,
+                                          "x":  257
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "After sbatch submission, show output/error in",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31405",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  509,
+                                          "width":  244,
+                                          "height":  16,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "After sbatch submission, show output/error in",
+                             "type":  "ControlType.ComboBox",
+                             "automation_id":  "-31404",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  506,
+                                          "width":  213,
+                                          "height":  23,
+                                          "x":  329
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "After sbatch submission, show output/error in",
+                             "type":  "ControlType.List",
+                             "automation_id":  "ListBox",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  23,
+                                          "width":  213,
+                                          "height":  77,
+                                          "x":  0
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Do not open a follower",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  24,
+                                          "width":  211,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Jobs \u0026 Outputs - Outputs tab",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  39,
+                                          "width":  211,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "New follow tab",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  54,
+                                          "width":  211,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "One combined follow window",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  69,
+                                          "width":  211,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Separate output and error windows",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  84,
+                                          "width":  211,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Drop Down Button",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "DropDown",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  507,
+                                          "width":  15,
+                                          "height":  21,
+                                          "x":  526
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Connection and X11",
+                             "type":  "ControlType.Group",
+                             "automation_id":  "-31419",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  546,
+                                          "width":  791,
+                                          "height":  168,
+                                          "x":  68
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "When X11 is enabled, set up the built-in X server automatically",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31403",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  567,
+                                          "width":  350,
+                                          "height":  15,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Close VcXsrv when the app exits",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31402",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  590,
+                                          "width":  190,
+                                          "height":  15,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Close X11/SSH processes on exit",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31401",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  613,
+                                          "width":  191,
+                                          "height":  15,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Share the Windows clipboard with X11 programs",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31400",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  636,
+                                          "width":  278,
+                                          "height":  15,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Allow external CLI access to remote commands",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31399",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  659,
+                                          "width":  271,
+                                          "height":  15,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Default CLI profile",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31398",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  685,
+                                          "width":  96,
+                                          "height":  16,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Default CLI profile",
+                             "type":  "ControlType.ComboBox",
+                             "automation_id":  "-31397",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  682,
+                                          "width":  63,
+                                          "height":  23,
+                                          "x":  181
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Default CLI profile",
+                             "type":  "ControlType.List",
+                             "automation_id":  "ListBox",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  23,
+                                          "width":  63,
+                                          "height":  17,
+                                          "x":  0
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "(none)",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  24,
+                                          "width":  61,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Drop Down Button",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "DropDown",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  683,
+                                          "width":  15,
+                                          "height":  21,
+                                          "x":  228
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Terminal graphics",
+                             "type":  "ControlType.Group",
+                             "automation_id":  "-31418",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  722,
+                                          "width":  791,
+                                          "height":  84,
+                                          "x":  68
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Rendering policy",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31396",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  746,
+                                          "width":  90,
+                                          "height":  16,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Rendering policy",
+                             "type":  "ControlType.ComboBox",
+                             "automation_id":  "-31395",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  743,
+                                          "width":  134,
+                                          "height":  23,
+                                          "x":  175
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Rendering policy",
+                             "type":  "ControlType.List",
+                             "automation_id":  "ListBox",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  23,
+                                          "width":  134,
+                                          "height":  47,
+                                          "x":  0
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Automatic",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  24,
+                                          "width":  132,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Compatibility mode",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  39,
+                                          "width":  132,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "GPU acceleration",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  54,
+                                          "width":  132,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Drop Down Button",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "DropDown",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  744,
+                                          "width":  15,
+                                          "height":  21,
+                                          "x":  293
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Reset automatic preference / retry normal rendering",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31394",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  774,
+                                          "width":  295,
+                                          "height":  23,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "File transfer",
+                             "type":  "ControlType.Group",
+                             "automation_id":  "-31417",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  814,
+                                          "width":  791,
+                                          "height":  115,
+                                          "x":  68
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Default Scratch path",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31393",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  838,
+                                          "width":  108,
+                                          "height":  16,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Default Scratch path",
+                             "type":  "ControlType.Edit",
+                             "automation_id":  "-31392",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  835,
+                                          "width":  657,
+                                          "height":  23,
+                                          "x":  193
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Default Home path",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31391",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  869,
+                                          "width":  102,
+                                          "height":  16,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Default Home path",
+                             "type":  "ControlType.Edit",
+                             "automation_id":  "-31390",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  866,
+                                          "width":  663,
+                                          "height":  23,
+                                          "x":  187
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Restore system defaults",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31389",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  897,
+                                          "width":  145,
+                                          "height":  23,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Keyboard shortcuts",
+                             "type":  "ControlType.Group",
+                             "automation_id":  "-31388",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1096,
+                                          "width":  791,
+                                          "height":  215,
+                                          "x":  68
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "",
+                             "type":  "ControlType.List",
+                             "automation_id":  "-31387",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1117,
+                                          "width":  773,
+                                          "height":  154,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Vertical Scroll Bar",
+                             "type":  "ControlType.ScrollBar",
+                             "automation_id":  "Vertical ScrollBar",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1119,
+                                          "width":  17,
+                                          "height":  150,
+                                          "x":  831
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Back by small amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallDecrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1119,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  831
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Thumb",
+                             "type":  "ControlType.Thumb",
+                             "automation_id":  "Thumb",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1136,
+                                          "width":  17,
+                                          "height":  43,
+                                          "x":  831
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Forward by large amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "LargeIncrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1179,
+                                          "width":  17,
+                                          "height":  73,
+                                          "x":  831
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Forward by small amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallIncrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1252,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  831
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "editor: EDIT-EXECUTE — Ctrl+Enter",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1119,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-BACK — Alt+Left",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1134,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-CHECKSUM — Ctrl+Alt+C",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1149,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-CLOSE-TAB — Ctrl+W",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1164,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-COPY — Ctrl+C",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1179,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-CUT — Ctrl+X",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1194,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-DELETE — Delete",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1209,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-EDIT — F4",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1224,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-FIND — Ctrl+F",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1239,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-FORWARD — Alt+Right",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1254,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-LOCATION — Alt+D",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1269,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-LOCATION — Ctrl+L",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1284,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-NEW-FOLDER — Ctrl+Shift+N",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1299,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-NEW-FOLDER — F7",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1314,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-NEW-TAB — Ctrl+T",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1329,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-NEXT-TAB — Ctrl+Tab",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1344,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-PARENT — Alt+Up",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1359,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-PASTE — Ctrl+V",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1374,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-PROPERTIES — Alt+Enter",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1389,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-REFRESH — F5",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1404,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-RENAME — F2",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1419,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "files: FILE-SELECT-ALL — Ctrl+A",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1434,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "logs: DIAGNOSTICS-EXPORT — F8",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1449,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "shell: APP-HELP — F1",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1464,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "shell: APP-SETTINGS — Ctrl+,",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1479,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "terminal: TERM-COPY — Ctrl+Shift+C",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1494,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "terminal: TERM-PASTE — Ctrl+Shift+V",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1509,
+                                          "width":  752,
+                                          "height":  15,
+                                          "x":  79
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Change shortcut",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31386",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  1279,
+                                          "width":  109,
+                                          "height":  23,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Reset selected",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31385",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  1279,
+                                          "width":  95,
+                                          "height":  23,
+                                          "x":  190
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Reset all",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31384",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1279,
+                                          "width":  75,
+                                          "height":  23,
+                                          "x":  289
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Settings",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31383",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  99,
+                                          "width":  47,
+                                          "height":  16,
+                                          "x":  76
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Use remote directory listing cache",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31382",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  131,
+                                          "width":  201,
+                                          "height":  15,
+                                          "x":  72
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Clear remote directory cache",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31381",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  158,
+                                          "width":  173,
+                                          "height":  23,
+                                          "x":  72
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Verify transfers with SHA-256 after completion",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31380",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  193,
+                                          "width":  266,
+                                          "height":  15,
+                                          "x":  72
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Show upload plan confirmation",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31379",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  220,
+                                          "width":  189,
+                                          "height":  15,
+                                          "x":  72
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Reset Smart Open preferences",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31378",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  937,
+                                          "width":  179,
+                                          "height":  23,
+                                          "x":  72
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Local file associations",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31377",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  984,
+                                          "width":  115,
+                                          "height":  16,
+                                          "x":  72
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Local file associations",
+                             "type":  "ControlType.List",
+                             "automation_id":  "-31376",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1012,
+                                          "width":  783,
+                                          "height":  49,
+                                          "x":  72
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Change program",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31375",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  1061,
+                                          "width":  111,
+                                          "height":  23,
+                                          "x":  72
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Clear association",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31374",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  1061,
+                                          "width":  110,
+                                          "height":  23,
+                                          "x":  189
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Remote test size",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31373",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1322,
+                                          "width":  86,
+                                          "height":  16,
+                                          "x":  72
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Remote test size",
+                             "type":  "ControlType.ComboBox",
+                             "automation_id":  "-31372",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1319,
+                                          "width":  70,
+                                          "height":  23,
+                                          "x":  166
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Remote test size",
+                             "type":  "ControlType.List",
+                             "automation_id":  "ListBox",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  23,
+                                          "width":  70,
+                                          "height":  47,
+                                          "x":  0
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "8 MiB",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  24,
+                                          "width":  68,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "32 MiB",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  39,
+                                          "width":  68,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "100 MiB",
+                             "type":  "ControlType.ListItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  54,
+                                          "width":  68,
+                                          "height":  15,
+                                          "x":  1
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Drop Down Button",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "DropDown",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1320,
+                                          "width":  15,
+                                          "height":  21,
+                                          "x":  220
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Run remote transfer speed test",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31371",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  1319,
+                                          "width":  182,
+                                          "height":  23,
+                                          "x":  244
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Profile transfer parallelism",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31370",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1357,
+                                          "width":  138,
+                                          "height":  16,
+                                          "x":  72
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Profile transfer parallelism",
+                             "type":  "ControlType.Spinner",
+                             "automation_id":  "-31369",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1354,
+                                          "width":  40,
+                                          "height":  23,
+                                          "x":  218
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Forward",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallIncrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1354,
+                                          "width":  17,
+                                          "height":  11,
+                                          "x":  241
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Backward",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallDecrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1365,
+                                          "width":  17,
+                                          "height":  12,
+                                          "x":  241
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "SSH timeout (0 = default)",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31368",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1392,
+                                          "width":  135,
+                                          "height":  16,
+                                          "x":  72
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "SSH timeout (0 = default)",
+                             "type":  "ControlType.Spinner",
+                             "automation_id":  "-31367",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1389,
+                                          "width":  46,
+                                          "height":  23,
+                                          "x":  215
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Forward",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallIncrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1389,
+                                          "width":  17,
+                                          "height":  11,
+                                          "x":  244
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Backward",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallDecrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1400,
+                                          "width":  17,
+                                          "height":  12,
+                                          "x":  244
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "SSH connection attempts",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31366",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1427,
+                                          "width":  135,
+                                          "height":  16,
+                                          "x":  72
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "SSH connection attempts",
+                             "type":  "ControlType.Spinner",
+                             "automation_id":  "-31365",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1424,
+                                          "width":  34,
+                                          "height":  23,
+                                          "x":  215
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Forward",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallIncrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1424,
+                                          "width":  17,
+                                          "height":  11,
+                                          "x":  232
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Backward",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallDecrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1435,
+                                          "width":  17,
+                                          "height":  12,
+                                          "x":  232
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Apply",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31364",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1475,
+                                          "width":  75,
+                                          "height":  23,
+                                          "x":  695
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Close",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31363",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  1475,
+                                          "width":  75,
+                                          "height":  23,
+                                          "x":  776
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Vertical Scroll Bar",
+                             "type":  "ControlType.ScrollBar",
+                             "automation_id":  "Vertical ScrollBar",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  83,
+                                          "width":  17,
+                                          "height":  581,
+                                          "x":  867
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Back by small amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallDecrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  83,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  867
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Thumb",
+                             "type":  "ControlType.Thumb",
+                             "automation_id":  "Thumb",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  100,
+                                          "width":  17,
+                                          "height":  219,
+                                          "x":  867
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Forward by large amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "LargeIncrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  319,
+                                          "width":  17,
+                                          "height":  328,
+                                          "x":  867
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Forward by small amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallIncrement",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  647,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  867
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Settings",
+                             "type":  "ControlType.TitleBar",
+                             "automation_id":  "TitleBar",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  60,
+                                          "width":  824,
+                                          "height":  23,
+                                          "x":  60
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "System Menu Bar",
+                             "type":  "ControlType.MenuBar",
+                             "automation_id":  "SystemMenuBar",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  60,
+                                          "width":  22,
+                                          "height":  22,
+                                          "x":  60
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "System",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 1",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  60,
+                                          "width":  22,
+                                          "height":  22,
+                                          "x":  60
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Minimize",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "Minimize",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  53,
+                                          "width":  47,
+                                          "height":  30,
+                                          "x":  745
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Maximize",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "Maximize",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  53,
+                                          "width":  46,
+                                          "height":  30,
+                                          "x":  792
+                                      }
+                         },
+                         {
+                             "window":  "Settings",
+                             "name":  "Close",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "Close",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  53,
+                                          "width":  47,
+                                          "height":  30,
+                                          "x":  838
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "hwnd":  786868,
+                             "pid":  9868,
+                             "type":  "ControlType.Window"
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "panel",
+                             "type":  "ControlType.Pane",
+                             "automation_id":  "-31974",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  99,
+                                          "width":  1350,
+                                          "height":  638,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "",
+                             "type":  "ControlType.Tab",
+                             "automation_id":  "-31963",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  111,
+                                          "width":  1326,
+                                          "height":  614,
+                                          "x":  20
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "panel",
+                             "type":  "ControlType.Pane",
+                             "automation_id":  "-31618",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  135,
+                                          "width":  1318,
+                                          "height":  586,
+                                          "x":  24
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "panel",
+                             "type":  "ControlType.Pane",
+                             "automation_id":  "-31617",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  135,
+                                          "width":  1318,
+                                          "height":  586,
+                                          "x":  24
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Remote:",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31616",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  146,
+                                          "width":  45,
+                                          "height":  16,
+                                          "x":  32
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Remote:",
+                             "type":  "ControlType.Edit",
+                             "automation_id":  "-31615",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  143,
+                                          "width":  300,
+                                          "height":  23,
+                                          "x":  85
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Open",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31614",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  142,
+                                          "width":  75,
+                                          "height":  23,
+                                          "x":  392
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "New from Template...",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31613",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  142,
+                                          "width":  136,
+                                          "height":  23,
+                                          "x":  473
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Lint",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31612",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  142,
+                                          "width":  75,
+                                          "height":  23,
+                                          "x":  615
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Array...",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31611",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  142,
+                                          "width":  75,
+                                          "height":  23,
+                                          "x":  696
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Save",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31610",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  142,
+                                          "width":  75,
+                                          "height":  23,
+                                          "x":  777
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Find:",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31609",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  176,
+                                          "width":  27,
+                                          "height":  16,
+                                          "x":  31
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Find:",
+                             "type":  "ControlType.Edit",
+                             "automation_id":  "-31608",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  173,
+                                          "width":  140,
+                                          "height":  23,
+                                          "x":  64
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Replace:",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31607",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  176,
+                                          "width":  45,
+                                          "height":  16,
+                                          "x":  210
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Replace:",
+                             "type":  "ControlType.Edit",
+                             "automation_id":  "-31606",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  173,
+                                          "width":  140,
+                                          "height":  23,
+                                          "x":  261
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Find next",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31605",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  173,
+                                          "width":  75,
+                                          "height":  23,
+                                          "x":  407
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Find previous",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31604",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  173,
+                                          "width":  92,
+                                          "height":  23,
+                                          "x":  488
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Match case",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31603",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  177,
+                                          "width":  82,
+                                          "height":  15,
+                                          "x":  586
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Replace",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31602",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  173,
+                                          "width":  75,
+                                          "height":  23,
+                                          "x":  674
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Replace all",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31601",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  173,
+                                          "width":  77,
+                                          "height":  23,
+                                          "x":  755
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Replace:",
+                             "type":  "ControlType.Tab",
+                             "automation_id":  "-31600",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  199,
+                                          "width":  1310,
+                                          "height":  29,
+                                          "x":  28
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "panel",
+                             "type":  "ControlType.Pane",
+                             "automation_id":  "-31599",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  223,
+                                          "width":  1302,
+                                          "height":  1,
+                                          "x":  32
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "untitled.sh *",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  201,
+                                          "width":  76,
+                                          "height":  20,
+                                          "x":  30
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "RichEdit Control",
+                             "type":  "ControlType.Document",
+                             "automation_id":  "-31598",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  236,
+                                          "width":  1302,
+                                          "height":  422,
+                                          "x":  32
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Horizontal Scroll Bar",
+                             "type":  "ControlType.ScrollBar",
+                             "automation_id":  "Horizontal ScrollBar",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  639,
+                                          "width":  1281,
+                                          "height":  17,
+                                          "x":  34
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Back by small amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallDecrement",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  639,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  34
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Thumb",
+                             "type":  "ControlType.Thumb",
+                             "automation_id":  "Thumb",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  639,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  51
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Forward by large amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "LargeIncrement",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  639,
+                                          "width":  1230,
+                                          "height":  17,
+                                          "x":  68
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Forward by small amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallIncrement",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  639,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  1298
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Vertical Scroll Bar",
+                             "type":  "ControlType.ScrollBar",
+                             "automation_id":  "Vertical ScrollBar",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  238,
+                                          "width":  17,
+                                          "height":  401,
+                                          "x":  1315
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Back by small amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallDecrement",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  238,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  1315
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Thumb",
+                             "type":  "ControlType.Thumb",
+                             "automation_id":  "Thumb",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  255,
+                                          "width":  17,
+                                          "height":  20,
+                                          "x":  1315
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Forward by large amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "LargeIncrement",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  275,
+                                          "width":  17,
+                                          "height":  347,
+                                          "x":  1315
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Forward by small amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallIncrement",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  622,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  1315
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Submit (sbatch)",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31597",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  666,
+                                          "width":  105,
+                                          "height":  23,
+                                          "x":  1120
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Save + Submit",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31596",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  666,
+                                          "width":  97,
+                                          "height":  23,
+                                          "x":  1231
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31595",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  697,
+                                          "width":  1302,
+                                          "height":  16,
+                                          "x":  32
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Connection",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  74,
+                                          "height":  20,
+                                          "x":  22
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Terminal",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  58,
+                                          "height":  20,
+                                          "x":  96
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Jobs \u0026 Outputs",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  94,
+                                          "height":  20,
+                                          "x":  154
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Directories",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  68,
+                                          "height":  20,
+                                          "x":  248
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Files",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  48,
+                                          "height":  20,
+                                          "x":  316
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Script Editor",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  76,
+                                          "height":  20,
+                                          "x":  364
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Logs",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  48,
+                                          "height":  20,
+                                          "x":  440
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Ready",
+                             "type":  "ControlType.StatusBar",
+                             "automation_id":  "StatusBar",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  737,
+                                          "width":  1350,
+                                          "height":  23,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Ready",
+                             "type":  "ControlType.Edit",
+                             "automation_id":  "StatusBar.Pane0",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  739,
+                                          "width":  1334,
+                                          "height":  21,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "",
+                             "type":  "ControlType.Custom",
+                             "automation_id":  "StatusBar.Grip",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  744,
+                                          "width":  16,
+                                          "height":  16,
+                                          "x":  1342
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "HPC Client GUI 1.5.9",
+                             "type":  "ControlType.TitleBar",
+                             "automation_id":  "TitleBar",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  56,
+                                          "width":  1350,
+                                          "height":  23,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "System Menu Bar",
+                             "type":  "ControlType.MenuBar",
+                             "automation_id":  "SystemMenuBar",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  56,
+                                          "width":  22,
+                                          "height":  22,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "System",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 1",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  56,
+                                          "width":  22,
+                                          "height":  22,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Minimize",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "Minimize",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  49,
+                                          "width":  47,
+                                          "height":  30,
+                                          "x":  1219
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Maximize",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "Maximize",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  49,
+                                          "width":  46,
+                                          "height":  30,
+                                          "x":  1266
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Close",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "Close",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  49,
+                                          "width":  47,
+                                          "height":  30,
+                                          "x":  1312
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Application",
+                             "type":  "ControlType.MenuBar",
+                             "automation_id":  "MenuBar",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  79,
+                                          "width":  1350,
+                                          "height":  19,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Menu",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 1",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  79,
+                                          "width":  45,
+                                          "height":  19,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Plugins",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 2",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  79,
+                                          "width":  53,
+                                          "height":  19,
+                                          "x":  53
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Help",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 3",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  79,
+                                          "width":  39,
+                                          "height":  19,
+                                          "x":  106
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Language",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 4",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  79,
+                                          "width":  66,
+                                          "height":  19,
+                                          "x":  145
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "v1.5.9",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 5",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  79,
+                                          "width":  44,
+                                          "height":  19,
+                                          "x":  211
+                                      }
+                         }
+                     ]
+                 ]
+}

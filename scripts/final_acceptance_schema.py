@@ -11,9 +11,15 @@ from pathlib import PurePosixPath
 
 SCHEMA_ID = "hpc-client-gui.final-acceptance/1"
 MANUAL_SCHEMA_ID = "wx-manual-parity/1"
+MANUAL_WAIVER_SCHEMA_ID = "hpc-client-gui.manual-acceptance-waiver/1"
 BUNDLE_SCHEMA_ID = "hpc-client-gui.manual-evidence-bundle/1"
 BUNDLE_MANIFEST_NAME = "BUNDLE_MANIFEST.json"
 PLATFORM_KEYS = ("windows", "linux", "macos_arm64", "macos_x86_64")
+MANUAL_PLATFORM_KEYS = ("windows", "linux")
+MACOS_MANUAL_WAIVER_KEYS = ("macos_arm64", "macos_x86_64")
+USER_MACOS_WAIVER_REASON = (
+    "User explicitly instructed: unsigned macOS release; no macOS GUI records."
+)
 MANUAL_CHECKS = ("launch", "connection", "terminal", "files", "jobs", "plugins", "shutdown")
 MANUAL_SCENARIOS = tuple(f"M{number:02d}" for number in range(1, 11))
 REQUIRED_PACKAGE_JOBS = (
@@ -68,6 +74,16 @@ def seal_acceptance_evidence(data: dict) -> list[str]:
             if present_record is not None and present_record != expected_record:
                 errors.append(f"manual record digest mismatch: {platform_name}")
             record["record_sha256"] = expected_record
+    waivers = data.get("manual_acceptance_waivers")
+    if isinstance(waivers, dict):
+        for platform_name, waiver in waivers.items():
+            if not isinstance(waiver, dict):
+                continue
+            expected = canonical_sha256(_record_without_digest(waiver, "record_sha256"))
+            present = waiver.get("record_sha256")
+            if present is not None and present != expected:
+                errors.append(f"manual waiver digest mismatch: {platform_name}")
+            waiver["record_sha256"] = expected
     expected_artifact = canonical_sha256(_record_without_digest(data, "evidence_sha256"))
     present_artifact = data.get("evidence_sha256")
     if present_artifact is not None and present_artifact != expected_artifact:
@@ -77,7 +93,7 @@ def seal_acceptance_evidence(data: dict) -> list[str]:
 
 
 def validate_final_acceptance_schema(data: object) -> list[str]:
-    """Require exact platform coverage, human records, and reproducible digests."""
+    """Require Windows/Linux records and explicit unsigned macOS waivers."""
     if not isinstance(data, dict):
         return ["final acceptance must be a JSON object"]
     errors: list[str] = []
@@ -86,7 +102,7 @@ def validate_final_acceptance_schema(data: object) -> list[str]:
         "manual_evidence_run_id", "manual_evidence_bundle", "acceptance_workflow_run_id",
         "submitted_by", "package_input_fingerprint",
         "package_set_sha256", "platform_packages", "automated_test_evidence",
-        "manual_acceptance", "evidence_sha256",
+        "manual_acceptance", "manual_acceptance_waivers", "evidence_sha256",
     )
     for key in required:
         if key not in data:
@@ -172,10 +188,10 @@ def validate_final_acceptance_schema(data: object) -> list[str]:
             errors.append("automated evidence digest mismatch")
 
     manual = data.get("manual_acceptance")
-    if not isinstance(manual, dict) or set(manual) != set(PLATFORM_KEYS):
-        errors.append("manual_acceptance must contain four exact platform package records")
+    if not isinstance(manual, dict) or set(manual) != set(MANUAL_PLATFORM_KEYS):
+        errors.append("manual_acceptance must contain exact Windows and Linux package records")
         manual = {}
-    for platform_name in PLATFORM_KEYS:
+    for platform_name in MANUAL_PLATFORM_KEYS:
         record = manual.get(platform_name)
         if not isinstance(record, dict):
             errors.append(f"manual acceptance record is missing: {platform_name}")
@@ -232,6 +248,47 @@ def validate_final_acceptance_schema(data: object) -> list[str]:
             errors.append(f"manual record digest is invalid: {platform_name}")
         elif record["record_sha256"] != canonical_sha256(_record_without_digest(record, "record_sha256")):
             errors.append(f"manual record digest mismatch: {platform_name}")
+
+    waivers = data.get("manual_acceptance_waivers")
+    if not isinstance(waivers, dict) or set(waivers) != set(MACOS_MANUAL_WAIVER_KEYS):
+        errors.append("manual_acceptance_waivers must contain exact macOS arm64 and x86_64 waivers")
+        waivers = {}
+    waiver_fields = {
+        "schema", "status", "platform", "authorized_by", "authorization_basis",
+        "macos_mode", "commit", "package_input_fingerprint", "package_sha256",
+        "record_sha256",
+    }
+    for platform_name in MACOS_MANUAL_WAIVER_KEYS:
+        waiver = waivers.get(platform_name)
+        if not isinstance(waiver, dict):
+            errors.append(f"manual macOS waiver is missing: {platform_name}")
+            continue
+        if set(waiver) != waiver_fields:
+            errors.append(f"manual macOS waiver fields are not exact: {platform_name}")
+        if (waiver.get("schema") != MANUAL_WAIVER_SCHEMA_ID
+                or waiver.get("status") != "WAIVED"
+                or waiver.get("platform") != platform_name):
+            errors.append(f"manual macOS waiver identity is invalid: {platform_name}")
+        if waiver.get("authorized_by") != "user":
+            errors.append(f"manual macOS waiver is not user-authorized: {platform_name}")
+        if waiver.get("authorization_basis") != USER_MACOS_WAIVER_REASON:
+            errors.append(f"manual macOS waiver reason does not match the user instruction: {platform_name}")
+        if (waiver.get("macos_mode") != "unsigned"
+                or not isinstance(automated, dict)
+                or automated.get("macos_mode") != "unsigned"):
+            errors.append(f"manual macOS waiver is only valid for unsigned mode: {platform_name}")
+        if str(waiver.get("commit", "")).lower() != str(data.get("candidate_commit", "")).lower():
+            errors.append(f"manual macOS waiver commit mismatch: {platform_name}")
+        if waiver.get("package_input_fingerprint") != data.get("package_input_fingerprint"):
+            errors.append(f"manual macOS waiver package-input fingerprint mismatch: {platform_name}")
+        if str(waiver.get("package_sha256", "")).lower() != package_hashes.get(platform_name):
+            errors.append(f"manual macOS waiver package SHA-256 mismatch: {platform_name}")
+        if not _valid_digest(waiver.get("record_sha256")):
+            errors.append(f"manual macOS waiver digest is invalid: {platform_name}")
+        elif waiver["record_sha256"] != canonical_sha256(
+            _record_without_digest(waiver, "record_sha256")
+        ):
+            errors.append(f"manual macOS waiver digest mismatch: {platform_name}")
 
     if not _valid_digest(data.get("evidence_sha256")):
         errors.append("acceptance evidence digest is invalid")

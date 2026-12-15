@@ -1,0 +1,199 @@
+{
+  "schema": "hpc-client-gui.assistant-observed-vm-gui/1",
+  "classification": "assistant-observed",
+  "record_type": "bounded-packaged-gui-smoke",
+  "result": "PASS_WITH_LIMITATIONS",
+  "manual_acceptance_record": false,
+  "official_M01_M10_mapping": false,
+  "release_version": "1.5.9",
+  "candidate_commit": "0f5e0f3de56ec0b679be957d336b8ec6c24ba174",
+  "candidate_release_run_id": "49488998312",
+  "package_input_fingerprint": "49af4b39c6ba14afaf24d1fcf0b2462932cfbe8eebba88f5d0adae58200dd248",
+  "tested_at_utc": "2026-12-15T11:00:34Z",
+  "package": {
+    "platform": "linux",
+    "sha256": "6c5087ce53eec9f5af5b2489e6cd95a1107084aaded81b2f73cadbcf5a60d0ce",
+    "filename": "hpc-client-gui-1.5.9-x86_64.AppImage"
+  },
+  "execution": {
+    "vm": "Ubuntu-Test",
+    "distribution": "Ubuntu 24.04.5 LTS",
+    "desktop": "GNOME/X11",
+    "user": "test",
+    "candidate_appimage_sha256_verified_before_launch": true,
+    "package_input_fingerprint_verified": true,
+    "title_and_logs_version": "1.5.9",
+    "temporary_profile_removed": true,
+    "service_or_network_changed": false,
+    "evidence_refs": [
+      {
+        "path": "linux/release-manifest.json",
+        "sha256": "d6b64feab4acdf5fb2e54c6e6ad9d70715f31a48e44391a03f3fc80a05d50232"
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "L01",
+      "title": "Launch and version",
+      "status": "PASS",
+      "observed": "Candidate AppImage opened; title and logs showed 1.5.9.",
+      "evidence_refs": [
+        {
+          "path": "linux/M01_launch.png",
+          "sha256": "6ef6184d64c8c40da930af07f784a166cd7065e77ee234c7e9bab40e28559565"
+        },
+        {
+          "path": "linux/M01_welcome.png",
+          "sha256": "8b681c1773ab074ae7b3a21d9fd2e0d3d95ceb3c8de79dc7a5c1fe9a09e460cf"
+        }
+      ],
+      "evidence_sha256": "d28aaf9c975057988d9667a8d747ba2beb69c3a8fd40a9f19d248b36c307cbab"
+    },
+    {
+      "id": "L02",
+      "title": "Connection landing",
+      "status": "PASS",
+      "observed": "Connection screen rendered while disconnected; no endpoint connection was attempted.",
+      "evidence_refs": [
+        {
+          "path": "linux/M02_connection.png",
+          "sha256": "2a629614c362efe813665434cd5e3810fc997c38e297d9fd1f1d1e168f0fb831"
+        }
+      ],
+      "evidence_sha256": "e43ae06a29b1dd4b44af93c1472092e1593053a34d5d0bc8fb0dccd02ee65376"
+    },
+    {
+      "id": "L03",
+      "title": "Disconnected terminal",
+      "status": "PASS",
+      "observed": "Terminal rendered in disconnected state; no remote command was run.",
+      "evidence_refs": [
+        {
+          "path": "linux/M04_terminal.png",
+          "sha256": "abb84ad3e9b6f0530ea533ff293d7d587a981dbaf2d5a20c8ad192b32e65b871"
+        }
+      ],
+      "evidence_sha256": "f85cd8e48f3d5dd9127f1415e3db24ac8b27d88cc337daa4e7ca1c2fdd1989aa"
+    },
+    {
+      "id": "L04",
+      "title": "Jobs view",
+      "status": "PASS",
+      "observed": "Jobs view rendered; no live job operation was performed.",
+      "evidence_refs": [
+        {
+          "path": "linux/M05_jobs.png",
+          "sha256": "51be59f3bcb889812895398424e1cc634ea35b8a3993d07339772820ccfc45a5"
+        }
+      ],
+      "evidence_sha256": "a8a47a423960212bfc6d16f828a96194dc7bad51b4b7a6caa262e3e504c2ea40"
+    },
+    {
+      "id": "L05",
+      "title": "Directories view",
+      "status": "PASS",
+      "observed": "Directories view rendered without a remote session.",
+      "evidence_refs": [
+        {
+          "path": "linux/M06_directories.png",
+          "sha256": "a84ab7988d8708b55392860fef84ed7cbe945c7927bdff15d7b597596ef2a7ee"
+        }
+      ],
+      "evidence_sha256": "c4625d53924eae2d8ee1d9dc632f5dfd1c58b91abc4995fc96f7a64d9fdfb113"
+    },
+    {
+      "id": "L06",
+      "title": "Files view",
+      "status": "PASS",
+      "observed": "Files view rendered without a remote session or transfer.",
+      "evidence_refs": [
+        {
+          "path": "linux/M06_files.png",
+          "sha256": "9a2b99a36d345338d8c9f0517b69ab6a1b5f881081a3b83fbb66a7e568ed943f"
+        }
+      ],
+      "evidence_sha256": "d77dda5d0c21da8473795888a1d8037954f95b1d6bc719b0cbd9e4541eb37b5e"
+    },
+    {
+      "id": "L07",
+      "title": "Editor lint and discard",
+      "status": "PASS",
+      "observed": "Temporary harmless echo line passed lint; No was selected at the save prompt.",
+      "evidence_refs": [
+        {
+          "path": "linux/M07_editor.png",
+          "sha256": "5a99b44292296cbf0e8536d9ae90f545d7f12f79df0fcbdb9b58612bd3550812"
+        },
+        {
+          "path": "linux/M07_lint.png",
+          "sha256": "8efc23326cc0a1336cbdfec9d50a1e9ea93536ddcec152f95df7b3712e649004"
+        },
+        {
+          "path": "linux/M10_close_prompt.png",
+          "sha256": "f7b3d2003a58d5c823f92e7d77db69c2991765c50c796f8b28d4a0b427c69cb9"
+        }
+      ],
+      "evidence_sha256": "12c778d2ec16bd186bebb4d868ec082bc9a8ff6c0ab4c090da982cce79e772a4"
+    },
+    {
+      "id": "L08",
+      "title": "Plugin manager",
+      "status": "PASS",
+      "observed": "Plugin manager opened; no install or update was performed.",
+      "evidence_refs": [
+        {
+          "path": "linux/M08_plugins.png",
+          "sha256": "7172fb87e13ca280540280e2acc04174f3c90ea71b3b8af12d1dba17695a6dfb"
+        }
+      ],
+      "evidence_sha256": "3cdb8755eea71a18b2ada0f3c7e4b5577660a9fca3fce81a0cd5261b7df945fe"
+    },
+    {
+      "id": "L09",
+      "title": "Settings and logs",
+      "status": "PASS",
+      "observed": "Settings and startup logs were inspected read-only.",
+      "evidence_refs": [
+        {
+          "path": "linux/M09_settings.png",
+          "sha256": "bff8eb20a156fbd6c8c77e88fcd37b2e94a77a948de3d999136b606982b88e77"
+        },
+        {
+          "path": "linux/M09_logs.png",
+          "sha256": "2b56322dfabe75d6d7fd89157dac6f8b21403a132a133bfe090b2ae418157bfc"
+        }
+      ],
+      "evidence_sha256": "b295ba605cafe46fafd05af39c8b03afa23475664d3ac3177e9e6c9556210549"
+    },
+    {
+      "id": "L10",
+      "title": "Locale and close",
+      "status": "PASS",
+      "observed": "Turkish and English screens were inspected; app closed after discarding the temporary edit.",
+      "evidence_refs": [
+        {
+          "path": "linux/M10_language_tr.png",
+          "sha256": "58e232ad893f18a6e4ec520e102b9743c14a41b7fb23d22119361bff9d4e1cc2"
+        },
+        {
+          "path": "linux/M10_language_en.png",
+          "sha256": "8eb02304d9a0a65627a35566f229fd6ccf1ce8e5d2b13c9ed32dd5825c9165d9"
+        },
+        {
+          "path": "linux/M10_close_prompt.png",
+          "sha256": "f7b3d2003a58d5c823f92e7d77db69c2991765c50c796f8b28d4a0b427c69cb9"
+        }
+      ],
+      "evidence_sha256": "507064803fbef781df238803409ce19199d61d3b63035c4998cfca4753f0868a"
+    }
+  ],
+  "limitations": [
+    "This is assistant-observed bounded GUI smoke evidence, not a human manual-acceptance record.",
+    "No live TRUBA/HPC connection, remote filesystem operation, transfer, job submission, or job action was performed.",
+    "The local L01-L10 smoke labels do not claim the repository manual acceptance scenarios M01-M10.",
+    "Non-fatal GTK allocation and negative widget-size warnings appeared in logs; no crash was observed.",
+    "The temporary echo lint check passed; changes were discarded at the save prompt and the isolated profile was removed."
+  ],
+  "record_sha256": "a1fdb3168ed35a238322d61a5c79666e952e35262f888b4cbc12264229c60bd1"
+}

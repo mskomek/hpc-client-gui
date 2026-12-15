@@ -1,0 +1,256 @@
+{
+  "schema": 1,
+  "release": "v1.5.9",
+  "sbom": null,
+  "artifacts": [
+    {
+      "file": "CHANGELOG.md",
+      "size": 1353,
+      "sha256": "51bbf38d70d26feace3ca0a880a61fb5b973c0ab4c8a848f0acc4588f7514142",
+      "platform": "unknown",
+      "format": "text"
+    },
+    {
+      "file": "CLI_GUIDE_en.md",
+      "size": 15404,
+      "sha256": "32a6b4cddebf04c59d65f44abb6c46c5198f81fad1922ed34f38e1cc326d2587",
+      "platform": "unknown",
+      "format": "text"
+    },
+    {
+      "file": "CLI_GUIDE_tr.md",
+      "size": 16980,
+      "sha256": "b28e8b0760f7098d68e78e848380d89fcc1e2cc198c7dc7fa190b8d89e4b7a73",
+      "platform": "unknown",
+      "format": "text"
+    },
+    {
+      "file": "COMMERCIAL_LICENSE.md",
+      "size": 1042,
+      "sha256": "186a617516e3b502f5e9e5763db73f454716affd0613accaf4c1829d9c771d42",
+      "platform": "unknown",
+      "format": "text"
+    },
+    {
+      "file": "HELP_en.md",
+      "size": 12511,
+      "sha256": "415533df50588ac0cc9a50a958d6ec206a056b6226f7da92edf9c5e462277a38",
+      "platform": "unknown",
+      "format": "text"
+    },
+    {
+      "file": "HELP_tr.md",
+      "size": 13226,
+      "sha256": "4d437411877d19e104d2d31c5dec23f83c7bb77edd15755c09dd14013a4850df",
+      "platform": "unknown",
+      "format": "text"
+    },
+    {
+      "file": "LICENSE",
+      "size": 4695,
+      "sha256": "674736d5281fadc9749082fcd9ff8dfe037276c76ac17e67ed483f92e2711140",
+      "platform": "unknown",
+      "format": "data"
+    },
+    {
+      "file": "RELEASE_NOTES.md",
+      "size": 1833,
+      "sha256": "65a07b29d81a4ddc73059777c394365d3e1bc83fe2b80126d2614c824661e072",
+      "platform": "unknown",
+      "format": "text"
+    },
+    {
+      "file": "RELEASE_SECURITY.json",
+      "size": 339,
+      "sha256": "7ffa9773c9c7fd7f74f0f8a0c2872fcdd98edef92115b994fa93cd885cbf2d94",
+      "platform": "unknown",
+      "format": "data"
+    },
+    {
+      "file": "SBOM.cdx.json",
+      "size": 5266,
+      "sha256": "908e2f85911ff018c623dbd22853b24e8a815717a09130c7d9275ae5eec1a607",
+      "platform": "unknown",
+      "format": "data"
+    },
+    {
+      "file": "THIRD_PARTY_NOTICES.md",
+      "size": 5079,
+      "sha256": "0973b9528cc3ddda196a3f37bc32de7dbf2209e84f3c5221b446037705b8e603",
+      "platform": "unknown",
+      "format": "text"
+    },
+    {
+      "file": "THIRD_PARTY_VERSIONS.txt",
+      "size": 185,
+      "sha256": "67315a7051899a0f438ef312da6048366a31b4db68531c38e8e6646083a705a3",
+      "platform": "unknown",
+      "format": "data"
+    },
+    {
+      "file": "UPDATE_METADATA.json",
+      "size": 2005,
+      "sha256": "eee3cd573454494c4037e4f312e5178a5d49573ec16ce8d35901b151f02dab6d",
+      "platform": "unknown",
+      "format": "data"
+    },
+    {
+      "file": "bundle-size-report-macos-arm64.txt",
+      "size": 4625,
+      "sha256": "444ffa1c94b3085ea802d96faa6efe670c3c81d07d5bccdad5f691a1b0af2996",
+      "platform": "macos",
+      "format": "data"
+    },
+    {
+      "file": "bundle-size-report-macos-x86_64.txt",
+      "size": 4702,
+      "sha256": "eeecfdea4d39a436ff5c1c6e6adbfc1e8f7964a48ed703d933149374488f1a4f",
+      "platform": "macos",
+      "format": "data"
+    },
+    {
+      "file": "hpc-client-gui-1.5.9-x86_64.AppImage",
+      "size": 209971704,
+      "sha256": "6c5087ce53eec9f5af5b2489e6cd95a1107084aaded81b2f73cadbcf5a60d0ce",
+      "platform": "linux",
+      "format": "appimage"
+    },
+    {
+      "file": "hpc-client-gui-1.5.9-x86_64.AppImage.sha256",
+      "size": 103,
+      "sha256": "c962c3dd94632cf460e585d7ecd0d76373cf0e954eaab47ffb8868f279328241",
+      "platform": "linux",
+      "format": "checksum"
+    },
+    {
+      "file": "hpc-client-gui_macos_arm64.dmg",
+      "size": 32394866,
+      "sha256": "c93297f63689a06e8841be537c27f9032121b49b94e4f9efd2bbcf1c69ae28b1",
+      "platform": "macos",
+      "format": "dmg"
+    },
+    {
+      "file": "hpc-client-gui_macos_arm64.dmg.sha256",
+      "size": 97,
+      "sha256": "6e32bb2222ff95d4eb584b2beca6d6b6a4ccf67ffca9a9487b5582783e7a1e82",
+      "platform": "macos",
+      "format": "checksum"
+    },
+    {
+      "file": "hpc-client-gui_macos_x86_64.dmg",
+      "size": 34716768,
+      "sha256": "89697ba14344d4032c059c82e6b8b46a31b3acc2b9982661bcd60e725d09f73b",
+      "platform": "macos",
+      "format": "dmg"
+    },
+    {
+      "file": "hpc-client-gui_macos_x86_64.dmg.sha256",
+      "size": 98,
+      "sha256": "e86b65baf8d0bf11847f518773e4e695150d7417966dc21d4ceae568efed830a",
+      "platform": "macos",
+      "format": "checksum"
+    },
+    {
+      "file": "hpc-client-gui_windows_onedir.zip",
+      "size": 37914886,
+      "sha256": "11b54cb2b46e70fea224ceee5a6d46062b6900588798f2dda8cddea4f0509908",
+      "platform": "windows",
+      "format": "zip"
+    },
+    {
+      "file": "hpc-client-gui_windows_onedir.zip.sha256",
+      "size": 101,
+      "sha256": "74c15139b7e0cc82488c37e569a9c9c0634af4c7ad5d6acd411380e6eced32e9",
+      "platform": "windows",
+      "format": "checksum"
+    },
+    {
+      "file": "linux-appimage-wx-packaged-smoke.json",
+      "size": 27438,
+      "sha256": "725cb52ea9a37d3c227a0f1f5ebed6f9a8192094ed9b326f4c76f4d0fa318603",
+      "platform": "linux",
+      "format": "data"
+    },
+    {
+      "file": "linux-appimage-wx-packaged-smoke.runtime.json",
+      "size": 25118,
+      "sha256": "68419f730a98dd68d80b5808671206afde350266ef1126fb12160ee1b623101a",
+      "platform": "linux",
+      "format": "data"
+    },
+    {
+      "file": "linux-wx-packaged-smoke.json",
+      "size": 27373,
+      "sha256": "8bd3f177630fece3f124f0aac512f22b04963c1e708e9e0d1faf84395c6c64a7",
+      "platform": "unknown",
+      "format": "data"
+    },
+    {
+      "file": "linux-wx-packaged-smoke.runtime.json",
+      "size": 25120,
+      "sha256": "85185ddfbbcf3aca577c8f4af9e1ceeda1d7e5b3057401c1c79dc8a4535be8ed",
+      "platform": "unknown",
+      "format": "data"
+    },
+    {
+      "file": "macos-arm64-wx-packaged-smoke.json",
+      "size": 29859,
+      "sha256": "eea66ce2c47f016e31b2da31647a078922db93a4215646aa32b14a884ad7c23f",
+      "platform": "macos",
+      "format": "data"
+    },
+    {
+      "file": "macos-arm64-wx-packaged-smoke.runtime.json",
+      "size": 27394,
+      "sha256": "2abbbe3490ac4049c95e3dcb0ac8c8e59833e55dd47f13c5ccee078da4a150e0",
+      "platform": "macos",
+      "format": "data"
+    },
+    {
+      "file": "macos-x86_64-wx-packaged-smoke.json",
+      "size": 30733,
+      "sha256": "9438d6448b912d576810c8e1cbeaea31c5e966d969943142c4dbbdce7f824812",
+      "platform": "macos",
+      "format": "data"
+    },
+    {
+      "file": "macos-x86_64-wx-packaged-smoke.runtime.json",
+      "size": 28161,
+      "sha256": "d3f49190d4a4fe3be8b39d6a53113ff0519f0d641488f7ccd9bcbd12259d1380",
+      "platform": "macos",
+      "format": "data"
+    },
+    {
+      "file": "sftp-smoke.json",
+      "size": 599,
+      "sha256": "b89122077319b3f0b8703f256472851ddaa0f9e4c636837994c432fe86c0dfc2",
+      "platform": "unknown",
+      "format": "data"
+    },
+    {
+      "file": "windows-wx-packaged-smoke.json",
+      "size": 27348,
+      "sha256": "5e8f438d6b5901f12a269a096aab1acb2a910bd6abce22728243b61fb7001daa",
+      "platform": "windows",
+      "format": "data"
+    },
+    {
+      "file": "windows-wx-packaged-smoke.runtime.json",
+      "size": 25216,
+      "sha256": "e4befd5435ca1359c2f66189de6d62df1e321b4e9494e0acadc70806cab670ce",
+      "platform": "windows",
+      "format": "data"
+    }
+  ],
+  "main_commit": "0f5e0f3de56ec0b679be957d336b8ec6c24ba174",
+  "package_input_fingerprint": "49af4b39c6ba14afaf24d1fcf0b2462932cfbe8eebba88f5d0adae58200dd248",
+  "plugin_commit": "unknown",
+  "plugin_bundle_revision": "unknown",
+  "build_timestamp_utc": "2026-12-15T07:57:13.521704+00:00",
+  "app_version": "1.5.9",
+  "python_runtime": "3.14.10",
+  "packager_version": "pip==26.3",
+  "target_os_arch": "linux/x86_64",
+  "build_command": "python scripts/generate_release_manifest.py",
+  "dependency_lock_sha256": "3c09cd451c2cfe8f42326d06aad4af942133e38f255ad0b2173fc137fb262520"
+}

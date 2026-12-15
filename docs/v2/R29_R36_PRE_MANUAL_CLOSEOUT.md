@@ -1,5 +1,7 @@
 # R29–R36 pre-manual closeout
 
+> Historical snapshot: the environment limitations below describe the initial pre-manual closeout. Later Windows 11 and Ubuntu 24.04.5 packaged GUI smoke runs completed on candidate 1.5.9; their bounded observations are recorded in [V2_RELEASE_STATUS_1.5.9.md](V2_RELEASE_STATUS_1.5.9.md). Those smoke runs do not provide the required human M01–M10 acceptance or a final release PASS.
+
 ## Decision and provenance
 
 - **Pre-manual readiness: NOT READY.** Linux native reload acceptance and Linux packaging are unverified; both macOS packaged input smokes remain unverified; the seven P0 parity rows remain PARTIAL; exact-candidate certification is incomplete.
@@ -124,8 +126,8 @@ The prior release flow consumed `final-v2-manual-evidence-<version>` but had no 
 
 1. Dispatch the producer from the repository default branch with `version` and a full `source_commit`.
 2. That commit must contain the human evidence bytes under `release-acceptance/v<version>/manual-evidence/`. The producer treats those files as inert data, rejects empty/unsafe input and symlink/path escapes, creates `BUNDLE_MANIFEST.json` with source/producer commits and per-file SHA-256/size, and uploads `final-v2-manual-evidence-<version>`.
-3. Acceptance mode selects that exact producer run ID. It verifies the run came from the dedicated successful default-branch workflow, downloads the artifact from that run, and checks the bundle manifest, file inventory, candidate release run/jobs, candidate package bytes, current package-input fingerprint, four platform records, M01–M10, and evidence hashes.
-4. Missing manual records or missing/tampered bytes fail closed. The workflow cannot manufacture a human PASS. No final acceptance artifact was generated in this task.
+3. Acceptance mode selects that exact producer run ID. It verifies the run came from the dedicated successful default-branch workflow, downloads the artifact from that run, and checks the bundle manifest, file inventory, candidate release run/jobs, candidate package bytes, current package-input fingerprint, Windows/Linux M01–M10 records, explicit unsigned macOS manual-record waivers, and evidence hashes.
+4. Missing Windows/Linux manual records, missing or tampered evidence bytes, or missing/misbound unsigned-mode macOS waivers fail closed. The workflow cannot manufacture a human PASS. No final acceptance artifact was generated in this task.
 
 The input source commit path is separate from the protected `docs/v2/manual-results/` tree. No files were added to that protected tree.
 
