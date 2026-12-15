@@ -2,7 +2,11 @@
 
 > Türkçe: [[Compatibility-and-Support-Matrix-TR]]
 
-Current version: **1.5.9** (`pyproject.toml`).
+Current version: **2.0.0** (`pyproject.toml`).
+
+The 2.0.0 package candidate and release acceptance are pending. See
+[`V2_RELEASE_STATUS_2.0.0.md`](../v2/V2_RELEASE_STATUS_2.0.0.md) for the
+candidate and acceptance status.
 
 ## Platforms and packaging
 
@@ -14,8 +18,8 @@ in the dated evidence section below.
 | Platform | Format | Notes |
 |---|---|---|
 | Windows 10 / 11 | Portable ZIP containing `hpc-client-gui.exe` | Python not required |
-| macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg` | Signed/notarized release DMG |
-| macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | Signed/notarized release DMG |
+| macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg` | Unsigned DMG for 2.0.0; no signing/notarization claim |
+| macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | Unsigned DMG for 2.0.0; no signing/notarization claim |
 | Linux x86_64 | AppImage | The only published Linux package; runs without installation |
 | Any supported platform | From source | Python 3.14.x, `pip install -e .` |
 

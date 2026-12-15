@@ -2,12 +2,16 @@ import json
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
 
 
 pytestmark = pytest.mark.packaging
+PROJECT_VERSION = tomllib.loads(
+    (Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+)["project"]["version"]
 
 
 @pytest.mark.reporting
@@ -89,7 +93,7 @@ def test_linux_onedir_artifact_command_accepts_extensionless_binary():
 
 def test_linux_appimage_artifact_command_accepts_appimage_suffix():
     runner = _runner_module()
-    artifact = Path("dist/hpc-client-gui-1.5.9-x86_64.AppImage")
+    artifact = Path(f"dist/hpc-client-gui-{PROJECT_VERSION}-x86_64.AppImage")
     assert runner._artifact_command(artifact, "linux") == [str(artifact), "--wx-smoke"]
 
 

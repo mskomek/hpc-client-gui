@@ -114,8 +114,8 @@ app = BUNDLE(
     info_plist={
         "CFBundleDisplayName": "HPC Client GUI",
         "CFBundleName": "HPC Client GUI",
-        "CFBundleShortVersionString": os.environ.get("APP_VERSION", "1.5.10"),
-        "CFBundleVersion": os.environ.get("APP_VERSION", "1.5.10"),
+        "CFBundleShortVersionString": os.environ.get("APP_VERSION", "2.0.0"),
+        "CFBundleVersion": os.environ.get("APP_VERSION", "2.0.0"),
         "LSMinimumSystemVersion": "13.0",
         "NSHighResolutionCapable": True,
     },

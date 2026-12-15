@@ -7,16 +7,16 @@ ARM64 derlemesi yoktur.
 
 ## Çıktı dosya adları
 
-1.5.9 sürümü için sürüm araçları şunları üretir:
+2.0.0 sürümü için sürüm araçları şunları üretir:
 
-- `hpc-client-gui-1.5.9-x86_64.AppImage`
+- `hpc-client-gui-2.0.0-x86_64.AppImage`
 
 Her dosya, eşleşen bir `.sha256` dosyasıyla birlikte yayımlanır.
 
 ## İndirmeyi doğrulayın
 
 ```bash
-sha256sum -c hpc-client-gui-1.5.9-x86_64.AppImage.sha256
+sha256sum -c hpc-client-gui-2.0.0-x86_64.AppImage.sha256
 ```
 
 Sağlama toplamı doğrulanmayan bir dosyayı kurmayın.
@@ -24,8 +24,8 @@ Sağlama toplamı doğrulanmayan bir dosyayı kurmayın.
 ## AppImage
 
 ```bash
-chmod +x hpc-client-gui-1.5.9-x86_64.AppImage
-./hpc-client-gui-1.5.9-x86_64.AppImage
+chmod +x hpc-client-gui-2.0.0-x86_64.AppImage
+./hpc-client-gui-2.0.0-x86_64.AppImage
 ```
 
 AppImage kurulum gerektirmeden çalışır.

@@ -1,5 +1,9 @@
 # V2 Release Status — 1.5.9
 
+> Historical candidate record: application metadata was advanced to 2.0.0 after
+> this report. The evidence below remains bound to the 1.5.9 packages and does
+> not transfer to 2.0.0. See [the 2.0.0 status](V2_RELEASE_STATUS_2.0.0.md).
+
 - **Status date:** 2026-12-15 (Europe/Istanbul)
 - **Exact package candidate:** commit `c0d84db4284ec3fcb97ee618fd21eb5d7d4f3482`, branch `develop`
 - **Candidate release build:** [run 49544682281](https://github.com/mskomek/hpc-client-gui/actions/runs/49544682281)

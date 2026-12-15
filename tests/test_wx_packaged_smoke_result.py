@@ -5,12 +5,16 @@ from __future__ import annotations
 import json
 import struct
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
 
 
 pytestmark = [pytest.mark.packaging, pytest.mark.regression]
+PROJECT_VERSION = tomllib.loads(
+    (Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+)["project"]["version"]
 
 
 @pytest.mark.parametrize(
@@ -20,7 +24,7 @@ pytestmark = [pytest.mark.packaging, pytest.mark.regression]
         ("linux", "dist/hpc-client-gui/hpc-client-gui", True),
         (
             "linux",
-            "dist/releases/v1.5.9/hpc-client-gui-1.5.9-x86_64.AppImage",
+            f"dist/releases/v{PROJECT_VERSION}/hpc-client-gui-{PROJECT_VERSION}-x86_64.AppImage",
             True,
         ),
         (
@@ -29,7 +33,7 @@ pytestmark = [pytest.mark.packaging, pytest.mark.regression]
             True,
         ),
         ("windows", "dist/hpc-client-gui/stub.py", False),
-        ("linux", "dist/releases/v1.5.9/stub.py", False),
+        ("linux", f"dist/releases/v{PROJECT_VERSION}/stub.py", False),
         ("macos", "dist/stub.py", False),
         ("windows", "dist/random.exe", False),
     ],

@@ -1,6 +1,6 @@
 [project]
 name = "hpc-client-gui"
-version = "1.5.9"
+version = "2.0.0"
 requires-python = "==3.14.*"
 dependencies = [
     "wxPython>=4.3.1",

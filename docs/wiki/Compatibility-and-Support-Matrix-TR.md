@@ -2,15 +2,19 @@
 
 > English: [[Compatibility-and-Support-Matrix]]
 
-Geçerli sürüm: **1.5.9** (`pyproject.toml`).
+Geçerli sürüm: **2.0.0** (`pyproject.toml`).
+
+2.0.0 paket adayı ve sürüm kabulü henüz tamamlanmadı. Aday ve kabul durumu
+için [`V2_RELEASE_STATUS_2.0.0.md`](../v2/V2_RELEASE_STATUS_2.0.0.md)
+belgesine bakın.
 
 ## Platformlar ve paketleme
 
 | Platform | Biçim | Notlar |
 |---|---|---|
 | Windows 10 / 11 | `hpc-client-gui.exe` içeren taşınabilir ZIP | Python gerekmez |
-| macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg` | İmzalı/notarize release DMG'si |
-| macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | İmzalı/notarize release DMG'si |
+| macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg` | 2.0.0 için imzasız DMG; imza/notarizasyon iddiası yok |
+| macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | 2.0.0 için imzasız DMG; imza/notarizasyon iddiası yok |
 | Linux x86_64 | AppImage | Yayımlanan tek Linux paketi; kurulum olmadan çalışır |
 | Tüm desteklenen platformlar | Kaynaktan | Python 3.14.x, `pip install -e .` |
 
