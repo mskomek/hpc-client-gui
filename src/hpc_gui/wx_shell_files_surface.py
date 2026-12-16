@@ -62,7 +62,9 @@ def build_files_surface(wx, frame, notebook, page_controls, session_state, lifec
     files_header.AddStretchSpacer(1)
     files_sizer.Add(files_header, 0, wx.EXPAND | wx.ALL, 4)
     transfer_splitter = wx.SplitterWindow(files_page)
-    transfer_splitter.SetMinimumPaneSize(240)
+    # 160 px keeps the transfer status, tabs and buttons usable while letting
+    # the file browsers keep their saved share on 768 px tall laptop screens.
+    transfer_splitter.SetMinimumPaneSize(160)
     session_state["_embedded_files_transfer_splitter"] = transfer_splitter
     top_splitter = wx.SplitterWindow(transfer_splitter)
     _local = _local_files_callbacks(session_state, frame, lifecycle)
