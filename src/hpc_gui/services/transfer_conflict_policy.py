@@ -17,7 +17,7 @@ def destination_path(direction: str, destination: str):
     if direction == "download":
         return Path(destination)
     if direction == "upload":
-        return PurePosixPath(destination)
+        return PurePosixPath(str(destination).replace("\\", "/"))
     raise ValueError(f"Unsupported transfer direction: {direction}")
 
 

@@ -72,6 +72,10 @@ def build_files_surface(wx, frame, notebook, page_controls, session_state, lifec
     local_workspace = build_local_files_navigation(wx, top_splitter, local_panel, t)
     remote_panel = build_remote_files_panel(top_splitter, **_remote)
     session_state["_embedded_remote_files_panel"] = remote_panel
+    if session_state.get("session") is not None:
+        from hpc_gui.wx_remote_home import initialize_remote_home
+
+        initialize_remote_home(session_state, frame)
     # Transfers sit with their source: upload in the local pane toolbar,
     # download is the remote pane's own "Download selected" button.
     upload_selected = wx.Button(local_panel, label=t("ftp.upload_selected"))
@@ -266,8 +270,8 @@ def build_files_surface(wx, frame, notebook, page_controls, session_state, lifec
         lm = getattr(local_panel, "_wx_local_model", None)
         if lm is not None and hasattr(lm, "navigate"):
             _orig_local_nav = lm.navigate
-            def _wrapped_local_nav(path, _orig=_orig_local_nav):
-                res = _orig(path)
+            def _wrapped_local_nav(path, *args, _orig=_orig_local_nav, **kwargs):
+                res = _orig(path, *args, **kwargs)
                 # after local nav, trigger sync
                 try:
                     _do_sync_local_to_remote(str(path))
@@ -281,8 +285,8 @@ def build_files_surface(wx, frame, notebook, page_controls, session_state, lifec
         rm = getattr(remote_panel, "_wx_remote_model", None)
         if rm is not None and hasattr(rm, "navigate"):
             _orig_remote_nav = rm.navigate
-            def _wrapped_remote_nav(path, _orig=_orig_remote_nav):
-                res = _orig(path)
+            def _wrapped_remote_nav(path, *args, _orig=_orig_remote_nav, **kwargs):
+                res = _orig(path, *args, **kwargs)
                 try:
                     _do_sync_remote_to_local(str(path))
                 except Exception:

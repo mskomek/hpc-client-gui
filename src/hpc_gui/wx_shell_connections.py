@@ -116,13 +116,11 @@ def _connection_callbacks(session_state, parent, lifecycle):
                     cbs = _remote_files_callbacks(session_state, parent, lifecycle)
                     panel._wx_remote_set_provider_filters(cbs.get("provider_filters"), cbs.get("plugin_filters"))
                 if panel_key == "_embedded_remote_files_panel" and panel is not None:
-                    controls = getattr(panel, "_wx_remote_controls", {})
-                    target = remote_directories.get("home_dir") or remote_directories.get("scratch_dir")
-                    navigate = controls.get("navigate") if isinstance(controls, dict) else None
-                    load = controls.get("load") if isinstance(controls, dict) else None
-                    if target and callable(navigate) and callable(load):
-                        navigate(target)
-                        load()
+                    from hpc_gui.wx_remote_home import initialize_remote_home
+
+                    initialize_remote_home(
+                        session_state, parent, remote_directories.get("home_dir", "")
+                    )
             except Exception:
                 pass
         # W24 DIR-SESSION-001 / SESSION-REBIND-001: rebind directories storage

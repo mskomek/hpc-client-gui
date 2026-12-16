@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from hpc_gui.core.i18n import t
+from hpc_gui.wx_label_utils import wx_mnemonic_text
 
 
 FOLLOW_MODES = (
@@ -30,7 +31,7 @@ def build_settings_preferences(
     session_state: dict[str, Any] | None = None,
 ):
     """Build scrollable-ready preference groups and retain storage keys."""
-    jobs = wx.StaticBoxSizer(wx.VERTICAL, parent, t("settings.jobs_outputs_section"))
+    jobs = wx.StaticBoxSizer(wx.VERTICAL, parent, wx_mnemonic_text(t("settings.jobs_outputs_section")))
     transfers = wx.StaticBoxSizer(wx.VERTICAL, parent, t("settings.ftp_section"))
     connection = wx.StaticBoxSizer(wx.VERTICAL, parent, t("settings.connection_section"))
     graphics = wx.StaticBoxSizer(wx.VERTICAL, parent, t("settings.terminal_graphics_section"))
@@ -53,7 +54,7 @@ def build_settings_preferences(
     def add_spin(group, key, label_key, low, high, default):
         owner = group.GetStaticBox()
         row = wx.BoxSizer(wx.HORIZONTAL)
-        label = wx.StaticText(owner, label=t(label_key))
+        label = wx.StaticText(owner, label=wx_mnemonic_text(t(label_key)))
         row.Add(label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
         control = wx.SpinCtrl(owner, min=low, max=high, initial=int(settings.get(key, default)))
         row.Add(control, 0)
@@ -158,11 +159,11 @@ def build_settings_preferences(
 
     def refresh_labels():
         for group, label_key in group_labels.items():
-            group.GetStaticBox().SetLabel(t(label_key))
+            group.GetStaticBox().SetLabel(wx_mnemonic_text(t(label_key)))
         for key, control in controls.items():
             label_key, option_keys = labels[key]
             if key in label_controls:
-                label_controls[key].SetLabel(t(label_key))
+                label_controls[key].SetLabel(wx_mnemonic_text(t(label_key)))
             if isinstance(control, tuple):
                 choice, _values = control
                 if option_keys:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from hpc_gui.services.transfer_conflict_policy import (
     ConflictFileInfo, conflict_target, destination_path, format_conflict_metadata, rename_destination,
@@ -39,8 +39,9 @@ def _supports_resume(files, item) -> bool:
 
 
 def _folder(path, local):
-    parser = Path if local else PurePosixPath
-    return str(parser(path).parent)
+    if local:
+        return str(Path(path).parent)
+    return str(destination_path("upload", path).parent)
 
 
 def _middle_ellipsis(value, limit=34):
@@ -91,12 +92,13 @@ def create_transfer_conflict_dialog(parent, files, item, *, metadata=None):
     name.SetFont(name.GetFont().Bold())
     header_text.Add(name, 0, wx.BOTTOM, 3)
     if partial:
-        intro = t("transfer.conflict_unfinished_intro").format(path=target.path)
+        display_path = str(destination_path(item.op, target.path))
+        intro = t("transfer.conflict_unfinished_intro").format(path=display_path)
     else:
         target_folder = _folder(item.dst, item.op)
         intro = t("transfer.conflict_header").format(folder=_middle_ellipsis(target_folder, 42))
     intro_control = wx.StaticText(panel, label=intro)
-    intro_control.SetToolTip(target.path if partial else target_folder)
+    intro_control.SetToolTip(display_path if partial else target_folder)
     header_text.Add(intro_control, 0, wx.EXPAND)
     header.Add(header_text, 1, wx.EXPAND)
     root.Add(header, 0, wx.ALL | wx.EXPAND, 12)
