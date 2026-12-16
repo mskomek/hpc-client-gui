@@ -2,6 +2,9 @@
 
 ## v2.0.0
 
+### Jobs and outputs
+- The Outputs page path and status now follow the job's resolved output file and final state.
+
 ### Files and settings
 - Fixed local Back/Forward in the Files tab, which raised an error once the
   synchronized-browsing hook was installed.

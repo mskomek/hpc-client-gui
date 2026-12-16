@@ -41,6 +41,17 @@ class OutputChannelController:
 
     def set_status(self, channel_id: str, key: str) -> None:
         bindings = self.bindings
+        context = bindings.model.selected_job_store.context
+        if (
+            key in {
+                "jobs_outputs.status_following", "jobs_outputs.status_waiting",
+                "jobs_outputs.status_paused",
+            }
+            and str(context.state).upper() in {
+                "COMPLETED", "FAILED", "CANCELLED", "TIMEOUT", "OUT_OF_MEMORY",
+            }
+        ):
+            key = "jobs_outputs.status_completed"
         label = bindings.status.get(channel_id)
         if label is not None:
             bindings.status_keys[channel_id] = key

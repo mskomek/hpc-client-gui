@@ -52,6 +52,9 @@ class OutputRefreshController:
         context = b.model.selected_job_store.context
         if not context.job_id:
             return
+        channels = b.resolve_channels()
+        b.state["resolved_channels"] = channels
+        b.ensure_tabs(channels)
         text_control = b.channels.get(channel_id)
         follower = b.state.get("followers", {}).get(channel_id)
         if text_control is None or follower is None:

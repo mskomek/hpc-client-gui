@@ -170,12 +170,21 @@ class JobsRefreshController:
             if job_id != selected_id:
                 continue
             row = parse_job_row(item)
+            # Queue rows usually omit paths; never let a blank row value wipe
+            # the work directory or output paths resolved from job details.
+            paths = {
+                key: value
+                for key, value in (
+                    ("workdir", str(item.get("workdir", "") or "").strip()),
+                    ("workdir_source", str(item.get("workdir_source", item.get("source", "")) or "").strip()),
+                    ("stdout_path", str(item.get("stdout_path", "") or "").strip()),
+                    ("stderr_path", str(item.get("stderr_path", "") or "").strip()),
+                )
+                if value
+            }
             b.model.selected_job_store.update(
                 state=row["state"], name=row["name"], partition=row["partition"],
                 elapsed=row["elapsed"], nodes=row["nodes"], cpus=row["cpus"],
-                reason=row["reason"], workdir=str(item.get("workdir", "")),
-                workdir_source=str(item.get("workdir_source", item.get("source", ""))),
-                stdout_path=str(item.get("stdout_path", "")),
-                stderr_path=str(item.get("stderr_path", "")),
+                reason=row["reason"], **paths,
             )
             b.cancel_button.Enable(is_active_state(row["state"]) and bool(b.cancel))
