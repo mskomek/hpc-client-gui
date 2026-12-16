@@ -300,7 +300,7 @@ def _build_editor(parent, model: WxEditorModel | None, *, path: str, content: st
         _update_header_enabled()
 
     def content_changed(event):
-        if not state["in_flight"]:
+        if not state["in_flight"] and model.controller.active is not None:
             model.controller.update_content(editor.GetValue())
             _update_dirty_marker()
         event.Skip()

@@ -85,3 +85,37 @@ def test_closing_last_tab_leaves_empty_untitled_document():
         assert panel._wx_editor_header["path"].GetValue() == ""
     finally:
         _finish(frame)
+
+
+def test_closing_last_tab_emits_no_text_event_without_a_document():
+    _app, frame, panel = _panel()
+    editor = panel._wx_editor_controls["editor"]
+    seen = []
+
+    def record(event):
+        seen.append(len(panel._wx_editor_model.controller.documents))
+        event.Skip()
+
+    editor.Bind(wx.EVT_TEXT, record)
+    try:
+        assert panel._wx_editor_user_close_tab()
+        wx.Yield()
+        assert 0 not in seen
+    finally:
+        _finish(frame)
+
+
+def test_text_event_without_active_document_is_ignored(monkeypatch):
+    _app, frame, panel = _panel()
+    model = panel._wx_editor_model
+    calls = []
+    try:
+        model.controller.documents = []
+        model.controller.active_index = -1
+        monkeypatch.setattr(model.controller, "update_content", lambda content: calls.append(content))
+        editor = panel._wx_editor_controls["editor"]
+        editor.GetEventHandler().ProcessEvent(wx.CommandEvent(wx.wxEVT_TEXT, editor.GetId()))
+        wx.Yield()
+        assert calls == []
+    finally:
+        _finish(frame)

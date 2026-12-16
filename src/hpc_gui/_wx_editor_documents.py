@@ -209,7 +209,9 @@ def close_tab(model, editor, remote_path, doc_tabs, host, label_fallback: str, i
                 pass
             host.set_host_title(EditorCommandService.suggested_filename(active.path or "untitled.sh"))
         else:
-            editor.Clear()
+            # ChangeValue emits no EVT_TEXT; Clear() does on Windows, which would
+            # reach content_changed while no document is active.
+            editor.ChangeValue("")
         return True
     except Exception:
         return False
