@@ -21,6 +21,9 @@ _PROFILE_ID = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
 _NAMESPACE = re.compile(r"^[a-z][a-z0-9_-]{0,40}$")
 _LOCKS: dict[str, threading.RLock] = {}
 _LOCKS_GUARD = threading.Lock()
+_FERNET_UNSET = object()
+_FERNET_CACHE: Any = _FERNET_UNSET
+_FERNET_CACHE_LOCK = threading.Lock()
 
 
 def _path(profile_id: str, namespace: str) -> Path:
@@ -41,19 +44,27 @@ def _lock_for(path: Path) -> threading.RLock:
 
 
 def _fernet():
-    try:
-        import keyring
-        from cryptography.fernet import Fernet
-    except Exception:
-        return None
-    try:
-        key = keyring.get_password(_KEYRING_SERVICE, _KEYRING_USERNAME)
-        if not key:
-            key = Fernet.generate_key().decode("ascii")
-            keyring.set_password(_KEYRING_SERVICE, _KEYRING_USERNAME, key)
-        return Fernet(key.encode("ascii"))
-    except Exception:
-        return None
+    global _FERNET_CACHE
+    with _FERNET_CACHE_LOCK:
+        if _FERNET_CACHE is _FERNET_UNSET:
+            try:
+                import keyring
+                from cryptography.fernet import Fernet
+
+                key = keyring.get_password(_KEYRING_SERVICE, _KEYRING_USERNAME)
+                if not key:
+                    key = Fernet.generate_key().decode("ascii")
+                    keyring.set_password(_KEYRING_SERVICE, _KEYRING_USERNAME, key)
+                _FERNET_CACHE = Fernet(key.encode("ascii"))
+            except Exception:
+                _FERNET_CACHE = None
+        return _FERNET_CACHE
+
+
+def _reset_fernet_cache_for_tests() -> None:
+    global _FERNET_CACHE
+    with _FERNET_CACHE_LOCK:
+        _FERNET_CACHE = _FERNET_UNSET
 
 
 def is_private_profile_data_available() -> bool:

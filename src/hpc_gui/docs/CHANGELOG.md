@@ -15,6 +15,8 @@
   release and automatic-update support are retired.
 - Linux distribution compatibility checks remain in scope independently of
   the published package format.
+- A locked Linux login keyring is asked for at most once per run; cancelling
+  no longer re-prompts on every connection or folder change.
 
 ### SSH authentication
 - Preserved a typed password for the current connection attempt when "remember
