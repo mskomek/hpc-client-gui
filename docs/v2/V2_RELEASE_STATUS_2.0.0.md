@@ -40,7 +40,7 @@ the current local folder.
   record's `tester_id` states this.
 - **Linux: pending** — AppImage acceptance is in progress in the Ubuntu-Test VM.
 - **macOS:** unsigned. Both DMGs are covered by
-  [`MACOS_UNSIGNED_GUI_WAIVERS.json`](../../release-acceptance/v2.0.0/manual-evidence/MACOS_UNSIGNED_GUI_WAIVERS.json).
+  `release-acceptance/v2.0.0/manual-evidence/MACOS_UNSIGNED_GUI_WAIVERS.json`.
 
 ## Known issues
 
