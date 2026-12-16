@@ -4,6 +4,7 @@
 
 ### Jobs and outputs
 - The Outputs page path and status now follow the job's resolved output file and final state.
+- A finished job no longer stays RUNNING on clusters without Slurm accounting; its final state is read from `scontrol` after it leaves the queue.
 
 ### Files and settings
 - Fixed local Back/Forward in the Files tab, which raised an error once the

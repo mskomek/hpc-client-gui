@@ -83,6 +83,8 @@ def make_history_callbacks(context):
             provider_id=scope["provider_id"],
         )
         _merge_archived_rows(merged, archived)
+        unresolved = entry.setdefault("unsettled", set())
+        _settle_departed_jobs(slurm, merged, active_ids, unresolved)
         _persist_observations(store, scope, merged)
         merged.sort(key=job_sort_key)
         return {
@@ -185,6 +187,54 @@ def _merge_archived_rows(merged, archived):
         for key, value in restored.items():
             if row.get(key) in (None, "", "-") and value not in (None, "", "-"):
                 row[key] = value
+
+
+def _settle_departed_jobs(slurm, rows, active_ids, unresolved):
+    """Use scontrol to settle departed jobs when accounting has no final state."""
+    if not slurm:
+        return
+
+    from hpc_gui.services.slurm_models import is_active_state
+
+    query = getattr(slurm, "scontrol_show_job_result", None)
+    queried = 0
+    seen = set()
+    for row in rows:
+        job_id = str(row.get("job_id", "") or "")
+        if (
+            not job_id
+            or job_id in active_ids
+            or job_id in seen
+            or not is_active_state(row.get("state", ""))
+        ):
+            continue
+        seen.add(job_id)
+        if job_id in unresolved:
+            continue
+        if queried >= 5:
+            break
+        if not callable(query):
+            unresolved.add(job_id)
+            continue
+        queried += 1
+        try:
+            response = query(job_id)
+            if getattr(response, "ok", True) is False:
+                unresolved.add(job_id)
+                continue
+            from hpc_gui.services.parsers import parse_scontrol_fields
+
+            raw = getattr(response, "stdout", response)
+            state = str(parse_scontrol_fields(raw).get("JobState", "") or "")
+            state = state.upper().split()[0].rstrip("+") if state.split() else ""
+            if state and not is_active_state(state):
+                row["state"] = state
+            elif not state:
+                # Purged from slurmctld (or unparsable): stop asking. A still
+                # active state (e.g. COMPLETING) is asked again next refresh.
+                unresolved.add(job_id)
+        except Exception:
+            unresolved.add(job_id)
 
 
 def _persist_observations(store, scope, rows):
