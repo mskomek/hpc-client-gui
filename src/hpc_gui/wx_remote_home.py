@@ -37,12 +37,8 @@ def initialize_remote_home(session_state, parent, home_dir=""):
             load()
 
     if home_dir:
-        try:
-            import wx
-
-            wx.CallAfter(apply, str(home_dir))
-        except Exception:
-            pass
+        # Callers run on the GUI thread; a known home needs no remote call.
+        apply(str(home_dir))
         return
 
     ssh = session.get("ssh")
