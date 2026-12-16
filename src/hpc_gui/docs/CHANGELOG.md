@@ -7,6 +7,7 @@
 - A finished job no longer stays RUNNING on clusters without Slurm accounting; its final state is read from `scontrol` after it leaves the queue.
 
 ### Files and settings
+- Script Editor tabs can be closed with Ctrl+W, a middle click or the tab menu; unsaved changes are saved first when you choose Save.
 - Fixed local Back/Forward in the Files tab, which raised an error once the
   synchronized-browsing hook was installed.
 - The remote pane now opens the remote home directory after connecting,

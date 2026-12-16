@@ -428,6 +428,8 @@
     "save_submit": "Kaydet + Gönder",
     "save_run": "Kaydet + Çalıştır",
     "lint": "Lint",
+    "close_tab": "Sekmeyi kapat",
+    "close_unsaved_prompt": "Bu belgede kaydedilmemiş değişiklikler var. Kapatmadan önce kaydedilsin mi?",
     "array": "Dizi...",
     "array_title": "Slurm iş dizisi",
     "array_single": "Tek iş",

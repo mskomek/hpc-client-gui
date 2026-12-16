@@ -26,6 +26,7 @@ from hpc_gui._wx_editor_find import (
     replace_all as _replace_all_leaf,
     replace_current as _replace_current_leaf,
 )
+from hpc_gui._wx_editor_close import user_close_tab as _user_close_tab
 from hpc_gui._wx_editor_save import (
     on_lint_action,
     on_open_action,
@@ -235,9 +236,16 @@ def _build_editor(parent, model: WxEditorModel | None, *, path: str, content: st
             _on_lint(event)
 
     panel.Bind(wx.EVT_MENU, _lint_command, id=int(lint_command_id))
+    close_command_id = wx.NewIdRef()
+
+    def _close_command(_event):
+        user_close_tab()
+
+    panel.Bind(wx.EVT_MENU, _close_command, id=int(close_command_id))
     panel.SetAcceleratorTable(wx.AcceleratorTable([
         (wx.ACCEL_NORMAL, wx.WXK_F8, int(lint_command_id)),
         (wx.ACCEL_SHIFT, wx.WXK_F8, int(lint_command_id)),
+        (wx.ACCEL_CTRL, ord("W"), int(close_command_id)),
     ]))
     host._wx_lint_accelerator = (panel, lint_command_id)
     btn_array.Bind(wx.EVT_BUTTON, _on_array)
@@ -254,6 +262,33 @@ def _build_editor(parent, model: WxEditorModel | None, *, path: str, content: st
         _refresh_tabs_leaf(doc_tabs, model, _label_fallback())
 
     ctx["refresh_tabs"] = _refresh_tabs
+
+    def user_close_tab(index=None):
+        return _user_close_tab({**ctx, "close_tab_leaf": close_tab,
+                                "close_prompt": t("editor.close_unsaved_prompt"),
+                                "title": t("tabs.editor")}, save_document, index)
+
+    def _tab_index(event):
+        hit = doc_tabs.HitTest(event.GetPosition())
+        return hit[0] if isinstance(hit, tuple) else hit
+
+    def _on_middle_tab(event):
+        idx = _tab_index(event)
+        if idx >= 0:
+            user_close_tab(idx)
+
+    def _on_context_tab(event):
+        idx = _tab_index(event)
+        if idx < 0:
+            return
+        menu = wx.Menu()
+        item = menu.Append(wx.ID_ANY, t("editor.close_tab"))
+        doc_tabs.Bind(wx.EVT_MENU, lambda _event: user_close_tab(idx), id=item.GetId())
+        doc_tabs.PopupMenu(menu, event.GetPosition())
+        menu.Destroy()
+
+    doc_tabs.Bind(wx.EVT_MIDDLE_UP, _on_middle_tab)
+    doc_tabs.Bind(wx.EVT_RIGHT_UP, _on_context_tab)
 
     def open_plugin_templates(plugin_id):
         from hpc_gui._wx_editor_templates import open_template
@@ -390,6 +425,7 @@ def _build_editor(parent, model: WxEditorModel | None, *, path: str, content: st
     host._wx_editor_load_document = load_document
     host._wx_editor_save_for_replacement = save_for_replacement
     host._wx_editor_close_tab = close_tab
+    host._wx_editor_user_close_tab = user_close_tab
     host._wx_editor_reorder_tabs = _reorder_tabs
     host._wx_editor_refresh_tabs = _refresh_tabs
     host._wx_editor_find_next = _wx_find_next

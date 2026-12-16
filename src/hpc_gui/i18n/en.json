@@ -428,6 +428,8 @@
     "save_submit": "Save + Submit",
     "save_run": "Save + Run",
     "lint": "Lint",
+    "close_tab": "Close tab",
+    "close_unsaved_prompt": "This document has unsaved changes. Save before closing?",
     "array": "Array...",
     "array_title": "Slurm job array",
     "array_single": "Single job",
