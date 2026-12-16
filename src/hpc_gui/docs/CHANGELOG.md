@@ -1,8 +1,14 @@
 # Changelog
 
-## Unreleased
-
 ## v2.0.0
+
+### Files and settings
+- Fixed local Back/Forward in the Files tab, which raised an error once the
+  synchronized-browsing hook was installed.
+- The remote pane now opens the remote home directory after connecting,
+  including when the Files tab is first opened after the connection.
+- Settings labels keep a literal "&" (for example "Jobs & Outputs").
+- Transfer conflict prompts show remote paths with forward slashes.
 
 ### Linux packaging
 - V2 publishes the x86_64 AppImage as its only Linux package; DEB and Flatpak
