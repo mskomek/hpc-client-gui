@@ -1,32 +1,45 @@
-# HPC Client GUI 2.0.0 c6 — Linux M01–M10 kabul raporu
+# HPC Client GUI v2.0.0 — Linux AppImage — candidate 7
 
-**Sonuç: PASS.** Kabul işlemleri gerçek GNOME/X11 oturumunda AppImage GUI'si kullanılarak yürütüldü. AppImage SHA-256: `5b34eb06d661dfd5d0ebf76a98abd8cb3eef64397f11d9fcc90897aa3582132e` (beklenen SHA ile aynı). Laboratuvar SSH profili `accept-lab`, kullanıcı `accept`, Linux test dizini `/home/accept/acctest-linux` kullanıldı. Başlangıçta yalnızca Linux test dizini sıfırlandı. Recorder çalıştırılmadı.
+**Durum: PASS — M01–M10 ve yedi MANUAL_CHECKS kontrolü tamamlandı.** `record_manual_acceptance.py` kullanılmadı. Sonuçlar gerçek GUI gözlemlerine dayanır; M03, M05, M08 ve M10 için release owner'ın belirttiği adımlarla GUI tekrarlandı. Başka senaryoların kanıtları korunmuştur.
 
-Her uygulama çalıştırmasında bir login keyring istemi görüldü ve Cancel seçildi; hiçbir parola girilmedi. Hiçbir çalıştırmada birden fazla istem çıkmadı. M07 lint sonucu talimatlarda belirtilen allowlist/registry sapmasını içeriyor: `org.hpcclient.ansyslint` resmi kayıt defterinde bulunmuyor; FLUENT001 uyarısı beklenen sonuç olarak kaydedildi.
+## Aday ve ortam
+
+- Paket: `/home/test/acceptlin/hpc-client-gui-2.0.0-c7-x86_64.AppImage`
+- Ölçülen SHA-256: `7abf93c96acfe392302f1b2790f54e60fbd24ea12dab48b16cb9f4a737969622` — sağlanan hash ile eşleşti.
+- Test sistemi: Ubuntu 24.04 x86_64, xrdp/X11.
+- Test edilen uzak klasör: `/home/accept/acctest-linux`.
+- Ana GUI kanıtları `evidence/` altında, ayrıntılı gözlem günlükleri `M01.log`–`M10.log` dosyalarında.
+- Keyring istemi run başına en çok bir kez çıktı; parola girilmeden Cancel seçildi.
 
 ## Senaryolar
 
-- **M01 — PASS:** AppImage başlatıldı; ana pencere hata veya boş yüzey olmadan göründü, Welcome kapatıldı. Pencere maximize durumundan restore durumuna geçirildi (wmctrl ölçümü yaklaşık 1364×768'den 1280×699'a); sekmeler ve ana eylemler görünür kaldı. Kanıt: `M01-launch.png`, `M01-welcome-closed.png`, `M01-unmaximize-final.png`.
-- **M02 — PASS:** Kaydedilmiş `accept-lab` profiliyle `192.168.77.10` bağlantısı kuruldu; bağlantı canlı gösterildi. Disconnect yapıldı, yeniden bağlanıldı ve Files sekmesi `/home/accept` dizininde `.cache`, `.local`, `.ssh` gibi girdileri gösterdi. Kanıt: `M02-final-connected.png`, `M02-live-connection.png`, `M02-disconnected.png`, `M02-reconnect-final-prompt.png`, `M02-files-after-reconnect-final.png`.
-- **M03 — PASS:** Terminal `pwd` sonucu `/home/accept`, `hostname` sonucu `test-Virtual-Machine`. `sleep 30` komutu satırda doğrulandı, çalıştırıldı ve Ctrl+C ile prompt'a dönüldü. Seçilen `^C` metni Ctrl+Shift+C ile kopyalanıp Find alanına yapıştırıldı. `stty size` A+ öncesi `33 146`, A+ sonrası `31 136` döndürdü. Kanıt: `M03-pwd.png`, `M03-hostname.png`, `M03-sleep-ready.png`, `M03-sleep-interrupt.png`, `M03-selected-text.png`, `M03-find-paste.png`, `M03-stty-base.png`, `M03-stty-plus.png`.
-- **M04 — PASS:** Files yerel `/home/test/acctest`, uzak `/home/accept/acctest-linux` konumlarına ayarlandı. `upload-a.txt` Auto transfer ile yüklendi ve `/home/test/acctest/dl/` içine indirildi; Completed sayısı 2 oldu. Orijinal ve indirilen SHA-256 değerleri aynı: `b93f69d21abdf1482aab06aaf509d4ea463e57e244ec56a7e16a5beaf79edaec`. Uzak dosya 36 B; uzak SHA-256 da aynı. Kanıt: `M04-local-folder.png`, `M04-remote-folder.png`, `M04-upload-plan.png`, `M04-upload-completed.png`, `M04-downloaded-list.png`.
-- **M05 — PASS:** Yerel Back ve Forward dizin geçmişinde çalıştı. `upload-a.txt` ve `upload-b.txt` çoklu seçildi ve iki dosyalı upload planı gösterildi. Çatışmada Skip seçilince uzak `upload-a.txt` 36 B ve mtime epoch `1797468217` olarak kaldı; Overwrite sonrası 36 B kaldı ve mtime `1797468374` oldu, SHA-256 beklenen yerel içerikle aynıydı. Yerelden uzağa drag upload planı açıldı ve başlatıldı; uzak `remote-2.txt` dosyası drag ile yerel panele indirildi, Completed sayısı 7 oldu. Transfers ayırıcı yukarı sürüklendi; liste ve transfer alanı boyutları değişti. Kanıt: `M05-local-back.png`, `M05-local-forward.png`, `M05-multiselect.png`, `M05-multi-upload-plan.png`, `M05-conflict-prompt.png`, `M05-skip.png`, `M05-overwrite-conflict.png`, `M05-overwrite-completed.png`, `M05-drag-local-drop.png`, `M05-drag-remote-drop.png`, `M05-divider-before.png`, `M05-divider-after.png`.
-- **M06 — PASS:** Terminalde `/home/accept/acctest-linux` dizinine geçilip `sbatch hello.sbatch` çalıştırıldı; job ID `12`. Details'ta StdOut `/home/accept/acctest-linux/hello-12.out`; Show output Path alanı aynı yolu gösterdi (slurm-<id>.out değil). En az 90 saniyeden fazla sonra Jobs yenilendi: job 12 COMPLETED. Outputs durumu Completed ve içerik `tick 1`–`tick 6`. Çok sonra tamamlanmış job'ın Details görünümü `Job details could not be parsed` gösterdi; bu, tamamlanma sonrası ek gözlemdir. Gerekli StdOut/Path eşleşmesi job çalışırken doğrulanmıştı ve Completed output/tick kanıtı mevcut. Kanıt: `M06-sbatch-command.png`, `M06-sbatch-submitted.png`, `M06-details.png`, `M06-show-output.png`, `M06-output-current.png`, `M06-jobs-after-wait-final.png`, `M06-details-final.png`.
-- **M07 — PASS:** Plugin Manager'da ANSYS Fluent Tools 0.3.0 kurulu göründü; Disable ardından Enable yapıldı. Uzak `sample.jou` Script Editor'da açıldı ve lint çalıştırıldı. Sonuç: 0 error, 1 warning `FLUENT001` (Fluent TUI version bildirilmemiş). Resmi registry'de bulunmayan allowlisted `org.hpcclient.ansyslint` executable sapması talimattaki şekilde not edildi. Kanıt: `M07-plugin-manager.png`, `M07-plugin-disabled.png`, `M07-plugin-enabled.png`, `M07-script-editor.png`, `M07-lint-result.png`.
-- **M08 — PASS:** Uzak `edit.txt` Script Editor'da açıldı; `acceptance edit c6` satırı eklendi ve Save yapıldı. Ctrl+W ile edit.txt sekmesi kapatıldı, tekrar açıldığında satır kaldı. SSH `cat -A` çıktısı: `edit me$`, boş satır, `acceptance edit c6` (son satırda newline yok). Kanıt: `M08-editor-open.png`, `M08-edited-dirty.png`, `M08-saved.png`, `M08-editor-closed.png`, `M08-reopened.png`.
-- **M09 — PASS:** `/home/accept/acctest-linux/big.bin` (400 MB) indirmesi başlatıldı; transfer paneli aktif indirmeyi gösterdi. App kapatıldı. Sonrasında AppImage process kalmadı; `/home/test/acctest/dl/big.bin` oluşmadı. `/home/test/acctest/dl/big.bin.part` kaldı (318,767,104 B; bilinen `.part` davranışı). AppImage yeniden başlatıldı ve Welcome/main window açıldı. Kanıt: `M09-download-start.png`, `M09-close-mid-transfer.png`, `M09-relaunch.png`.
-- **M10 — PASS:** Settings refresh interval 24'ten 25 saniyeye çıkarıldı, Apply ve Close yapıldı; uygulama normal Exit ile kapatıldı. Yeniden başlatma ve bağlantıdan sonra Settings'te değer 25 olarak kaldı. Terminal `pwd` tekrar `/home/accept` döndürdü; `edit.txt` yeniden açıldı ve kayıtlı satır görüldü. Ardından Disconnect ve normal Exit yapıldı. Kanıt: `M10-settings-25.png`, `M10-applied.png`, `M10-settings-closed.png`, `M10-persisted-settings.png`, `M10-terminal-works.png`, `M10-reopen-edit.png`, `M10-final-disconnected.png`, `M10-normal-shutdown.png`.
+| Senaryo | Sonuç | Kontrol özeti |
+|---|---|---|
+| M01 Launch | **PASS** | Hash doğrulandı; ana pencere açıldı; Welcome kapatıldı; pencere büyütme/küçültme sonrasında ana sekmeler ve eylemler görünür kaldı. Kanıt: `evidence/M01-launch.png`, `evidence/M01-welcome-closed.png`, `evidence/M01-unmaximized.png`, `evidence/M01-maximized-after-resize.png`. |
+| M02 Connection | **PASS** | `accept-lab` bağlantısı Connected oldu; Disconnect/reconnect çalıştı; reconnect sonrası Files paneli `/home/accept` listesini gösterdi. Kanıt: `evidence/M02-connected.png`, `evidence/M02-disconnected.png`, `evidence/M02-reconnected.png`, `evidence/M02-files-after-reconnect.png`. |
+| M03 Terminal | **PASS** | `pwd` → `/home/accept`; `hostname` → `test-Virtual-Machine`; `sleep 30` Ctrl+C ile kesildi; seçili metin Find alanına kopyalandı. Retestte `stty size` A+ öncesi `33 146`, A+ sonrasında `31 136` gösterdi. Kanıt: `evidence/M03-stty-before-retest.png`, `evidence/M03-stty-after-retest.png` ve korunan diğer M03 kanıtları. |
+| M04 Files / transfer | **PASS** | upload-a.txt yüklendi ve `dl/` içine indirildi. Orijinal, indirilen ve uzak dosya 36 B; SHA-256 üçünde de `b93f69d21abdf1482aab06aaf509d4ea463e57e244ec56a7e16a5beaf79edaec`. Completed sayacı 2 oldu. Kanıt: `evidence/M04-upload-plan.png`, `evidence/M04-upload-complete.png`, `evidence/M04-download-plan.png`, `evidence/M04-download-complete.png`. |
+| M05 Files / safeguards | **PASS** | Back/Forward, iki dosyalı çoklu seçim/yükleme planı, çakışmada Skip ve Overwrite, iki yönlü drag-drop ve divider sürükleme çalıştı. Skip sonrası uzak upload-a.txt mtime ve hash değişmedi; Overwrite sonrası boyut/hash aynı, mtime güncellendi. Retestte daha önce seçilmemiş remote `big.bin` satırına sağ tıklanınca satır seçildi ve bu satırın context menu'sü açıldı. Kanıt: `evidence/M05-unselected-context.png` ve korunan M05 transfer kanıtları. |
+| M06 Jobs | **PASS** | Terminalden `sbatch hello.sbatch` → job 14. Jobs listesi RUNNING gösterdi. Details StdOut ve Outputs Path `/home/accept/acctest-linux/hello-14.out`; `slurm-14.out` değildi. 90 saniyeden fazla sonra Completed; çıktı tick 1–6 içerdi. Kanıt: `evidence/M06-submitted.png`, `evidence/M06-jobs-refreshed.png`, `evidence/M06-job-details.png`, `evidence/M06-show-output.png`, `evidence/M06-jobs-after-wait.png`. |
+| M07 Plugin | **PASS** | ANSYS Fluent Tools 0.3.0 disable→enable turu tamamlandı. sample.jou Script Editor içinde lint edildi: 0 error, bir FLUENT001 warning. Not: allowlisted executable `org.hpcclient.ansyslint` resmi registry'de bulunmuyor. Kanıt: `evidence/M07-manager.png`, `evidence/M07-plugin-disabled.png`, `evidence/M07-plugin-enabled.png`, `evidence/M07-editor-sample.png`, `evidence/M07-lint-result.png`. |
+| M08 Editor | **PASS** | edit.txt düzenlendi ve kaydedildi; uzak içerik `edit me` ve `accepted change` satırlarını içeriyor. Retestte edit.txt sekmesi Ctrl+W ile kapatıldı. Liste tamamen görünürken edit.txt çift tıklanıp yeniden açıldı; Remote alanı `/home/accept/acctest-linux/edit.txt`, içerikte kaydedilen satır doğrulandı. Kanıt: `evidence/M08-reopen-confirmed.png` ve korunan ilk düzenleme/kaydetme kanıtları. |
+| M09 Shutdown | **PASS** | big.bin (400.0 MB) indirme Running görünürken uygulama kapatıldı. Uygulama süreci sonlandı; yerel final `big.bin` oluşmadı. `big.bin.part` 218103808 B kaldı (bilinen davranış). AppImage yeniden başlatıldı ve Welcome/ana pencere geldi. Kanıt: `evidence/M09-transfer-started.png`, `evidence/M09-closed-mid-transfer.png`, `evidence/M09-relaunch.png`. |
+| M10 Repeat session | **PASS** | Jobs refresh interval 25→26 saniye yapıldı, Apply edildi; restart sonrası 26 kaldı. AppImage relaunch edip accept-lab ile reconnect edildi. Uzak edit.txt satırı tamamen görünürken açıldı; Remote alanı `/home/accept/acctest-linux/edit.txt` ve kaydedilen `accepted change` satırı doğrulandı. Kanıt: `evidence/M10-relaunch.png`, `evidence/M10-persist-settings-open.png`, `evidence/M10-reconnected.png`, `evidence/M10-edit-reopened-confirmed.png`, `evidence/M10-shutdown.png`. |
 
 ## Yedi MANUAL_CHECKS
 
-| Kontrol | Sonuç | Kanıt |
+| MANUAL_CHECK | Sonuç | Gerekçe |
 |---|---|---|
-| launch | PASS | M01 başlatma ve restore/maximize kanıtları |
-| connection | PASS | M02 connect, disconnect, reconnect ve populated Files pane |
-| terminal | PASS | M03 komutlar, interrupt, copy/paste, terminal boyutları |
-| files | PASS | M04 transfer/hash, M05 navigasyon/conflict/drag, M08 edit/save |
-| jobs | PASS | M06 job 12, StdOut/Path ve Completed output |
-| plugins | PASS | M07 disable/enable ve lint sonucu |
-| shutdown | PASS | M09 transfer sırasında kapanış/relaunch; M10 normal çıkış |
+| launch | **PASS** | M01 açılış ve pencere resize kontrolü geçti. |
+| connection | **PASS** | M02 bağlanma, kopma ve yeniden bağlanma geçti. |
+| terminal | **PASS** | M03 terminal temel işlemleri geçti; A+ sonrasında `stty size` `33 146` değerinden `31 136` değerine değişti. |
+| files | **PASS** | M04 transfer, M05 seçilmemiş satırın bağlam menüsü, M08 ve M10 dosyayı kapatıp yeniden açma/içerik doğrulamaları geçti. |
+| jobs | **PASS** | Job 14 Completed oldu ve stdout doğrulandı. |
+| plugins | **PASS** | Disable/enable ve lint sonucu doğrulandı; FLUENT001 uyarısı ve registry notu kaydedildi. |
+| shutdown | **PASS** | M09 aktarım sırasında kapanma ve yeniden başlatma; M10 relaunch ve reconnect geçti. |
 
-Ayrıntılı adım notları `M01.log`–`M10.log` dosyalarında, PNG kanıtları `evidence/` altında bulunur.
+## Kayıtlar
+
+- `M01.log`–`M10.log`: senaryo bazlı gözlemler.
+- `evidence/`: GUI ekran görüntüleri; hedefli retestler için yeni kanıtlar eklendi, diğer kanıtlar korundu.
+- `record/`: boş; recorder çalıştırılmadı.

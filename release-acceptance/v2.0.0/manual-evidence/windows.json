@@ -8,462 +8,554 @@
     "shutdown": "PASS",
     "terminal": "PASS"
   },
-  "commit": "422685ce372d9c855f3d7b65e317841e0395812b",
-  "package_input_fingerprint": "00f3286e0c488a4cd32a24ad6ab8aec4141ce666e6614ead82ac162b1dc31a60",
-  "package_sha256": "9d5cd38578b13de13b1b0671f104fc6e0c8953ea9968142718f623c8b1ef9b16",
-  "record_sha256": "1f5e5e595950b457a498febec62c891f70a97ffb7a17cbbba597cef1350e3bb9",
+  "commit": "85258a0978a1f29979f0cbc347464047a58d1616",
+  "package_input_fingerprint": "61c39ddca2110ad4f7b69b03b7e1e23fc20af5b10cd89ccf43d7b7ff5fbe2c1c",
+  "package_sha256": "20767e1a864ac000c0665a61b7fd8dcfc7a641a314f7e65ad3e701d951ca0533",
+  "record_sha256": "84c3fb1951a027af6d00fe87ddd35c7ff353068d8048d7da96299814275b423f",
   "result": "PASS",
   "scenarios": {
     "M01": {
       "evidence_refs": [
         {
-          "path": "windows/M01-final-launch.png",
-          "sha256": "e0003532f61b82838da208c670c1c2450931e0b8f3db249e74ff52c0f8a97590"
-        },
-        {
           "path": "windows/M01-launch.png",
-          "sha256": "efd78624f7e0f7324ab7cbd3499196cc57decb1061fc836fdba995ec518f38a1"
-        },
-        {
-          "path": "windows/M01-max.png",
-          "sha256": "f749bf4d1c60765e6e447451c67fd1b5c26b3580da850c490f5e512967eac74a"
+          "sha256": "6ab36fbc3df7eae9c24871c03478857fce5ce24285bcab0f7035210223e1a91f"
         },
         {
           "path": "windows/M01-ready.png",
-          "sha256": "e0de445e0ff9d5fca5646e0e698680b347eb628ca6e54bcc65ca2c0c41ae8c9f"
+          "sha256": "bf3115b815bcbc52009261231198499be46bbec6f0c4edd136b4bc281e1b9f22"
         },
         {
-          "path": "windows/M01-resize-final.png",
-          "sha256": "b1277a0a8141f20371dd13043973221d17ccf1eda993594be189fa6e1096bd9d"
+          "path": "windows/M01-resized.png",
+          "sha256": "f2eda57eec89bb2f13692c3378171584fb1c0be002cf0790f18945d042e8060b"
+        },
+        {
+          "path": "windows/M01-restored.png",
+          "sha256": "455457bfb83d4e1877974f129614a80a5b95ac08ea80d4a9efdb05fa099ff128"
+        },
+        {
+          "path": "windows/M01-welcome-closed.png",
+          "sha256": "f2eda57eec89bb2f13692c3378171584fb1c0be002cf0790f18945d042e8060b"
+        },
+        {
+          "path": "windows/M01-window-menu.png",
+          "sha256": "45c417f50dddd0f718bdd176bbf73d2b758d251914ab7e9f8a5dd9885657b5d3"
         },
         {
           "path": "windows/REPORT.md",
-          "sha256": "80baa0042387200b87a4eba1a514063f7da2159fd812e21fab467a55748ba4f1"
+          "sha256": "cb8bb481344b33f02aabddd9009ece34c1ada1577749cde339bd030183728ef9"
         }
       ],
-      "evidence_sha256": "dcb7c92b8bfe77a0db0079f1e722abf6c3c6bd17c49430b3c5c6d5f786f923af",
+      "evidence_sha256": "3113ccdbfc6703a8aa8286ece244288896cf0f50287a324abd1e89ae9e68e33a",
       "status": "PASS"
     },
     "M02": {
       "evidence_refs": [
         {
-          "path": "windows/M02-after-reconnect.png",
-          "sha256": "6218fed9e34836ff12e164bbe90502b322a8b5c79c3aa41d369dd544fd702bc6"
-        },
-        {
-          "path": "windows/M02-connect-attempt2.png",
-          "sha256": "01d777fb288c05e0b4437dacdd012742deaa6042695500df86e273829dd2aa68"
-        },
-        {
-          "path": "windows/M02-connected-final.png",
-          "sha256": "a98c4a583298f2e7885c9dc759973ed3def15d9a56432e21c3fc8a8cc8b6fad7"
+          "path": "windows/M02-connect.png",
+          "sha256": "8d4d2bc6f09862cf967e7581accf29d67cea1ee93ec045688c52b45ff69e908b"
         },
         {
           "path": "windows/M02-connected.png",
-          "sha256": "5d5414dc2e324baa46d95f95177fe1e1ee41057e86938a6d2d3d054714ed9662"
+          "sha256": "8d4d2bc6f09862cf967e7581accf29d67cea1ee93ec045688c52b45ff69e908b"
         },
         {
-          "path": "windows/M02-disconnect.png",
-          "sha256": "0a527e7fa2870e9a9a466cdd18bca5bd815bad6067f5118ddd4ae1c409ad7fbe"
+          "path": "windows/M02-disconnect-screen.png",
+          "sha256": "685bdf8724b69efec33724042e10ab258d8f265b31ac1b06119b2eb1210fc73b"
         },
         {
-          "path": "windows/M02-final-connect.png",
-          "sha256": "73239658e1a02a9f81038bd956b9b596bd42cd450e0ecf6fb91d132bc316b301"
+          "path": "windows/M02-disconnected.png",
+          "sha256": "7f43ba2cae81cfb22a985ca121544ca74d9d666a133916a1593d9d1024530ad5"
         },
         {
-          "path": "windows/M02-profile-connect-confirm.png",
-          "sha256": "0c5a07909364d7b8637d981c92b18763d4236be6be834fef02060af6732b15ad"
+          "path": "windows/M02-profile-open.png",
+          "sha256": "d6be0cbc36ea85a957ea40af045d73b58ca0801741b9fa05791bdddd6e2be5fe"
         },
         {
-          "path": "windows/M02-profile-selected.png",
-          "sha256": "c98297459a82015e235fa1f6829e5295a49ff484fa1a86a39d412aad9ea98e79"
-        },
-        {
-          "path": "windows/M02-profile.png",
-          "sha256": "98f8c8afd597cc7ecd916b8caf9852985151caddd8dd1b389773d61cd63eca64"
-        },
-        {
-          "path": "windows/M02-reconnect-files.png",
-          "sha256": "94b65c89b9c7ae2a9032e9d732ddc1828daf2b4da2f64a7dc21c10a1f13f791b"
-        },
-        {
-          "path": "windows/M02-retry.png",
-          "sha256": "aeb44a0ebff5c9ad8af31e0d4fe196e2eff9059266831f4990f000c1817038dd"
-        },
-        {
-          "path": "windows/M02-selected-connect.png",
-          "sha256": "aeb44a0ebff5c9ad8af31e0d4fe196e2eff9059266831f4990f000c1817038dd"
-        },
-        {
-          "path": "windows/M02-selected-profile.png",
-          "sha256": "aeb44a0ebff5c9ad8af31e0d4fe196e2eff9059266831f4990f000c1817038dd"
-        },
-        {
-          "path": "windows/M02-testdir.png",
-          "sha256": "47e3b1ef3d51f70dbfcbea8790bc218723f01e17e57b79a448146700915fd4fd"
-        },
-        {
-          "path": "windows/M02.log",
-          "sha256": "ce3b7824af43a80246f98b54e9f4e879b4650bb6a9ea564c55c153737490984e"
+          "path": "windows/M02-reconnected-files.png",
+          "sha256": "9651b5bd13ba40ad01685db0a9ec0aa972e1fcac54ae312972def3ac57eaf11b"
         }
       ],
-      "evidence_sha256": "dfa8cb2e9a2c1d2ea08e8bf18938f1afa9052ae3de997448e78981f356dc44b5",
+      "evidence_sha256": "04b0e4fcfd30d20265dac328a06c81b0aebfc7881c872d2a1d008312fa3f175b",
       "status": "PASS"
     },
     "M03": {
       "evidence_refs": [
         {
+          "path": "windows/M03-copy-paste.png",
+          "sha256": "e899de9a79aa81bcd58760142be008b024801bf0b434bbfdbfa604eb89cdf4bd"
+        },
+        {
+          "path": "windows/M03-copy-retry.png",
+          "sha256": "9b3283691ecc72e0b23de92e281bf3a2f9ad9abced62af5460fb0ef40ce6dacc"
+        },
+        {
           "path": "windows/M03-copy.png",
-          "sha256": "dbe12f06bdc680aa262a374a1d30e202c6145e368c0fa7dd8b5499d86d613a20"
+          "sha256": "3fc0fef919e2572e3bdd38162c4df5d044f774acaaea591b5ef43b251fd2bcf5"
         },
         {
           "path": "windows/M03-hostname.png",
-          "sha256": "eec22aecc1ffb1a04b9b3aef67934f2e3ed9ed56341fd5c9d84a700123c20c09"
+          "sha256": "e905ed1206024fa73811ff8e7195707192cb53a069f669ad22d506c4440a260c"
         },
         {
           "path": "windows/M03-interrupt.png",
-          "sha256": "347e9c8d50b7466adc1cb5a5bb4d528ff331a4a551cafecae8bd01349219511b"
+          "sha256": "2e55de2cf92aa8b6f1bdd5e586fa5aa3547486bc8342a46d4cee0e5671fc924d"
+        },
+        {
+          "path": "windows/M03-pwd-output.png",
+          "sha256": "246ffe12c35e8f249e791756f6d0cc811781adc1ea276031b721ee02dba5c374"
+        },
+        {
+          "path": "windows/M03-pwd-typed.png",
+          "sha256": "d38311e3e6e972ae54c946ea227c13ac4cf6f923cce33183e2f0cbacd8e7e4b8"
         },
         {
           "path": "windows/M03-pwd.png",
-          "sha256": "4b37f2514d1560a2d089abcacabb06c948f904c405372a30c35933345c0ec4b2"
+          "sha256": "a13e77e8b19230abc8a196f461321d4c77d2f8c9f65f45434fdd8ac5465d16b8"
         },
         {
-          "path": "windows/M03-size-after.png",
-          "sha256": "7994acee10fb4117060ca860b7efd8653dcc5bae2e1bfe053eb4985a82d31647"
+          "path": "windows/M03-sleep-typed.png",
+          "sha256": "e070c1ca0543bb4ec488c587d111cf041ea4fbc38700c3c65ca524d537682d34"
         },
         {
-          "path": "windows/M03-size-changed.png",
-          "sha256": "8e813b61239c3ac540f12add498b29909cfbc9d7f1b9d9885cde3fabc58d6f6d"
+          "path": "windows/M03-stty-after.png",
+          "sha256": "29339d3dd8fa930370d744235dd7d8765f88d42705614a63b3eadcc977e7b27d"
         },
         {
-          "path": "windows/M03-sleep-line.png",
-          "sha256": "c6854cc3f618fd3f5fd1d3e73c02d6b11630b496d538b8e32c97ea7180c451d6"
+          "path": "windows/M03-stty-before.png",
+          "sha256": "087892aca5b6c70300c59f0d4e0634ae18cb61d4893e9fee216e48fe2b90ed4f"
         },
         {
-          "path": "windows/M03-terminal-final.png",
-          "sha256": "7eea53b3bdec0c6991651b00fc70dec0f62f23ff637e1f3901a45c3f92e8576d"
+          "path": "windows/M03-stty-before2.png",
+          "sha256": "fac4dafbcdcc116a7cc00b56dbd2bcfde13959fb07bbc23b804ce5d1caf1e764"
         },
         {
           "path": "windows/M03-terminal.png",
-          "sha256": "06726ef6934efb49104ce64ceaa6f6984ca163a7a2e9e8a39e8cb0b5aa824afa"
+          "sha256": "a13e77e8b19230abc8a196f461321d4c77d2f8c9f65f45434fdd8ac5465d16b8"
         }
       ],
-      "evidence_sha256": "796595e2d1e6d2a9fb7ce41baf7d9efbea1690b6af9fa4ed06b7f5c7982d20bb",
+      "evidence_sha256": "4bea607734475e03b423579a74f240c0e1411a3d3e2a2efbb981b9c405d2de2a",
       "status": "PASS"
     },
     "M04": {
       "evidence_refs": [
         {
-          "path": "windows/M04-current.png",
-          "sha256": "b2a33b0541c35abf837f61832ef82139000fd315bf2998987db6e19ca16f8ba2"
+          "path": "windows/M04-download-folder-dialog.png",
+          "sha256": "392eac406b99488cc1929906bec1e963de1b38fdf4ef67e80bebea66bdaa24d7"
         },
         {
-          "path": "windows/M04-downloaded.png",
-          "sha256": "b18085500af5d9c160a35573da28ead7c60de01d47cac7aea58788b7fbbc0b22"
+          "path": "windows/M04-download-plan.png",
+          "sha256": "090fa3a9a1f349ee676aadd4a22bbf41344c54803a849b9b327fbc2240481987"
         },
         {
-          "path": "windows/M04-files-tab.png",
-          "sha256": "581e61cdc4230aec3ff5c08ebcf2526fef8ffdb4781ff1e8b4fb354b9bfea166"
+          "path": "windows/M04-download-queued.png",
+          "sha256": "f091e17c23f6d791ce83b610a7af6cc0e8f423304c5c953606f81c187c551f40"
         },
         {
-          "path": "windows/M04-local-dl.png",
-          "sha256": "8f66e1b351f86703b030881f1b558a2521c816a33c1ca1982c3bd21df64d7c28"
+          "path": "windows/M04-files-open.png",
+          "sha256": "6965b1758da2e1eae9c01e3c97ca8379db24edf66acb1d7c6dfdfc63c6bc8ab3"
         },
         {
           "path": "windows/M04-local-folder.png",
-          "sha256": "28f3bb0033c0125530b7b40a82852ee8876a92ad84ac75b91c0f5bc8a7390e86"
-        },
-        {
-          "path": "windows/M04-local-listing.png",
-          "sha256": "6d62a931c3d167984971a77165f7ca829855bf6d267fa15b17bf53cd55748079"
+          "sha256": "7b392323a1b45301ac3ff1aa4e34fe823cac87200663a785e7b8a624a354f71b"
         },
         {
           "path": "windows/M04-remote-folder.png",
-          "sha256": "b7937b079bed8d4f671528c77ab320b358a5a5e58d953ce920f6824eddd9bb85"
-        },
-        {
-          "path": "windows/M04-upload-complete.png",
-          "sha256": "479b272466a41b63e4afca417731e53b21037ff6d1f93001afb1d293f8013a58"
+          "sha256": "3f3f4c38fa596771ec5dd1ae5138e4df1e660bf21f10105fe31987ef9bf85c4a"
         },
         {
           "path": "windows/M04-upload-plan.png",
-          "sha256": "d36d707f97c92e0f9aa24ead658924d0c0b20301d37a07e68bae2abdfae8b007"
+          "sha256": "0621d89ffb98863697e5ae3cc96e40b559bb9048bbdd24c8eb3353f83149ebfc"
+        },
+        {
+          "path": "windows/M04-uploaded.png",
+          "sha256": "9c2949d2a07c52074784157ec695eb8ebcfe4cf3018267c964cc1242d63ba583"
         }
       ],
-      "evidence_sha256": "47f671eb8675a56ba7fdea386fcc1b8dab6328b6718e0933f83ccc1b20bca178",
+      "evidence_sha256": "6a13fce9ad69f1de3370b270db7c3043b80d1324664974f31d5378792f58943c",
       "status": "PASS"
     },
     "M05": {
       "evidence_refs": [
         {
-          "path": "windows/M05-after-editor.png",
-          "sha256": "b66c5dc310311f05b46a5ff6abf60bbc36348243ed4f1df664ede99fa1ba86a6"
+          "path": "windows/M05-back.png",
+          "sha256": "e7d7514f4f2fc8a59512894d06dc751e1f99a9619aecf21244ee2288ba67b049"
         },
         {
-          "path": "windows/M05-back-forward.png",
-          "sha256": "18808076c7e2eb39c070f9d7a0471759c229a0ea9328762683fdc22b437ce7db"
+          "path": "windows/M05-before-drag.png",
+          "sha256": "51bdcc5559d4c921eb8c8bb5e85d213b8259e6ee22273ad76fa0fb9bb57cb9a1"
+        },
+        {
+          "path": "windows/M05-conflict-skip.png",
+          "sha256": "3e9fed0b4f9d5058f5152ec62b3eaaf1a4b76f12757b531b187585df3304dec0"
+        },
+        {
+          "path": "windows/M05-current.png",
+          "sha256": "93a4e0b35ebb8e2c759ead7ffffb427094d30e353614ee60e483cfa1bed66dc2"
         },
         {
           "path": "windows/M05-divider-after.png",
-          "sha256": "f66957a651f16b43f61b3280ae76e3f4f6c941790c5f7268da7ceb6ce9ffb564"
+          "sha256": "32b4d600c5d41652409ddc85f41e40e0236abd3f711a6644918a999e785faa56"
         },
         {
-          "path": "windows/M05-divider-before.png",
-          "sha256": "df12bab695f716fb19dda9c35dc860f1a0c2450a97bc31987d63eca1ca04a7d8"
+          "path": "windows/M05-divider-attempt-final.png",
+          "sha256": "bb0b60c12ca4269e392e2234d3fc8fe918392063f21daa12e4aed9c77c796500"
         },
         {
-          "path": "windows/M05-drag-lr-1.png",
-          "sha256": "5c2ce36632d8c1353a7bf5047b994a74699d00aed16c6644876528acd46c4b8f"
+          "path": "windows/M05-divider-final-attempt.png",
+          "sha256": "e617673b94bf5ef51ae9a4a7ce8b97e4a0a4314ba31e121fdc0beeb84f4c9e3f"
         },
         {
-          "path": "windows/M05-drag-lr-complete.png",
-          "sha256": "33899c85f7229eb27a320fa253c77a2b7db6fc2e0aa303ec4c9f3d3decfda988"
+          "path": "windows/M05-divider-retry.png",
+          "sha256": "5e9a4807d4f21d4440096d43279771b0158c4503653b5167e7e1d2450d4e0372"
         },
         {
-          "path": "windows/M05-drag-rl.png",
-          "sha256": "df12bab695f716fb19dda9c35dc860f1a0c2450a97bc31987d63eca1ca04a7d8"
+          "path": "windows/M05-divider-up.png",
+          "sha256": "e5bff06b54cba0125a0d720e57b96323cc64a878c6d44720ead51501eae15814"
         },
         {
-          "path": "windows/M05-files-current.png",
-          "sha256": "3ef86eced040bb1a1dff015386a3f837c4d8f96629d77b9e363ad92528ea10e5"
+          "path": "windows/M05-divider-verified-attempt.png",
+          "sha256": "cbdd13001b015382a7243d7519400761793bb4e4f8db7d5929a493aa8a1748f7"
         },
         {
-          "path": "windows/M05-multi-complete.png",
-          "sha256": "347e38a0e0b4ae56375c699311a800801ca84ce891b88cdc12f306a67d116832"
+          "path": "windows/M05-divider-view.png",
+          "sha256": "76f5c35f5ec2d2c8602944fe3b05968a35209f071f567ab7b9298bf00c6f1acc"
         },
         {
-          "path": "windows/M05-multi-plan.png",
-          "sha256": "7b7aaaebea984634462ecc2057df0576de3b5e45fb9cb149a2224c1f4f2ac067"
+          "path": "windows/M05-divider-y529.png",
+          "sha256": "72a0c6e60e6f755551ab28830a061a1a719dabf5bad4582c5d15e66ca69ec2e1"
         },
         {
-          "path": "windows/M05-multiselect-rows.png",
-          "sha256": "0c123eee9bc9c045de76b6420134551b209c7803bdd8864739abee813d8ed9ff"
+          "path": "windows/M05-divider.png",
+          "sha256": "fc02304187c388e4b7a959787bab43c8bfdfc7cd992371010f640e2e731d84fa"
+        },
+        {
+          "path": "windows/M05-drag-download.png",
+          "sha256": "47606e64acb50e9d3ae06af9a4351a938d396ebe12e58f983a5eedc03aa940bf"
+        },
+        {
+          "path": "windows/M05-drag-skip.png",
+          "sha256": "d2043d0a46cdd6523d9919e53507732cb274dc5edb3ae192c9eec739fb00634c"
+        },
+        {
+          "path": "windows/M05-drag-upload-a.png",
+          "sha256": "5d1dcfb6889a314c6e539ccf935729afbcf44f9a7334709bf7abb029ef8d7320"
+        },
+        {
+          "path": "windows/M05-drag-upload-complete.png",
+          "sha256": "93a4e0b35ebb8e2c759ead7ffffb427094d30e353614ee60e483cfa1bed66dc2"
+        },
+        {
+          "path": "windows/M05-drag-upload.png",
+          "sha256": "aa072a92915796c6913d8ef86a4ac060f84ba9a449992e83e633a931fb605da2"
+        },
+        {
+          "path": "windows/M05-forward.png",
+          "sha256": "53853ed3c06585117c7b66b6102163236005d43c68ffb5c587511c46520f2977"
+        },
+        {
+          "path": "windows/M05-local-test.png",
+          "sha256": "9e7590ce53233125bae4faf9f19b530806365b70220d13e76723fe1daa446fee"
+        },
+        {
+          "path": "windows/M05-multi-upload-plan.png",
+          "sha256": "368a6e42ba93954f286f9765bcba6e423e0e80217b53ed012531dda6eb1e8ee0"
+        },
+        {
+          "path": "windows/M05-multi-uploaded.png",
+          "sha256": "827071077dad879337633722abab925e1d6b3a2661d7876d13168600c6736c2d"
         },
         {
           "path": "windows/M05-multiselect.png",
-          "sha256": "d95fe3c0003d96705217dcc5ba7243e1d2ea979280e67277073a5734369bd596"
-        },
-        {
-          "path": "windows/M05-navigation.png",
-          "sha256": "ca85dd7df3a73b2baf4a5d17a82e317b62d06c0c52be7e705c8ae27c5432f2c7"
-        },
-        {
-          "path": "windows/M05-overwrite-complete.png",
-          "sha256": "2775cd97c79a6340437290082a467cbcc329613b65035bf2adb419e7faadf009"
+          "sha256": "2fb8c916da15c2f480f087d564229f0fe08fd03a4905ab12d713a0d34f2d2974"
         },
         {
           "path": "windows/M05-overwrite-conflict.png",
-          "sha256": "4a232552297f828b523e818755a9b9e18c752130ede4f29eadfad5d0a36d9b3f"
+          "sha256": "95ee2b2f328d3cd6353ea0487387912a119a7c7f563c6a33089f7311bae0d1a6"
+        },
+        {
+          "path": "windows/M05-overwrite-done.png",
+          "sha256": "627b353e1ecfd5b9ee4baa563837cbc159a4e66faf49006511efb7f14424fe0f"
         },
         {
           "path": "windows/M05-overwrite-prompt.png",
-          "sha256": "1e4312830a973e73cfb197dd282b226a8d0ffc57faa37c72d04691f39ac2cbd7"
-        },
-        {
-          "path": "windows/M05-skip.png",
-          "sha256": "ab8ebaed6a1e5d06f4d6fac99d8f17687cbc5246eb1c1b610eb6901d3613d9f4"
+          "sha256": "cb58a6200bc9b698fa66c756eae90fc4364bc9e60c54e8b3ea016b095fbb4d94"
         }
       ],
-      "evidence_sha256": "5debe2ed5b1f1de77cc85e98bb4da8d56422f7f84e4f7d2993ed5261826da874",
+      "evidence_sha256": "2a687fd953e61544c64ee68cdd18fed18168823de0974537a06c10fb584f4af6",
       "status": "PASS"
     },
     "M06": {
       "evidence_refs": [
         {
-          "path": "windows/M06-completed.png",
-          "sha256": "f88cdcc59e1b84369bc2ad3b5c89d879a61b7dd2c4fb399608c6736aebdea871"
+          "path": "windows/M06-details-tab.png",
+          "sha256": "dcb5b8781144a2b4ac30e7e40b2ccbb4f9508007dbdd4679f11aba83f36cbc52"
         },
         {
           "path": "windows/M06-details.png",
-          "sha256": "82cf283f1d07387a83cee93eb571e6d1a040da2164a6a7e1730e2d711e8f3354"
+          "sha256": "ad26b947f6bc5da20b61ad4e2a0f55e96546dec8116e41056d55ac24e8c81c26"
         },
         {
-          "path": "windows/M06-job11-details.png",
-          "sha256": "2dcfeca950b3db5c5eca899c8ddae681b70ea1259ca39a19e4bc30b5c2b9f223"
+          "path": "windows/M06-job-details.png",
+          "sha256": "da79227c5af2d7de2a1b3f0bc374d08e780e129c81a8fd692c078c19aca2b1db"
         },
         {
           "path": "windows/M06-jobs.png",
-          "sha256": "297429b53e947aba04be2808460b148156705fc194f14e987ba33ada106ea74e"
+          "sha256": "10da6898e6527de976e8513754efd1b8015004e0d494a718e2b02dc90ccb10ef"
         },
         {
-          "path": "windows/M06-list-refresh.png",
-          "sha256": "f215188009d1e0cd68a9ac0e6dfa7662adaca248b79877f4b004dabfd39e2172"
+          "path": "windows/M06-output.png",
+          "sha256": "00a879f75a5aeb7d0db57ba69020c70be354cfad82a8c9adcba623ba2b164c76"
         },
         {
-          "path": "windows/M06-show-output.png",
-          "sha256": "605145c67599f4b42b828628cb91d8a233805decc7799eece4763dd97d41b9a3"
+          "path": "windows/M06-refresh.png",
+          "sha256": "88a4ae86e8e3e6da8f0b4ae3c1153efe88e7b11901e889617404ec8721d90e59"
         },
         {
           "path": "windows/M06-submit.png",
-          "sha256": "6e6121420e2e01d5545e21fc462f1fb9046a54f818410dcacbec79724555037e"
+          "sha256": "4fcebc90fd296e8178e794e8583f2f8caeffbb5f413eb0e76027956237b8c06e"
         }
       ],
-      "evidence_sha256": "f878e44e0c78e6c8038c0d553ab290c870b02691dc45287536fb74998019c212",
+      "evidence_sha256": "6213ad7f85d3bb17b57f13c8d752abf2cf6996df8636c6eac7c6af5a65ee4830",
       "status": "PASS"
     },
     "M07": {
       "evidence_refs": [
         {
           "path": "windows/M07-context.png",
-          "sha256": "d67790d9ced17e8659ae5fbee10af5dd62d9632ae56a31b09ec59bbea2ea2e01"
+          "sha256": "a6721e1f158ee08717b54678217edaa52a0577ce87ee50243724265157d070a6"
         },
         {
           "path": "windows/M07-disabled.png",
-          "sha256": "8d1f70e5f424e58873fda40dc642cacd40bc6b82a728912221265168d9ee71f1"
+          "sha256": "3a05e9c3b7e24d34861c75ab05629e33827421aad6066a11a52fbd2552dd1f8d"
         },
         {
-          "path": "windows/M07-enabled.png",
-          "sha256": "d23057cc25c80e4f2e7a57466bf75ec19596510faf8debdb3e487a55d93ba42c"
+          "path": "windows/M07-edit-click.png",
+          "sha256": "af7c50ab758d8e5b0fa294f8b3471c731d48ee22197565a3588384c5b00f6b91"
+        },
+        {
+          "path": "windows/M07-editor.png",
+          "sha256": "7c2557ab05378d78e222de6da238f528eb0f13905814f621d447ab109b1c646e"
         },
         {
           "path": "windows/M07-files.png",
-          "sha256": "a871330bc19483f5cf214a8b6915525d7ae2ae57090af8c1488847e162ee8771"
+          "sha256": "526b42630bb7394a2b9316677df8ed0c1cfbfae178f8e74e19a89ffa5ea3ba9c"
         },
         {
-          "path": "windows/M07-journal-open.png",
-          "sha256": "0dd0ba339cdb9b5100009083445584adbb5b64dd1a5ffcfdfb9750e332eb9a72"
-        },
-        {
-          "path": "windows/M07-lint-result.png",
-          "sha256": "d6eb1dbfb4a3b25cd8479eef84957a538bd51d1cde2dd4dd49ea0755ba86a220"
+          "path": "windows/M07-lint.png",
+          "sha256": "15063de400575413a401683f46e04c08354813757666a4b958829c06c32dee1f"
         },
         {
           "path": "windows/M07-manager.png",
-          "sha256": "e58832ee8b11ce0d6bfe1e614f282fdd5ca038a729f1205de7df693ca8652737"
+          "sha256": "0fc14d5db85fca889896e47221992484fe699b5f05263b3480d628e849eb6bca"
         },
         {
-          "path": "windows/M07-plugin-details.png",
-          "sha256": "1bac27d527fc4cbc48cf1a343bb500b6ff2087538a3bf98061549ff65db31394"
+          "path": "windows/M07-open-editor.png",
+          "sha256": "6971d5974f29598e2dbeda0ad2fba46f031890bb0e76c82390387b6599e87662"
         },
         {
-          "path": "windows/M07-plugin-manager-menu.png",
-          "sha256": "cf33f08be4ad8589ef5afbcf495af3ec536446bcc964fe0d24fd571fd2def44c"
+          "path": "windows/M07-open-menu.png",
+          "sha256": "84f2533c9695efc5a0875edaaf0385943585bc2b6ee7378dcec6b2b956b84ea0"
         },
         {
-          "path": "windows/M07-plugin-selected.png",
-          "sha256": "0370dc2268ce6906c9d5450d43c082bd870b65a98c349bf6169fa9c5f638fefb"
+          "path": "windows/M07-plugin-menu.png",
+          "sha256": "4dd0aa8f9411967298976ba422d28b677ea2561b129ab43a817524fcd4fad43c"
         },
         {
-          "path": "windows/M07-script-editor.png",
-          "sha256": "ab5c7b921ca8227e21ce3b7a00c9647e0401e8ae52837d88c9cc31a2731e8e4b"
+          "path": "windows/M07-plugins-dropdown.png",
+          "sha256": "d15d0e4bf8bec434c86c2886e4f13da2d793c426a971c2335cdb5492d7c52097"
+        },
+        {
+          "path": "windows/M07-sample-selected.png",
+          "sha256": "3ce454c3aad332e818f73b4d4e8a634bd41c11a3b2976141844dd935482c0c47"
+        },
+        {
+          "path": "windows/M07-selected-plugin.png",
+          "sha256": "d493bc992755e0d42e0efccc4da6019e12d344abbf3285ff8b1ac1a709114540"
         }
       ],
-      "evidence_sha256": "ff8a8709de97f299f76b36b4f9c2d84bc4731a05cbd43fb5764d46ff2f738a50",
+      "evidence_sha256": "00c819971e0a5ce911686336ad2126e5feafcd91068b9794bc985916a795084e",
       "status": "PASS"
     },
     "M08": {
       "evidence_refs": [
         {
-          "path": "windows/M08-closed-editor.png",
-          "sha256": "4f7e72c82c3a23f306e527c1ffeec69d9193c6da65b989c439f12eef21519f7e"
+          "path": "windows/M08-closed.png",
+          "sha256": "2fa8d9457bb3160bc946eac9e75d820503adf346429f2b85b5bca681f59b4807"
+        },
+        {
+          "path": "windows/M08-dirty.png",
+          "sha256": "f9ab2930a781fddeb3724d36d2b11f6ab20dcb9e9eba1245c81731ca4ba676d3"
+        },
+        {
+          "path": "windows/M08-edit-menu.png",
+          "sha256": "a198cf0a25d23e543eca992241ccaf1a7c8b851ee4c96bbf90d29b9b734076d5"
         },
         {
           "path": "windows/M08-edit-open.png",
-          "sha256": "6c44ddb0c00778ae98eb3869290236923740e528a3d426a77abd555143123dc7"
+          "sha256": "e9e5d126022568160200f30cb3279873c6d5d64b3ff8caf873caafa436881b1c"
         },
         {
-          "path": "windows/M08-files.png",
-          "sha256": "e7bf52150ea2bd606a79a50eef6b8d6806edbfb56cca37cea58dfa56ec2a8b36"
+          "path": "windows/M08-editor-closed.png",
+          "sha256": "2cdf5b89a577b573d8818c8609819f06de37f95870afadc462389690692e1eeb"
+        },
+        {
+          "path": "windows/M08-editor-window-closed.png",
+          "sha256": "26927db5dbe1daa046d1d2c95bf31ed5a6ee5b31fb030fc5c74ee2d1ba8e73f6"
+        },
+        {
+          "path": "windows/M08-reopen.png",
+          "sha256": "b135281cf9200dde24c6a389bcba0abecc23acbdac20b87c1915b892142bef3f"
         },
         {
           "path": "windows/M08-saved.png",
-          "sha256": "b31729b48006881739b55a03fb10a30d96c3e67ed3dbbdcbc44e1e66386f77ef"
+          "sha256": "7ca97d3798d6f71615d180cf035ad46ddc4fcb3f5da08bd44a1b36b901c0c0c3"
+        },
+        {
+          "path": "windows/M08-tab-closed.png",
+          "sha256": "8bf339d92eb605ac31c792e084c886fdf25f8147f52f2a6a8b443c9ca84a8899"
+        },
+        {
+          "path": "windows/M08-tab-menu.png",
+          "sha256": "a1d91a36fa6adbdc285d0efcb9123c03fd2ffac7081dac72d7ba04f18215f2b4"
         }
       ],
-      "evidence_sha256": "f60c1a507be094c81ad9cf03d518f5dc525fda196293faf5f02231e86a2c933c",
+      "evidence_sha256": "948121a5171d95c3316300f033d3451979f00a1bc31d9b1fad80f5091bf15a93",
       "status": "PASS"
     },
     "M09": {
       "evidence_refs": [
         {
-          "path": "windows/M09-closed-midtransfer.png",
-          "sha256": "0fd6f783a86668a0f4633f25cf5178e571af30635a8c328cdb4eea6797ce8b8e"
+          "path": "windows/M09-close-again.png",
+          "sha256": "fc73fcccd8882e8cfc2e7acaf7d73f3497b3d941f26dd3acba5758a1c110f738"
+        },
+        {
+          "path": "windows/M09-closed-mid-transfer.png",
+          "sha256": "1f1870099163ef18b4e9b0581678e6d193ce3c1d88622a298aac674a98fbb67d"
+        },
+        {
+          "path": "windows/M09-closed.png",
+          "sha256": "453038aafea56e12f3a0dbd5b62065027b59a97537f20075e3d2e1eb7c140658"
         },
         {
           "path": "windows/M09-download-dialog.png",
-          "sha256": "841579c14b2fa4e8d9cf63b17771e9a911156a3bcd1fefba2ad372fac1f6188f"
+          "sha256": "ee6bc52de486730016aa436b015cde962682f25bb13c4e958b0b4ca235076819"
+        },
+        {
+          "path": "windows/M09-download-start.png",
+          "sha256": "de297e0b7826d809991a686efbdba3060d09398b94188f5d58a4a410b809dd0d"
+        },
+        {
+          "path": "windows/M09-files.png",
+          "sha256": "8908b0bd6941fa741b6310d978862e12fbec4e0b14512984861bae63e29fc700"
+        },
+        {
+          "path": "windows/M09-folder-select.png",
+          "sha256": "d5e42a915dea384e85c3fab5a178d8c0682b035e87b022a91b69acbf092c7f88"
+        },
+        {
+          "path": "windows/M09-fresh-launch.png",
+          "sha256": "1944322c22c3efdb21c4050f9dbbdd96e9be40e4a7251c253c9e15dc0b4438b6"
+        },
+        {
+          "path": "windows/M09-own-folder.png",
+          "sha256": "f4b58c72594db3865522f2a88a0dbf4f50d1004767ee2e7132c142c10521091a"
+        },
+        {
+          "path": "windows/M09-partial-skipped.png",
+          "sha256": "05476bfba38d5a3ac7ca059de976f760879c9c1ac26bbc4c06eb8da0bf615548"
+        },
+        {
+          "path": "windows/M09-precheck.png",
+          "sha256": "3ffcd9872e7d5fa83befbe50ed86a18d46475d864033e00fbb8828b19712c366"
+        },
+        {
+          "path": "windows/M09-relaunch-ready.png",
+          "sha256": "a026e41a8f2feff13b85ef8d0ce4a1a6fa1be3f3dda2964b04c804253e02f889"
         },
         {
           "path": "windows/M09-relaunch.png",
-          "sha256": "7ed00d3b7ea258da7d0292b3a83d92bf82470a5daaa3297daf4a85cccdefa920"
+          "sha256": "1112729a8a9b8a69b1c6bb9c546c9f984af37aa04ecb2141df398bfa4251c75f"
         },
         {
-          "path": "windows/M09-transfer-started.png",
-          "sha256": "3c478f358305fc03795b5796f6a60d3c886b2eaba384120c63c6b9838abbab0a"
+          "path": "windows/M09-transfer-status.png",
+          "sha256": "f358e782f5945930aed0afa92cf86bbfc20a5bea5107fac767383f43fac32b6b"
         }
       ],
-      "evidence_sha256": "f0f0c1162c11d613b38ebf605dab12cae256dd3c8f6c7e2d53081938882ba596",
+      "evidence_sha256": "d8d274a5c92533d0d86f0a42df6482ce7cb401156d7be740bcef33e88ecbc072",
       "status": "PASS"
     },
     "M10": {
       "evidence_refs": [
         {
-          "path": "windows/M10-applied.png",
-          "sha256": "2e657f9a6885be11d9c989722ab9c432a0b73d059ab13b37754db7fb92bb766b"
+          "path": "windows/M10-bottom.png",
+          "sha256": "49f5d60506c569e4c670e21f469d248fb775014a0abe363a6606744d0b9ea14a"
         },
         {
-          "path": "windows/M10-closed.png",
-          "sha256": "344ce58c6df514dedd1c8bc984785914cbfcdff8f7f7e4143822377c0a5b66b2"
-        },
-        {
-          "path": "windows/M10-edit-context.png",
-          "sha256": "ff91a26cdff8328a3099fa65cdff83907ee1c8cf43f057849130e4826f4f43e2"
+          "path": "windows/M10-edit-menu.png",
+          "sha256": "a48998a5075fd96b22ee54a123dc96bf90a447f1b7001cdf2094c4fb7cf8231f"
         },
         {
           "path": "windows/M10-edit-reopened.png",
-          "sha256": "8203c9b4c6468484dce904ccc7df1f83e48d530d6ba3fdc31af6328d9a34dab3"
+          "sha256": "565e1ecca613470e322f1d09e4ab8ba6c4debc4193d11f148154cfffeaefdefa"
         },
         {
-          "path": "windows/M10-files-reopened.png",
-          "sha256": "d4e89c76bbe71be0fe6049fb2f2314382dd4f67c8d86419685c7164311191fad"
+          "path": "windows/M10-editor.png",
+          "sha256": "0588f5e5c8b5630193519294a250bb7e5f12370dd05b997399a7bcc22b3a8d67"
         },
         {
-          "path": "windows/M10-mainmenu.png",
-          "sha256": "224817bd72b908c2910f91191d52843446b361c60a125eb17763b2e4a710a788"
+          "path": "windows/M10-files.png",
+          "sha256": "8037b8a0c55d8ca3836c5680f022ac2c2e9e1a32551b506c4b2d8c6718ac8298"
+        },
+        {
+          "path": "windows/M10-final-relaunch.png",
+          "sha256": "4e017977d3ebe8d300a31ec9c66e2afda6ba6f65886b5be27a0535b3b39fcdad"
         },
         {
           "path": "windows/M10-menu.png",
-          "sha256": "c55bdbd5aa8292df5f1dd5624f5323b95015ae53bfd8b08bfcee4847c43aa83e"
+          "sha256": "71e07c3b5e73af4b51a6fe49263ca1878b85e143db88584dca3b42073b0c33f0"
+        },
+        {
+          "path": "windows/M10-normal-shutdown.png",
+          "sha256": "fe405f62a217423a98050383521937f26f3af527337b29d9a2b098d713bfcda4"
         },
         {
           "path": "windows/M10-persisted.png",
-          "sha256": "cf4233b5c658cb7167b091ce111de65a4761f45ea74e7c6974de0c47291e9506"
+          "sha256": "faa66634131462db8531bff6b2f9e1afffa63d994431a12448551ffdb5f090ec"
         },
         {
           "path": "windows/M10-quit-menu.png",
-          "sha256": "8b041f6809319601105de69faa2981aa7a2de16a53962972e0c488a36d6067ea"
+          "sha256": "496a8d1b005ed270c977fcdfe0eee8d1382f38ca18038ed4a1a1f683ce7aba57"
+        },
+        {
+          "path": "windows/M10-quit.png",
+          "sha256": "a1dfaab6c253d4d88e38ef77db4452ec3d95688a2e93dec0ba7fdc6787281d27"
         },
         {
           "path": "windows/M10-reconnected.png",
-          "sha256": "5869bc89908106a0d51ed7591959cb263e21a02ab8ba48da59824314b2505e1d"
-        },
-        {
-          "path": "windows/M10-relaunch.png",
-          "sha256": "6937e315248bf6692f87e0ccbc87ecc3847279eaade108c4d5e72125fe7662dc"
-        },
-        {
-          "path": "windows/M10-settings-bottom.png",
-          "sha256": "453118ef5c32df0fc44fcf477e7238c7d3ed315f4f4e4558a229f4c6a05764a3"
-        },
-        {
-          "path": "windows/M10-settings-updated.png",
-          "sha256": "d918b852769a5e32f2e9cfb3703e7105d49b73f12898754dc0c2c2ebf1cc2d24"
+          "sha256": "59119c70be2113f53c8c1e497cbc78531d4b1c7e14b5f7a98ffb88ac40340b3f"
         },
         {
           "path": "windows/M10-settings.png",
-          "sha256": "a1bd7ab7eb1550ba3c1e708b68d96d3747640ad684b34544c2e6a31c6c9558c5"
+          "sha256": "03768cb765977adff396b3c8371e96f8804a68295573fa67ece2038fa127f0ba"
         },
         {
-          "path": "windows/M10-startup-ready.png",
-          "sha256": "ec27b2ca2e111dd066d7c87927cd8b7c557c7d30a4ad48a96d81e8328111f82b"
+          "path": "windows/M10-terminal.png",
+          "sha256": "71652f7109dfdb56e0fa0403ea510de710679049fe505bdfcb72092c9f3a8b77"
+        },
+        {
+          "path": "windows/M10-test-folder.png",
+          "sha256": "38d35fe7915a1a73c92b74bf62b47771d93fe8663babc25b235ccd6ca4089410"
+        },
+        {
+          "path": "windows/M10-value-bottom.png",
+          "sha256": "6afd06f2c439395cab56b77909277dc3ddc8ee7c4edb4a11a79867e474cb5bde"
         }
       ],
-      "evidence_sha256": "eb04db66a207d536defacf4913c0e207035c1c9e1b3ee1f94e3e8f57281cc620",
+      "evidence_sha256": "d23f757802fba5abc89fd7d9d0b0d9f6f6fe414e0d545e9ec3d56012f417c77e",
       "status": "PASS"
     }
   },
   "schema": "wx-manual-parity/1",
-  "tested_at": "2026-12-17T05:08:44.415510+00:00",
+  "tested_at": "2026-12-17T12:30:38.258240+00:00",
   "tester_id": "AI agent (Codex gpt-6-luna) executed every M01-M10 step in the lab VM; evidence reviewed by Claude; authorized and attested by the release owner"
 }

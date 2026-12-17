@@ -1,1 +1,3 @@
-PASS — Started GUI download of remote big.bin (400 MB); transfer active at 8.0 MB/400.0 MB when close was initiated. After close, pgrep '^/tmp/.mount_hpc' returned no app process; local final big.bin absent; big.bin.part remained 318767104 bytes. Relaunch opened successfully. Evidence M09-download-start.png, M09-close-mid-transfer.png, M09-relaunch.png.
+Uzak big.bin (400.0 MB) için indirme başlatıldı; GUI Running: download: big.bin gösterdi. Aktarım sürerken pencere normal X kontrolünden kapatıldı. Uygulama penceresi ve /tmp/.mount_hpc* süreçleri kapandı. Yerel dl/ içinde final big.bin yoktu; big.bin.part 218103808 B kaldı. Bu, belirtilen bilinen .part davranışıyla uyumlu. AppImage tekrar başlatıldı ve Welcome/ana pencere açıldı.
+Kanıt: M09-select-big.png, M09-transfer-started.png, M09-closed-mid-transfer.png, M09-relaunch.png.
+Sonuç: PASS (yarım .part dosyası kaldı; final dosya oluşmadı, yeniden başlatma çalıştı).
