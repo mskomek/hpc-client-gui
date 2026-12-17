@@ -1,0 +1,1 @@
+PASS — Started GUI download of remote big.bin (400 MB); transfer active at 8.0 MB/400.0 MB when close was initiated. After close, pgrep '^/tmp/.mount_hpc' returned no app process; local final big.bin absent; big.bin.part remained 318767104 bytes. Relaunch opened successfully. Evidence M09-download-start.png, M09-close-mid-transfer.png, M09-relaunch.png.

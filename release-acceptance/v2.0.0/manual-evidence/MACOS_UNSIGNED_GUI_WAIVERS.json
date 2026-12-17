@@ -1,0 +1,34 @@
+{
+  "candidate_commit": "422685ce372d9c855f3d7b65e317841e0395812b",
+  "evidence_sha256": "5319fefeca693baff2ad153e40ddcd2530e866fb23fa14d9db3bb34d92ccd0d7",
+  "macos_mode": "unsigned",
+  "manual_acceptance_waivers": {
+    "macos_arm64": {
+      "authorization_basis": "User explicitly instructed: unsigned macOS release; no macOS GUI records.",
+      "authorized_by": "user",
+      "commit": "422685ce372d9c855f3d7b65e317841e0395812b",
+      "macos_mode": "unsigned",
+      "package_input_fingerprint": "00f3286e0c488a4cd32a24ad6ab8aec4141ce666e6614ead82ac162b1dc31a60",
+      "package_sha256": "a2374d77428fdb59a6f45dce435ecc1e3aea9da90466d925c52a345efb541359",
+      "platform": "macos_arm64",
+      "record_sha256": "fc8dce2998d32f786764fbfaa49232af5e0bab29ae4358425c407edc4fd181e8",
+      "schema": "hpc-client-gui.manual-acceptance-waiver/1",
+      "status": "WAIVED"
+    },
+    "macos_x86_64": {
+      "authorization_basis": "User explicitly instructed: unsigned macOS release; no macOS GUI records.",
+      "authorized_by": "user",
+      "commit": "422685ce372d9c855f3d7b65e317841e0395812b",
+      "macos_mode": "unsigned",
+      "package_input_fingerprint": "00f3286e0c488a4cd32a24ad6ab8aec4141ce666e6614ead82ac162b1dc31a60",
+      "package_sha256": "c56f7bcea7621d967ce19b935349a760d0af49f8cbaba0c0f0b7baa4545c3e38",
+      "platform": "macos_x86_64",
+      "record_sha256": "d19873d83026923431822078d39041429f30a118ff0c44ab4133886f737dcd4b",
+      "schema": "hpc-client-gui.manual-acceptance-waiver/1",
+      "status": "WAIVED"
+    }
+  },
+  "package_input_fingerprint": "00f3286e0c488a4cd32a24ad6ab8aec4141ce666e6614ead82ac162b1dc31a60",
+  "release_version": "2.0.0",
+  "schema": "hpc-client-gui.manual-acceptance-waiver-bundle/1"
+}

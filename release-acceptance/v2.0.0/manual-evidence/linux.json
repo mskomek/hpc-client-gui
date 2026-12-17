@@ -1,0 +1,829 @@
+{
+  "checks": {
+    "connection": "PASS",
+    "files": "PASS",
+    "jobs": "PASS",
+    "launch": "PASS",
+    "plugins": "PASS",
+    "shutdown": "PASS",
+    "terminal": "PASS"
+  },
+  "commit": "422685ce372d9c855f3d7b65e317841e0395812b",
+  "package_input_fingerprint": "00f3286e0c488a4cd32a24ad6ab8aec4141ce666e6614ead82ac162b1dc31a60",
+  "package_sha256": "5b34eb06d661dfd5d0ebf76a98abd8cb3eef64397f11d9fcc90897aa3582132e",
+  "record_sha256": "b5d90837a36490a895002695378f2dc98afe87157691181aeeca31896d8a58f4",
+  "result": "PASS",
+  "scenarios": {
+    "M01": {
+      "evidence_refs": [
+        {
+          "path": "linux/M01-edge-resize.png",
+          "sha256": "7dcdc79523afec58abd760ce63ac54a0eb86791be107e13c3bde2335f1ee8080"
+        },
+        {
+          "path": "linux/M01-launch.png",
+          "sha256": "6996b931a49264b8b591ff810e0727b589e3b333d5117fbf5f04dd38f79d26f6"
+        },
+        {
+          "path": "linux/M01-layout.png",
+          "sha256": "43ef69c9ff22654b70f57ce43c19e83bd6565d2a474ac1a8ce7f2b9638175bbd"
+        },
+        {
+          "path": "linux/M01-minimized.png",
+          "sha256": "b0b27f67dc3e99a2f143f92a00329ff14232e3fe8ae264e356723931aacff1a0"
+        },
+        {
+          "path": "linux/M01-resized-visible.png",
+          "sha256": "2ae3cd267d31f967bb215d5038403409be388b44f0372514195b5416f7fdb3cf"
+        },
+        {
+          "path": "linux/M01-resized.png",
+          "sha256": "43ef69c9ff22654b70f57ce43c19e83bd6565d2a474ac1a8ce7f2b9638175bbd"
+        },
+        {
+          "path": "linux/M01-restored-window.png",
+          "sha256": "46c1f28b58e6bca7ea9be41c578513e2d1058afb67a18e23d1f86de548de3947"
+        },
+        {
+          "path": "linux/M01-unmaximize-final.png",
+          "sha256": "ab67f8c31686dacc2d4258361ffbe786fbf17a2c53169f804fcb8ee80dbd0723"
+        },
+        {
+          "path": "linux/M01-unmaximized.png",
+          "sha256": "9ab7184efb182f663435dd25a96eb6dfeb3c9d1041ab551620a0a994eea528d4"
+        },
+        {
+          "path": "linux/M01-welcome-closed.png",
+          "sha256": "43ef69c9ff22654b70f57ce43c19e83bd6565d2a474ac1a8ce7f2b9638175bbd"
+        },
+        {
+          "path": "linux/M01.log",
+          "sha256": "f38d77dd5479e251db5f72beae8a31aefb1e0f24be3ec859c03b63a642325c00"
+        },
+        {
+          "path": "linux/REPORT.md",
+          "sha256": "b16c21916d659c3ec63ae2502e9fcab190b369218bc7d68027e9ce5560edec7b"
+        }
+      ],
+      "evidence_sha256": "587e66cd1f5fa43ec757d58daff54dafdce40c5d91149aaccffc510958bd8416",
+      "status": "PASS"
+    },
+    "M02": {
+      "evidence_refs": [
+        {
+          "path": "linux/M02-after-keyring-cancel.png",
+          "sha256": "3c9f23f47910901725591a9e6e7aa8262e56621884cf9635b93e63f3cb99928c"
+        },
+        {
+          "path": "linux/M02-before-disconnect.png",
+          "sha256": "db4e8f32278002ad9541d2ba0ec0ba1d22f416ec63f6837f129093149359941b"
+        },
+        {
+          "path": "linux/M02-before-relaunch.png",
+          "sha256": "3fa57a66f053bf6f8a7a4a3d390863186126e37d84b771dbeecd62f66817fdab"
+        },
+        {
+          "path": "linux/M02-connected.png",
+          "sha256": "d0fa272b7faf3ac3077e9740d593e39de68a602f0102c4e31d50ef721a73f1a7"
+        },
+        {
+          "path": "linux/M02-disconnected.png",
+          "sha256": "e958098fbc5f967a3497f4c535cddc8ce7f853282a3109cb9eabe31fe72e5e00"
+        },
+        {
+          "path": "linux/M02-files-after-reconnect-final.png",
+          "sha256": "aab3a960ae5937f185d5aca581dc3924ac2b667566f685f4552d1b601ed23fdb"
+        },
+        {
+          "path": "linux/M02-final-connect-prompt.png",
+          "sha256": "c37cad5280337abfc22855a3614568f28432a9afc1581f3b3a461d13e02e924f"
+        },
+        {
+          "path": "linux/M02-final-connected.png",
+          "sha256": "9085342e8b0c14403be3ade1acdb20ff704683555de81f94cb378f1cb52d2d6a"
+        },
+        {
+          "path": "linux/M02-final-launch.png",
+          "sha256": "593f3c28eb8d5756cf2d3ac3dfa6da21a0403f7826f72e10ae7d9b1e3aff1570"
+        },
+        {
+          "path": "linux/M02-final-profile.png",
+          "sha256": "4d4f5f257c1d1d1d1e37059350c4a0e952bb51f8b362837c1565b3429b2411fd"
+        },
+        {
+          "path": "linux/M02-final-welcome-closed.png",
+          "sha256": "cbe16bc3e5f6ecd5689310c668f280f23f9ed6858c56bbc216ff0f249ac98228"
+        },
+        {
+          "path": "linux/M02-live-connection.png",
+          "sha256": "f4587a540f9474070125665fe73669c6a6ddf5c4f5c94b976b657e67d2848d00"
+        },
+        {
+          "path": "linux/M02-profile.png",
+          "sha256": "9e532198e55e54d716416dba3907d60a0d0c48b9f83a2ce24d6df8ad6cdb2b71"
+        },
+        {
+          "path": "linux/M02-reconnect-files.png",
+          "sha256": "18535ddb041bbf6dbd4de9ed617a937011a876fe4a27581f24e3e55a14d02211"
+        },
+        {
+          "path": "linux/M02-reconnect-final-prompt.png",
+          "sha256": "99c6c5077d0f26e5c40200bfbea8eea813a1310753fa21a07d70a6557caab812"
+        },
+        {
+          "path": "linux/M02-reconnect-profile.png",
+          "sha256": "ab0ac1c62231ee7fa5cc8f434cb4e38721e9a5c53607be5a5bd91bc53b155d3f"
+        },
+        {
+          "path": "linux/M02-reconnect.png",
+          "sha256": "e7398c2fc11018ccd58ba86a3fadc19b62a2fefd5a082c586b2bbb91be6eee32"
+        },
+        {
+          "path": "linux/M02-reconnected.png",
+          "sha256": "8f6ce094ad3ecc22c9d019aad3a5d7c5145c5924397bdb0a7c91a43d7aaac1ae"
+        },
+        {
+          "path": "linux/M02-relaunch-welcome-closed.png",
+          "sha256": "5583b05075c34eb7b98297ffb7f0eaf71bf8a774fbcb8a21c0465fa06984094c"
+        },
+        {
+          "path": "linux/M02-relaunch.png",
+          "sha256": "a5d959edd44a07fdcc72f05079432f1d3dc8931bbaf048568f2f6f5cd1a9d951"
+        },
+        {
+          "path": "linux/M02.log",
+          "sha256": "d3a9a0088cedfdf5002ec93ff676dbfbb2fb77a85fb03907ad206b718c1b6a57"
+        }
+      ],
+      "evidence_sha256": "1fe77ead6fa67ee6a6de84c747e56168433c0ae4214826b5a0cd1aaaa2903fbe",
+      "status": "PASS"
+    },
+    "M03": {
+      "evidence_refs": [
+        {
+          "path": "linux/M03-copied.png",
+          "sha256": "d3bb1a06cff8d14cbec9095c336e73f9221b43947c75f2c165747532646efb03"
+        },
+        {
+          "path": "linux/M03-find-paste.png",
+          "sha256": "cb37c3c1c8f038622b18da125b4f740ffd9cb5b92838346b38222a6414abcff2"
+        },
+        {
+          "path": "linux/M03-font-increased.png",
+          "sha256": "0b8a80e1d05805ec5d2a24505e61f2c0eabef7128fe4a60667c01ff4884d38b7"
+        },
+        {
+          "path": "linux/M03-font-plus.png",
+          "sha256": "f3f80602350ffaec8606b583b05fd4a708558ef43645a7adea200392fbe2c291"
+        },
+        {
+          "path": "linux/M03-hostname.png",
+          "sha256": "66960e8d75ec2f876a6e0d2cbb3fd543f142affbd20c1dbee973ec1dc79cc6ce"
+        },
+        {
+          "path": "linux/M03-interrupt.png",
+          "sha256": "33fee854af1bb384cb633798e6ae7e48fae2b3d47eddca4a6f78cf359566e230"
+        },
+        {
+          "path": "linux/M03-pwd-before.png",
+          "sha256": "3c9f23f47910901725591a9e6e7aa8262e56621884cf9635b93e63f3cb99928c"
+        },
+        {
+          "path": "linux/M03-pwd-line.png",
+          "sha256": "b51c31815c69652d36975376a6d5cf9c67cd18f797069fa81d701f4ebe047294"
+        },
+        {
+          "path": "linux/M03-pwd.png",
+          "sha256": "956472afa237f74c24a258dedd453bac3a4450edb3f8e365cc727bb13e895b21"
+        },
+        {
+          "path": "linux/M03-selected-text.png",
+          "sha256": "d3bb1a06cff8d14cbec9095c336e73f9221b43947c75f2c165747532646efb03"
+        },
+        {
+          "path": "linux/M03-sleep-command.png",
+          "sha256": "10689ee95d682838e85652be3434dec082f8e502db6f3aa491040046e06056fa"
+        },
+        {
+          "path": "linux/M03-sleep-interrupt.png",
+          "sha256": "6438c7f9491406cdeb9ca8a1d40b1c50c55f318faa32c5ae1499a72e640822a1"
+        },
+        {
+          "path": "linux/M03-sleep-ready.png",
+          "sha256": "2bb4681127c4d73f70321d57cb6928c1f14b2e514af61e33df920d0aab00454d"
+        },
+        {
+          "path": "linux/M03-sleep-running.png",
+          "sha256": "5baa3c230cf1b985ad3f77f0fd0e74928209eb743cdcf4e39faf5668194b9c2c"
+        },
+        {
+          "path": "linux/M03-stty-after-command.png",
+          "sha256": "70c3eab0177d258fe4d9d451a7ace3a63da178d64f682747437a7515fcdd9c54"
+        },
+        {
+          "path": "linux/M03-stty-after.png",
+          "sha256": "c665b2c37a87db9f7dfb2510920dfc2b1817f86d6f3a5661c3bb8f937cc5ac8d"
+        },
+        {
+          "path": "linux/M03-stty-base-command.png",
+          "sha256": "65aec0861685aaadeddc59961e0192f13315759a05b664d5feab1861425d2dcd"
+        },
+        {
+          "path": "linux/M03-stty-base.png",
+          "sha256": "43ba330821bd6994f1f9346e9c041fcc7cc1c69f1237f95d5ca52d39c3dd456b"
+        },
+        {
+          "path": "linux/M03-stty-before-command.png",
+          "sha256": "b549fc4bc592ba2f15899ef18ec7fc679aa5da394bf7180bd0663b32aad07637"
+        },
+        {
+          "path": "linux/M03-stty-before.png",
+          "sha256": "0037d0fb0ab818c517d10f0c1e2ee3c077a116148a38aa7e0bffadf1cc2548ea"
+        },
+        {
+          "path": "linux/M03-stty-plus-command.png",
+          "sha256": "00a69272a0b78b9b02f6c24892ee3e7885137bdcc0dceced51be483fe5f8356b"
+        },
+        {
+          "path": "linux/M03-stty-plus.png",
+          "sha256": "7157afb1ca1cf6fb177317366d0bb88d718e8edddbfa0c68b3ba99ecc822ccf4"
+        },
+        {
+          "path": "linux/M03-terminal-current.png",
+          "sha256": "583980645a7e9ae70e18be4658dc4d0ad9fca92a7562b75df9d332864685f8f8"
+        },
+        {
+          "path": "linux/M03.log",
+          "sha256": "8bc2f3259949e351675bb89035ae267bd0fe835dd6a04209c51c1591aa880560"
+        }
+      ],
+      "evidence_sha256": "964b68746f8694331179c80997c39f7d5843c5f976aad011556aad7ebc56437d",
+      "status": "PASS"
+    },
+    "M04": {
+      "evidence_refs": [
+        {
+          "path": "linux/M04-chooser-acctest.png",
+          "sha256": "d3519ec3250a090c2b17697ec2b3a3204691e1449b3909e27fc8bce2da9f034b"
+        },
+        {
+          "path": "linux/M04-chooser-dl.png",
+          "sha256": "c84f0ce54c2ef04901a346de293dbff0d2b6f4dfd21b00264868cf14607066ee"
+        },
+        {
+          "path": "linux/M04-chooser-home.png",
+          "sha256": "224bc5cd31c90b27a8b725a86f1d950f3a82a46a5944e19d73de48347438121c"
+        },
+        {
+          "path": "linux/M04-download-destination.png",
+          "sha256": "4c803fb7b7f29203e6319ce372c4d3129b6a151ce624fa705c79d60f75230aaa"
+        },
+        {
+          "path": "linux/M04-download-dialog.png",
+          "sha256": "b2a9ad58640f9df6905d15566379f4c347a95c9fe8f0f2fa65e0fc34997de827"
+        },
+        {
+          "path": "linux/M04-download-folder-open.png",
+          "sha256": "d0f7ed4f8ad5b45cb7f8b670f04e3a40e80d2b52c2e547677872bb4ccdb0ff69"
+        },
+        {
+          "path": "linux/M04-download-folder.png",
+          "sha256": "9d38348df74db072b17b91d6cb11358074248f29e6d4bc3863e31a40c7226d22"
+        },
+        {
+          "path": "linux/M04-download-select.png",
+          "sha256": "97a868e456923840543748ae8c09431ec77e18ba79ed5938e299f0c106c8b378"
+        },
+        {
+          "path": "linux/M04-downloaded-list.png",
+          "sha256": "5f2962db2be51944f1a126fe3929defc7bf7c89d02a59841d5fbefbd8726bd98"
+        },
+        {
+          "path": "linux/M04-files-view.png",
+          "sha256": "2a93699938ca6297b145d4d502a16ae528ed26b20b605c75cf1ebdf088946d27"
+        },
+        {
+          "path": "linux/M04-local-folder.png",
+          "sha256": "814fa80085bd0954c13c6029f946f7c111782e5a7bcd11fd662ed6b4d7f1b84e"
+        },
+        {
+          "path": "linux/M04-remote-folder.png",
+          "sha256": "b07da63985621fc906481ebbdf4e85880a40c23464b2ef46bd91baa1be55e39f"
+        },
+        {
+          "path": "linux/M04-remote-list-scrolled.png",
+          "sha256": "c02615ba5291b0f441060945ae7abc11f6e56b2c3e739194a3cee7c76a54110f"
+        },
+        {
+          "path": "linux/M04-remote-upload-listed.png",
+          "sha256": "6bff58a0abab5cd9d3dbace8118662474454e9572fd9c45d6a51a49419bbe4e8"
+        },
+        {
+          "path": "linux/M04-upload-completed.png",
+          "sha256": "9a97f9e3032358789928a9f88369cbe8b798bfae8b2a7ad01102e6558adf2613"
+        },
+        {
+          "path": "linux/M04-upload-plan.png",
+          "sha256": "fc59d913211866a1ffdc12a7edd4288b65b3eb4d404eb818f365e8f475118cd9"
+        },
+        {
+          "path": "linux/M04-upload-selected.png",
+          "sha256": "bf0065f603d3a2caad10640f081e6623d0bb99bcb8a57e92082bc4b757c6932f"
+        },
+        {
+          "path": "linux/M04.log",
+          "sha256": "cfe90cafbc30ff7be3a35478bc473bb8e8e792a82566946e039fdfe373ce810a"
+        }
+      ],
+      "evidence_sha256": "8e7992036c415225a8797b0675b4131e4e4bda62c5e8c6a6df56103f25a5de6c",
+      "status": "PASS"
+    },
+    "M05": {
+      "evidence_refs": [
+        {
+          "path": "linux/M05-conflict-prompt.png",
+          "sha256": "9e959df1e9b7233d2874cdc065fccf599a975b2c851d055d198d90be43806716"
+        },
+        {
+          "path": "linux/M05-divider-after.png",
+          "sha256": "682412fb91aa6effa47ae76c1efda3589a4916d489cf5eb4e1836f94471e4c86"
+        },
+        {
+          "path": "linux/M05-divider-before.png",
+          "sha256": "4f62d30f9d87d66a44be8c242a30894af99b2286310f8cce2897e59edd2fce4f"
+        },
+        {
+          "path": "linux/M05-drag-local-completed.png",
+          "sha256": "227fb5a9b127e456a1256a2bd3774df6055c402b6702b3c0495399f37e8870bb"
+        },
+        {
+          "path": "linux/M05-drag-local-drop.png",
+          "sha256": "4b56ee480d112e15a8bc1744b3f0043d60e07eefd5af7d4d6ed23fea36643146"
+        },
+        {
+          "path": "linux/M05-drag-local-source.png",
+          "sha256": "bcb83dabf722d1422ada6b3a41df5f63747b7a44468788699fdf204c575023e9"
+        },
+        {
+          "path": "linux/M05-drag-remote-drop.png",
+          "sha256": "a71f00dc5920097769a97830218633fe0268c0daaebee3455fbfe827016f1370"
+        },
+        {
+          "path": "linux/M05-drag-remote-source.png",
+          "sha256": "67fb6237428aa04b5f7a241f5f844b2937cdaaa2e04ac0541a4f4cf3a4ca6674"
+        },
+        {
+          "path": "linux/M05-drag-skip-complete.png",
+          "sha256": "55324ccc750aac310d014c3519ff4c7627850f005162fd2375d4ae9709dc6823"
+        },
+        {
+          "path": "linux/M05-local-back.png",
+          "sha256": "e9f56131db2e3db3b4bad7575b20002bcda511177275028093cb4c9996d1c27e"
+        },
+        {
+          "path": "linux/M05-local-forward.png",
+          "sha256": "0747723a5060695dca4fcf8483178b266bd3ad0b53fc9cfd9112d5fd42a7ebbe"
+        },
+        {
+          "path": "linux/M05-local-up.png",
+          "sha256": "298e9e355701b39ce20983f829c1358dc3f2d0fbf87af5a982086d35e43614ab"
+        },
+        {
+          "path": "linux/M05-multi-upload-plan.png",
+          "sha256": "10329138b9ea975ff02cbddaa246699b36c251f13fcb935afdd25d705af13f93"
+        },
+        {
+          "path": "linux/M05-multiselect.png",
+          "sha256": "0bf23820e3e8470848b63c18cde44f1f119f9c8b2fea1a7e42e4d914af1e2321"
+        },
+        {
+          "path": "linux/M05-overwrite-completed.png",
+          "sha256": "99bf225ca4de444987acc54f81d26f611191293fe61d7946b733d6a31776f711"
+        },
+        {
+          "path": "linux/M05-overwrite-conflict.png",
+          "sha256": "059dc75fc99e3b6a501c929edd91e7db120b1972d8d5f5fb9a96832565511749"
+        },
+        {
+          "path": "linux/M05-overwrite-plan.png",
+          "sha256": "a6d030b63a764b8a2acdeb3ecef44040fc984475b8a2aad1d5e9c90701e543ea"
+        },
+        {
+          "path": "linux/M05-remote-row-visible.png",
+          "sha256": "b3b705d39b55541f19a8f4735881f324f8798391c4051ace29397c7f210161a5"
+        },
+        {
+          "path": "linux/M05-skip.png",
+          "sha256": "9fb41161be716d7919088bfe9f5e58fe066d093cde7efd7a16a757f7daf89767"
+        },
+        {
+          "path": "linux/M05.log",
+          "sha256": "16e4456ff42760cdcbbecd95dce023f73794125a32d2f48ee3b5a57253bdc2e5"
+        }
+      ],
+      "evidence_sha256": "7449afd1bac5db0d2353d029099cc89801f1f3d98e3f4eab1b3c147dc1217e10",
+      "status": "PASS"
+    },
+    "M06": {
+      "evidence_refs": [
+        {
+          "path": "linux/M06-cd-command.png",
+          "sha256": "67a748ac77e831259ad655fc0be0ecc1e739e0cdbf6225b9fca83849cbc9f323"
+        },
+        {
+          "path": "linux/M06-cd.png",
+          "sha256": "11e00615f44e96d9b9d54380c45b3746472dd527686b59649010b807690ccd84"
+        },
+        {
+          "path": "linux/M06-details-final.png",
+          "sha256": "43c4c6951dce98dea140c19f3dfd53c11e453ae8d6612258ab0d7b554c5a7aa9"
+        },
+        {
+          "path": "linux/M06-details.png",
+          "sha256": "5929c36dc43258ad02e63c616aecb57ed4357099fef5e7eb33273d0d69cbf61e"
+        },
+        {
+          "path": "linux/M06-job-selected.png",
+          "sha256": "69caa5b068bae52331844e5f5ac0ead8ae26e9e612462c4c5c8466c98460223e"
+        },
+        {
+          "path": "linux/M06-jobs-after-wait-final.png",
+          "sha256": "b845ab960907a7e936a27e41a34cd9dd9e1b723e1309a4970040f047d716038b"
+        },
+        {
+          "path": "linux/M06-jobs-before-refresh.png",
+          "sha256": "a0b9882a3e8bcfbeaf8c51d125c1d8a725536fdba922b5e7fa9d76cfd8331264"
+        },
+        {
+          "path": "linux/M06-jobs-refreshed.png",
+          "sha256": "75c07ba0344cb76d901e84f1e3543fa67262017f804c9cd14c0633715f9696b6"
+        },
+        {
+          "path": "linux/M06-jobs.png",
+          "sha256": "17b7ec1c0dbdd96ca9d06f5938a0fcde4f5f4ba962d443d6e4fb992de106ccff"
+        },
+        {
+          "path": "linux/M06-output-current.png",
+          "sha256": "6010c3ec8167422c6fef8013f5a5a30b5d67991809272d9f86b7d753b6737572"
+        },
+        {
+          "path": "linux/M06-output-wait-35s.png",
+          "sha256": "95759093594fb8ff1a0137322e186bb7fb122f78181cd236b4dbaaa0b22605b7"
+        },
+        {
+          "path": "linux/M06-output-wait-90s.png",
+          "sha256": "6010c3ec8167422c6fef8013f5a5a30b5d67991809272d9f86b7d753b6737572"
+        },
+        {
+          "path": "linux/M06-sbatch-command.png",
+          "sha256": "bfa813dda9b9d2930328e5539a9c5fb46db24555d2239e237934f4cabf48ac25"
+        },
+        {
+          "path": "linux/M06-sbatch-submitted.png",
+          "sha256": "8ceaf804354d11165e1c8f246a5319a1de8df2f4fd771b7382147e575d1d3883"
+        },
+        {
+          "path": "linux/M06-show-output.png",
+          "sha256": "f0489409f700c559f18ffa1066f19ca05ac7e94149e8388973fec36194f64816"
+        },
+        {
+          "path": "linux/M06-terminal-open.png",
+          "sha256": "9915dd2b20f297a4d7d388d46af68067aa4dc3e0569cd5bfcfd697acfafc7cd7"
+        },
+        {
+          "path": "linux/M06.log",
+          "sha256": "f396eaf09c01cedcddd74ccd3680b43e86998bef685aa83337d70043e7cc09df"
+        }
+      ],
+      "evidence_sha256": "b9abe6c90f5e3c64fd28a3bdf7f23cd143232f329906330dc87964f22b8584df",
+      "status": "PASS"
+    },
+    "M07": {
+      "evidence_refs": [
+        {
+          "path": "linux/M07-editor-closed.png",
+          "sha256": "9a413138831ee6477ef074c170addee643e642ef5acf3069b98bb50d4a4cd699"
+        },
+        {
+          "path": "linux/M07-files-expanded.png",
+          "sha256": "4e01caa3a39c1954b25a3d1958898ae2ed22e36882a1db9cc3ba6e5c4271e5c7"
+        },
+        {
+          "path": "linux/M07-files.png",
+          "sha256": "4ee80ed9f1f9e219b02e1fbfb395b87d0f3cafe93262fc8710e4bda5371eb47e"
+        },
+        {
+          "path": "linux/M07-lint-closed.png",
+          "sha256": "c8d9e42d1eca8c61ae1dd0fe69d6cfb4518924458b47512eda68b5dbe032c024"
+        },
+        {
+          "path": "linux/M07-lint-result.png",
+          "sha256": "dea3618537e5a1474a527fffc60567448ed335defbd9847c7cfa175fc517a5b9"
+        },
+        {
+          "path": "linux/M07-plugin-disabled.png",
+          "sha256": "5fd4d3b4e5e9beb9781e1e5cda464aa0b3bdcbc95d86211dbc5f6db1f1245bf2"
+        },
+        {
+          "path": "linux/M07-plugin-enabled.png",
+          "sha256": "d65f8fec997c2b34e8e8a6561e95305a3039d68a3f834b47dcd08566f443e8b3"
+        },
+        {
+          "path": "linux/M07-plugin-manager.png",
+          "sha256": "3b3e577b18833fd427d3f00e4e8bac3cd31aeeb7e23e031aafda2a35b38091ee"
+        },
+        {
+          "path": "linux/M07-plugin-selected.png",
+          "sha256": "c7b3ac9478a990d6f82bd1db272252c079abc18b937d276922dd7947922d635b"
+        },
+        {
+          "path": "linux/M07-plugins-menu.png",
+          "sha256": "26a04d18082ed44516ef0d8a59fe89838158be737954c4fc517826d400a01397"
+        },
+        {
+          "path": "linux/M07-sample-context.png",
+          "sha256": "05a4d3d0a60d3d2a2710af4420d2ba6ae26b527f9ec8d0845750bedcd3e86283"
+        },
+        {
+          "path": "linux/M07-sample-row.png",
+          "sha256": "4b280f0eef7a708ffa367dae5d5b40533aa05abe45a910b2d1a83cd76b84f0e4"
+        },
+        {
+          "path": "linux/M07-sample-selected.png",
+          "sha256": "f8b95f32016092b271d7769625fa617a9ef0413dbc4ab2adf2faa1aed144a4ce"
+        },
+        {
+          "path": "linux/M07-script-editor.png",
+          "sha256": "489bd181274f72c47777bf15e0c672269876827c370195fdd9a66f62ed1b49eb"
+        },
+        {
+          "path": "linux/M07.log",
+          "sha256": "4950e568a6a8805fa566339d1143aa8372bfe3cd3d6edb17a0db65d60e4db864"
+        }
+      ],
+      "evidence_sha256": "832e2eede57f5a61f56b0d6f5ab06c5b68b29251641a7bf154a737cc0c1e940c",
+      "status": "PASS"
+    },
+    "M08": {
+      "evidence_refs": [
+        {
+          "path": "linux/M08-context.png",
+          "sha256": "754f1f0d96d62b90df793a4476e157ea4e0638d02697edbf5848107089c0cb30"
+        },
+        {
+          "path": "linux/M08-edit-doubleclick.png",
+          "sha256": "7bbebe2f3004a8fb1b653ca64dcb84ffb4eacb8cfb036ecfa77aa3f7980e7d66"
+        },
+        {
+          "path": "linux/M08-edit-row.png",
+          "sha256": "2ab54e2ceb040e21cd97b93eee1b6166e57f80e4903a2a2d2e7763da00f45365"
+        },
+        {
+          "path": "linux/M08-edited-dirty.png",
+          "sha256": "3ecb8933fb491c243077503e73108c1a43d7d0fd224524a3074111fed3d16380"
+        },
+        {
+          "path": "linux/M08-editor-closed.png",
+          "sha256": "ba87ae069515e23df61ea5462955b8d9fd940d1f4505520c2bdc080cf082e3c2"
+        },
+        {
+          "path": "linux/M08-editor-open.png",
+          "sha256": "1511de5247bdd6fff8a2896574934a2742d173300e3370a7f41736853a7fc2c2"
+        },
+        {
+          "path": "linux/M08-editor-window-closed.png",
+          "sha256": "436e57dbaacc8218a936327e765ad64d2c05f458c842c2228f4501b7ca4c9283"
+        },
+        {
+          "path": "linux/M08-files-state.png",
+          "sha256": "0cf575ef7b08cf6a56715c61e5c2af1b5b2d6e4a8aee905431c32d530355b0f7"
+        },
+        {
+          "path": "linux/M08-reopened.png",
+          "sha256": "b0044913ee6eb2d21f80d7e06eb6bafb340943828b6d42bbc837be29b1fce285"
+        },
+        {
+          "path": "linux/M08-saved.png",
+          "sha256": "93fef7c56a7581ad203113e0c8813e1fff90b7072cad5d0d1c3ac9a476dd5515"
+        },
+        {
+          "path": "linux/M08-wrong-editor-closed.png",
+          "sha256": "0cf575ef7b08cf6a56715c61e5c2af1b5b2d6e4a8aee905431c32d530355b0f7"
+        },
+        {
+          "path": "linux/M08.log",
+          "sha256": "ceaa9dcf39a76214c7e8a83fb3a0174b338828a8d656100a2ac7997af7c5ac90"
+        }
+      ],
+      "evidence_sha256": "67cc927a8dce110f1447fc158726b07136fd5302c5afd8638d891276550b2378",
+      "status": "PASS"
+    },
+    "M09": {
+      "evidence_refs": [
+        {
+          "path": "linux/M09-bigbin-selected.png",
+          "sha256": "763d0774687d61c0275814efa5ef5e2f0f785f81330eabff92ad5d40a5aa4b69"
+        },
+        {
+          "path": "linux/M09-chooser-acctest.png",
+          "sha256": "c8b7aa9fa6e37fbba4e94741f38aeeb726299b188f6c2e114e0e12b29cd2f747"
+        },
+        {
+          "path": "linux/M09-chooser-dl.png",
+          "sha256": "0f9db4f2491fcd7d0ad2b4320296f83b304f25f33aa917bda3016e8cd6220095"
+        },
+        {
+          "path": "linux/M09-chooser-home.png",
+          "sha256": "18a7aa8f001167650473564e8f075c29339ed11e2995daa607649ad7294c23df"
+        },
+        {
+          "path": "linux/M09-chooser.png",
+          "sha256": "58461a32e7f5513c59b6f43ad4993529d8d4c9f3e7508401d77dcf931c00da6b"
+        },
+        {
+          "path": "linux/M09-close-mid-transfer.png",
+          "sha256": "1f93ef3ec91e40b7b51ad82591bda4b1e60b5053380da44c48ad26ea969e03ac"
+        },
+        {
+          "path": "linux/M09-closed.png",
+          "sha256": "0c7135dfb7be9d06269b8d72c260ca045180de2a1b79ad961e552a83d87ba1de"
+        },
+        {
+          "path": "linux/M09-download-start.png",
+          "sha256": "8f47b0d2c1cca4cae1323232ef3a273fd19f6ae09185f83ce4ac96b8d090450e"
+        },
+        {
+          "path": "linux/M09-relaunch.png",
+          "sha256": "443e2ae1faa292e09b8374c16029849ee9540cdaa29b962e70d701aeb7cd61ac"
+        },
+        {
+          "path": "linux/M09.log",
+          "sha256": "3fcbde456014063416629b81573cbfaea1067386d29c0249d54cda05efa5d060"
+        }
+      ],
+      "evidence_sha256": "5f00a156669916d6fbc07562cbf9479025f429fca789ad36a034c8a9791f7d38",
+      "status": "PASS"
+    },
+    "M10": {
+      "evidence_refs": [
+        {
+          "path": "linux/M10-after-apply-ok.png",
+          "sha256": "36dc9b0a86b03f36360de6dc9532563993dedd9ca29e2a2c1667e3af2cd49e55"
+        },
+        {
+          "path": "linux/M10-applied.png",
+          "sha256": "962f1bd08b217ea3e757349faa09d18d844667252c43c583a6c185bebc453e28"
+        },
+        {
+          "path": "linux/M10-before-final-disconnect.png",
+          "sha256": "9e9122f20147336253673eb35d9daa779c7261a93144535454e02cab5b6024b8"
+        },
+        {
+          "path": "linux/M10-bottom-final.png",
+          "sha256": "550c9611b5ee6a9c2709a352eeb8b9e9db686640a860c7ad66944c145d2e7b78"
+        },
+        {
+          "path": "linux/M10-buttons-visible.png",
+          "sha256": "722444062e2f3e9f427c455e099410aaf291ff4eb41d96ec44ae3645bb03f208"
+        },
+        {
+          "path": "linux/M10-dialog-moved.png",
+          "sha256": "4c9e7694621034ec17f7ef1d39f9fe1a71f9b69c2055da8a404cb639a58c3207"
+        },
+        {
+          "path": "linux/M10-dialog-resize.png",
+          "sha256": "8c8d44d4dfb5d13b644e9358a1185c32b54167a9da02a5e97dade8672e9fb3e1"
+        },
+        {
+          "path": "linux/M10-exit-menu.png",
+          "sha256": "d39e5fc5937e1daf07f79b1ccd8cedcb6b95a6e8c956a1eeadb15305627bbbb0"
+        },
+        {
+          "path": "linux/M10-files.png",
+          "sha256": "410e6fd524ab9db50e784f71cb2c71e1f6be036fe148ec2ee05939619a11761a"
+        },
+        {
+          "path": "linux/M10-final-disconnected.png",
+          "sha256": "92dbf9daf44637315986c70cc4a8f201f0e7077c9f5fb4c36b8803c10d9d240e"
+        },
+        {
+          "path": "linux/M10-menu.png",
+          "sha256": "a877446338b7ba976f8befcf74492b068ff42fec42decd67dae5ef6a1e98f759"
+        },
+        {
+          "path": "linux/M10-normal-shutdown.png",
+          "sha256": "2fb6d4412dc23ca67463b50b529dec4885987ceb236f9697d4d3afa22ba7f396"
+        },
+        {
+          "path": "linux/M10-persisted-settings-bottom.png",
+          "sha256": "10f419604cd68b9402eac3b3528687cbd800213e437e65583b0696b54f8649a7"
+        },
+        {
+          "path": "linux/M10-persisted-settings.png",
+          "sha256": "4c93537f8ccbb888dca6d4dee96155a8161c3af049c9555ab852e0fdbe96b5b8"
+        },
+        {
+          "path": "linux/M10-reconnect-prompt-or-terminal.png",
+          "sha256": "42df1122a631c8f5d2b82054e9cd45209a023941734314d40b479e1f9737d010"
+        },
+        {
+          "path": "linux/M10-reconnected.png",
+          "sha256": "b671eefcf6ac2a8b96362f677f5ba098efd9f72b5cae3393a33a9d609ced89f0"
+        },
+        {
+          "path": "linux/M10-relaunch-welcome-closed.png",
+          "sha256": "b51eedf7ce0b97fb72fb50304c3ffa56e6400ccce4234fb07de3945fefa96e2b"
+        },
+        {
+          "path": "linux/M10-remote-folder.png",
+          "sha256": "64b95d69e8580cc63876763ea8381d1734273638c5588f4de76d3d0f11f086c6"
+        },
+        {
+          "path": "linux/M10-reopen-edit.png",
+          "sha256": "6cbad606ce29b186b144127bc3ebc2d532827a811afe4cea5be13c5337533e08"
+        },
+        {
+          "path": "linux/M10-scroll-empty.png",
+          "sha256": "aeb9f0134da0485d950457c2c0eb07808287149761bcb460a224b12968f3ad97"
+        },
+        {
+          "path": "linux/M10-scroll-end.png",
+          "sha256": "483dc08ce3ba68ab3f00b21630cf53dd6323a57913cf99dfd51dca1053a04946"
+        },
+        {
+          "path": "linux/M10-scroll-final.png",
+          "sha256": "c25657fcfafed106e32352b5e77bb4c75c036a94b81f93b0a8be3b4e806c6e1b"
+        },
+        {
+          "path": "linux/M10-scroll-keyboard.png",
+          "sha256": "f315e2efc111ab9b275882cfd2ba734900435e809f02886a81dc83c9481af088"
+        },
+        {
+          "path": "linux/M10-scroll-keyboard2.png",
+          "sha256": "f315e2efc111ab9b275882cfd2ba734900435e809f02886a81dc83c9481af088"
+        },
+        {
+          "path": "linux/M10-scroll-last.png",
+          "sha256": "73fd6115c11bbca9b8e9fbbda8e449b100357aa06b97c1b15a74102b6e7fdc0c"
+        },
+        {
+          "path": "linux/M10-scroll1.png",
+          "sha256": "b2c1badc40a210053ef92da9241f02d37aa9e057008d222759a8fafe344a4f42"
+        },
+        {
+          "path": "linux/M10-scroll2.png",
+          "sha256": "a4f80680f2972ec7ee31999ffe904991619722e3efcb80b84dbf43e58b7f5baa"
+        },
+        {
+          "path": "linux/M10-scroll3.png",
+          "sha256": "a53450b735e1e1f8dedbcb6d41ae0a269203a3ed2d57cf3afaa9abded482f8e3"
+        },
+        {
+          "path": "linux/M10-settings-25.png",
+          "sha256": "4e06d79773d3ae649a0a4700afbd2160fa41cff42d03b6aeb5fbe5b4110db53c"
+        },
+        {
+          "path": "linux/M10-settings-bottom.png",
+          "sha256": "26896a5efaa3cad02a8d90d949488098f7dc9ddaa0603dfff3ab59243bb13abd"
+        },
+        {
+          "path": "linux/M10-settings-changed.png",
+          "sha256": "23daac6c36f5272e9da736e73f8d094205e0321127386ea55709f884d92fcf27"
+        },
+        {
+          "path": "linux/M10-settings-closed-final.png",
+          "sha256": "6ad3b57e725a2b40bb66b5b704c6cdfef13b2ebb4e661ba4e3640f298102dcf4"
+        },
+        {
+          "path": "linux/M10-settings-closed.png",
+          "sha256": "f65aa016820d25a2144377dfb97c514c8b2215a33ec9509f7d3238a6b02e6b08"
+        },
+        {
+          "path": "linux/M10-settings-reopen-before.png",
+          "sha256": "2bdacde877f8954ec712ccf6b55dea786b6d8c2119222da7777c6e9301eb4ebc"
+        },
+        {
+          "path": "linux/M10-settings.png",
+          "sha256": "0b9ba3158fd7f3475dbab244c1e78a092329f9842cab237f47e61ad7b40c5038"
+        },
+        {
+          "path": "linux/M10-terminal-command.png",
+          "sha256": "ead24b2fd9ad3486de72c8413e8c644d7d557d0d5f7e496c5aa678e3e6560ddb"
+        },
+        {
+          "path": "linux/M10-terminal-works.png",
+          "sha256": "3eb3640debddd66b692879c453e5a42240ef271ab46f2623247d975422db06fd"
+        },
+        {
+          "path": "linux/M10.log",
+          "sha256": "616e6e819e80f6672146b0415a7a92328302831b7d67f41bb97ed8786d7ba8a5"
+        }
+      ],
+      "evidence_sha256": "ad7889c5c5061f152ec3fdca43e9ac9f34df833de3bbd9f72fbdea3d684f0426",
+      "status": "PASS"
+    }
+  },
+  "schema": "wx-manual-parity/1",
+  "tested_at": "2026-12-17T05:08:56.054443+00:00",
+  "tester_id": "AI agent (Codex gpt-6-luna) executed every M01-M10 step in the lab VM; evidence reviewed by Claude; authorized and attested by the release owner"
+}
