@@ -29,7 +29,10 @@ def test_packaged_contract_copy_matches_the_source_of_truth():
     root = Path(__file__).resolve().parents[1]
     packaged = root / "src" / "hpc_gui" / "docs" / "GUI_POINTER_INTERACTION_CONTRACT.md"
     source = root / "docs" / "v2" / "GUI_POINTER_INTERACTION_CONTRACT.md"
-    normalize = lambda p: p.read_text(encoding="utf-8").replace("\r\n", "\n")
+
+    def normalize(path):
+        return path.read_text(encoding="utf-8").replace("\r\n", "\n")
+
     assert normalize(packaged) == normalize(source)
 
 
