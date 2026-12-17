@@ -4,6 +4,11 @@
 
 ## Where the log lives
 
+Open **Help → Send Logs / Diagnostics** to go to the Logs tab. Its actions are
+**Copy**, **Copy Path**, **Open Folder**, **Diagnostics Bundle**, and **Refresh**.
+**Copy Path** places the exact `app.log` path on the clipboard; **Open Folder**
+opens the containing `.truba_slurm_gui` directory.
+
 ```text
 ~/.truba_slurm_gui/app.log
 ```
@@ -69,6 +74,39 @@ non-error output. Neither changes the exit code or the log file.
 
 The send-logs dialog collects a redacted diagnostic bundle you can attach to an
 issue. See [[Crash Reports and Send Logs|Crash-Reports-and-Send-Logs]].
+
+## Walkthrough screenshots
+
+### Windows
+
+1. Help menu exposes Send Logs / Diagnostics
+   ![Help menu exposes Send Logs / Diagnostics](assets/windows/106-help-menu.png)
+
+2. Send Logs / Diagnostics opens the Logs tab
+   ![Send Logs / Diagnostics opens the Logs tab](assets/windows/107-send-diagnostics-dialog.png)
+
+3. Diagnostics Bundle prompts for an output folder
+   ![Diagnostics Bundle prompts for an output folder](assets/windows/108-diagnostics-bundle.png)
+
+4. App data folder contains logs, settings, plugins and X11 data
+   ![App data folder contains logs, settings, plugins and X11 data](assets/windows/109-user-data-folder.png)
+
+### Ubuntu (Linux)
+
+1. Logs tab and diagnostics controls
+   ![Logs tab and diagnostics controls](assets/linux/95-logs-tab.png)
+
+2. Send Logs / Diagnostics menu item
+   ![Send Logs / Diagnostics menu item](assets/linux/96-help-diagnostics-menu.png)
+
+3. Choose a folder for diagnostics export
+   ![Choose a folder for diagnostics export](assets/linux/97-send-logs-dialog.png)
+
+4. Diagnostics bundle created in OUTPUT
+   ![Diagnostics bundle created in OUTPUT](assets/linux/98-diagnostics-export-result.png)
+
+5. App data folder with settings, logs and plugins
+   ![App data folder with settings, logs and plugins](assets/linux/99-app-data-folder.png)
 
 ## See also
 

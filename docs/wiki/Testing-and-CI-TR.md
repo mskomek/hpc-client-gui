@@ -10,10 +10,11 @@ nedeni budur. Hiçbir test gerçek bir küme işlemi yapmaz.
 
 ```bash
 pip install -e .[test]
-PYTHONPATH=src QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q
+PYTHONPATH=src python -m pytest tests/ -q
 ```
 
-`QT_QPA_PLATFORM=offscreen`, Qt testlerinin ekran olmadan çalışmasını sağlar.
+GUI denetimleri wxPython uygulamasını kullanır. Yerel test sonucunu paketli
+platform kabulü olarak yorumlamadan önce sürüm iş akışını inceleyin.
 
 ## Yardımcı denetimler
 
@@ -47,7 +48,7 @@ derler ve yüklemeden önce gerçek çıktılara karşı paketli duman testleri
 PYTHONPATH=src python scripts/check_i18n.py
 python scripts/check_branding.py
 python scripts/check_wiki.py
-PYTHONPATH=src QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q
+PYTHONPATH=src python -m pytest tests/ -q
 ```
 
 ## Ayrıca bkz.

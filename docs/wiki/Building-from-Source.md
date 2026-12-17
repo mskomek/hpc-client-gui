@@ -16,13 +16,13 @@ source, see [[Installation from source|Installation-From-Source]].
 ## Build both platforms from Windows
 
 ```powershell
-.\scripts\build_release.ps1 -Version 1.2.6
+.\scripts\build_release.ps1 -Version 2.0.1
 ```
 
 To reuse only what is already cached and download nothing:
 
 ```powershell
-.\scripts\build_release.ps1 -Version 1.2.6 -Offline
+.\scripts\build_release.ps1 -Version 2.0.1 -Offline
 ```
 
 `-Offline` makes missing inputs an error rather than a download. If the Linux
@@ -43,14 +43,13 @@ Existing cached inputs are not redownloaded unless they are missing.
 matching `.sha256` file next to it.
 
 ```powershell
-.\scripts\package_release.ps1 -Version 1.2.6
+.\scripts\package_release.ps1 -Version 2.0.1
 ```
 
-### VcXsrv bundle (Windows package only)
+### VcXsrv build input (Windows)
 
-The Windows package ships the VcXsrv X server so X11 forwarding works with
-no separate install. `scripts/build_release.ps1` fetches it automatically
-before the Windows GUI build; to fetch it on its own:
+The Windows build workflow fetches VcXsrv before building the GUI; to fetch
+the installer on its own:
 
 ```powershell
 .\scripts\fetch_vcxsrv.ps1
@@ -62,8 +61,10 @@ SHA-256 (`Get-FileHash`) before extracting anything, extracts it with 7-Zip,
 prunes the files the embedded server does not need, and records the result
 in `third_party/vcxsrv/VCXSRV_VERSION.txt`. A failed or tampered download
 deletes the temporary file and stops the build instead of shipping a partial
-bundle. The binaries live in `third_party/vcxsrv/` and are never committed
-(git-ignored); 7-Zip is required (`winget install --id 7zip.7zip`).
+bundle. The build extracts files into `third_party/vcxsrv/`; this directory is
+git-ignored. This build workflow does not change the observed 2.0.1 release ZIP:
+it contains the VcXsrv and PuTTY license texts, but not their executables.
+7-Zip is required (`winget install --id 7zip.7zip`).
 
 Every run re-verifies the installer and extracts a fresh copy. The verified
 installer is cached at `.cache/vcxsrv/vcxsrv-64.21.1.16.1.installer.exe`; a
@@ -95,7 +96,7 @@ than shipping bad metadata.
 Every published artifact gets a matching `.sha256`. Verify before installing:
 
 ```bash
-sha256sum -c hpc-client-gui-1.2.6-x86_64.AppImage.sha256
+sha256sum -c hpc-client-gui-2.0.1-x86_64.AppImage.sha256
 ```
 
 ## See also

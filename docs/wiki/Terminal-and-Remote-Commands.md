@@ -73,6 +73,24 @@ A dropped session is reported with its reason and an offer to reconnect —
 press `r` or answer Yes. See
 [[Connecting and Profiles|Connecting-and-Profiles]].
 
+## Walkthrough screenshots
+
+### Windows
+
+1. Run `pwd`, `hostname`, and `ls project`; font size buttons are visible
+   ![Run `pwd`, `hostname`, and `ls project`; font size buttons are visible](assets/windows/20-terminal-basics.png)
+
+2. Terminal submission reports batch job 20
+   ![Terminal submission reports batch job 20](assets/windows/41-submit-terminal.png)
+
+### Ubuntu (Linux)
+
+1. Run pwd, hostname and ls project
+   ![Run pwd, hostname and ls project](assets/linux/13-terminal-commands.png)
+
+2. Submit batch job from the embedded terminal
+   ![Submit batch job from the embedded terminal](assets/linux/23-submit-from-terminal.png)
+
 ## See also
 
 [[Script Editor|Script-Editor]] · [[X11 Forwarding|X11-Forwarding]] · [[Slurm Help Library|Slurm-Help-Library]]

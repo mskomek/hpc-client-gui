@@ -1,69 +1,109 @@
 # Plugins
 
-HPC Client GUI supports **declarative plugins** from one official registry.
-Open the Plugin Manager with the **Plugins** button in the top-right control
-strip; loading starts automatically (status: *Loading plugins…*, then
-*Online*, *Cached*, or *Offline*).
+> Türkçe: [[Plugins-TR]]
+
+The Plugin Manager installs packages from the official
+[`mskomek/hpc-client-gui-plugins`](https://github.com/mskomek/hpc-client-gui-plugins)
+registry. Open it from the **Plugins** menu.
+
+## Browse and install
+
+1. Choose **Browse & Install...** to open the Discover tab.
+2. Select a compatible plugin card and review its publisher, version,
+   capabilities, license, and required app version in **Details**.
+3. Choose the install action and confirm. The app downloads only the declared
+   package files, checks their SHA-256 values, and activates the package.
+
+The registry status is **Online**, **Cached**, or **Offline**. Cached means the
+last known-good catalog is being used; without a cached catalog the manager
+shows Offline. Plugin updates are never installed automatically.
+
+## Enable, disable, update, and remove
+
+Choose **Manage Installed...** to open Installed. There you can enable or
+disable a plugin, choose among installed versions, roll back to an older
+version, or remove it. Disabling a plugin leaves its files installed but stops
+its profiles, templates, lint rules, and tools from loading. Updating is an
+explicit action under **Check for Plugin Updates...**. Rollback keeps installed
+versions; failed validation preserves the previously active version.
+
+Plugins do not silently rewrite saved connection profiles. A profile keeps
+the settings snapshot copied when it was created or updated.
 
 ## What plugins provide
 
-- **Cluster profiles** — site paths and scheduler commands under
-  *Connection Profile → System Templates → Installed Plugins*.
-- **Slurm / solver job templates** — used via *New from Template...* in the editor.
-- **Lint rule packs** — applied by the editor's *Lint* action.
+- Cluster-profile plugins add site paths and scheduler settings to connection
+  templates.
+- Job-template plugins add choices to **New from Template...** in the editor.
+- Lint-rule plugins add declarative checks to the editor's **Lint** action.
 
-Provider plugins contain declarative data only: no Python, no scripts,
-no binaries are downloaded or executed. ANSYS Lint is a separately reviewed,
-application-approved Trusted Tool. Every file is SHA-256-verified before
-activation, installs happen only on your desktop (nothing is installed on the
-cluster), and saved connection profiles are never silently rewritten - they
-keep their copied settings snapshot. Plugins can be disabled or removed at
-any time from the *Installed* tab.
+Regular provider and template packages are declarative data; they do not
+execute Python, scripts, or downloaded binaries. Manifests and files are
+SHA-256 checked on install and again when loaded. A failed plugin is skipped
+without removing other healthy plugins.
 
-Unknown executable packages remain disabled. Only the application-approved
-ANSYS Trusted Tool can be imported, after identity and integrity checks.
+## ANSYS Fluent journals and linting
 
-## Installed versions: Activate and Roll back
+The app has an approved trusted-tool integration for **ANSYS Script & Journal
+Linter** (`org.hpcclient.ansyslint`). After installing its compatible registry
+package, open it from the Installed card's **Open tool** action. It checks
+Fluent TUI/Scheme journals and other supported Ansys script
+formats offline. In the Script Editor, **Lint** applies installed declarative
+lint rules to the open script. The trusted tool is not executed at install
+time; the app verifies its declared files before loading it. Findings are
+heuristic guidance; review them against the Ansys version you use. The tool is
+unofficial and is not endorsed by ANSYS.
 
-When a plugin has more than one installed version, the *Installed* tab shows
-a version list. The headline version is always the one that is actually
-active, and versions are ordered by version number (1.10 is newer than 1.9).
-Pick a version and confirm to **Activate** a newer one or **Roll back** to an
-older one:
+## Request a plugin
 
-- Rollback never deletes any installed version.
-- The plugin's enabled/disabled state is independent of the chosen version.
-- If activation fails validation, the previously active version stays active.
-- Version switching runs in the background; the UI stays responsive.
+Use **Request a plugin** in the Plugin Manager to request a cluster profile,
+solver template, or lint pack. Report application bugs in the
+[application issue tracker](https://github.com/mskomek/hpc-client-gui/issues/new/choose);
+send plugin requests or content corrections to the
+[plugin repository](https://github.com/mskomek/hpc-client-gui-plugins/issues/new/choose).
 
-## Local integrity re-checks
+## Walkthrough screenshots
 
-Every time a plugin version is loaded or activated, the app re-verifies it
-locally: the manifest must match the SHA-256 recorded at install time, all
-declared files must have the exact size and hash, and unexpected extra files
-inside the plugin folder are rejected. A plugin that fails these checks is
-skipped with a clear reinstall message - it is never deleted automatically,
-other plugins keep working, and you can roll back manually to an older
-version that still verifies.
+### Windows
 
-Older installations made before this record keeping existed are migrated once:
-their files are verified against their current manifest and only then is that
-hash trusted as the starting point. Note that this one-time migration cannot
-detect changes that happened between installation and migration.
+1. Plugins menu includes Plugin Manager and ANSYS Fluent Tools
+   ![Plugins menu includes Plugin Manager and ANSYS Fluent Tools](assets/windows/50-plugins-menu.png)
 
-## Requesting a plugin
+2. Online Plugin Manager lists Fluent and TRUBA plugins
+   ![Online Plugin Manager lists Fluent and TRUBA plugins](assets/windows/51-plugin-manager.png)
 
-Missing a cluster profile, solver template, or lint pack? Use **Request a
-plugin** in the Plugin Manager header, or open the request form directly:
+3. Fluent plugin details identify official registry and capabilities
+   ![Fluent plugin details identify official registry and capabilities](assets/windows/52-plugin-details.png)
 
-[Request a plugin](https://github.com/mskomek/hpc-client-gui-plugins/issues/new?template=plugin-request.yml)
+4. Plugin Manager offers Enable after disabling Fluent
+   ![Plugin Manager offers Enable after disabling Fluent](assets/windows/53-plugin-disabled.png)
 
-Issue routing:
+5. Fluent plugin enabled again
+   ![Fluent plugin enabled again](assets/windows/54-plugin-enabled.png)
 
-- Application bugs (SSH/SFTP/FTP, UI, crashes, releases) →
-  [hpc-client-gui issues](https://github.com/mskomek/hpc-client-gui/issues/new/choose)
-- Plugin requests and plugin content corrections →
-  [hpc-client-gui-plugins issues](https://github.com/mskomek/hpc-client-gui-plugins/issues/new/choose)
+### Ubuntu (Linux)
 
-See [PLUGINS_en.md](https://github.com/mskomek/hpc-client-gui/blob/main/src/hpc_gui/docs/PLUGINS_en.md)
-for the full guide.
+1. Plugins menu actions
+   ![Plugins menu actions](assets/linux/34-plugins-menu.png)
+
+2. Plugin Manager list and online status
+   ![Plugin Manager list and online status](assets/linux/35-plugin-manager.png)
+
+3. ANSYS Fluent Tools installed and enabled
+   ![ANSYS Fluent Tools installed and enabled](assets/linux/36-plugin-selected.png)
+
+4. Plugin Manager Discover filter
+   ![Plugin Manager Discover filter](assets/linux/37-plugin-discover-menu.png)
+
+5. Disable ANSYS Fluent Tools
+   ![Disable ANSYS Fluent Tools](assets/linux/38-plugin-disabled.png)
+
+6. Enable ANSYS Fluent Tools
+   ![Enable ANSYS Fluent Tools](assets/linux/39-plugin-enabled.png)
+
+7. Fluent plugin adds journal lint and new job tools
+   ![Fluent plugin adds journal lint and new job tools](assets/linux/40-plugin-tools-menu.png)
+
+## See also
+
+[[Script Editor|Script-Editor]] · [[Settings Reference|Settings-Reference]]

@@ -52,7 +52,7 @@ from `known_hosts` to make the error go away defeats the check.
 
 ## External command-line access
 
-Remote CLI access is **off by default**. "Allow external CLI access to remote
+Remote CLI access is **off by default** for security. "Allow external CLI access to remote
 commands" in Settings controls it. When enabled, any local process that runs
 this application's command-line interface can reach remote commands — files,
 jobs, edit, shell, and diagnostics — using your saved profiles, with no GUI
@@ -70,10 +70,11 @@ refuses and exits `2`. The graphical interface asks in a dialog.
 
 ## Optional helpers
 
-The Windows X11 path uses `plink.exe` and VcXsrv, neither of which is bundled.
-They are downloaded only after you approve the download, or you can install
-them yourself. X11 helper processes are cleaned up when the application exits,
-and orphaned processes are handled defensively rather than left running. See
+The 2.0.1 Windows ZIP does not bundle VcXsrv or PuTTY `plink.exe`; install
+both separately for X11. The app binds the X server it starts to loopback and
+uses an access cookie; it does not disable access control. X11 helper processes are cleaned
+up when the application exits, and orphaned processes are handled defensively.
+See
 [[X11 Forwarding|X11-Forwarding]].
 
 ## Reporting a vulnerability

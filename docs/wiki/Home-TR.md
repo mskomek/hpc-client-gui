@@ -1,56 +1,43 @@
-# HPC Client GUI Wiki
+# HPC Client GUI Wiki'si
 
 > English: [[Home]]
 
-HPC Client GUI, Slurm tabanlı HPC kümelerinde SSH, Slurm ve isteğe bağlı X11
-iş akışları için bağımsız, **istemci tarafında** çalışan bir masaüstü
-uygulamasıdır. Bağlanır, dosyaları gezip aktarır, zamanlayıcı işlerini izler ve
-uzak grafiksel uygulamaları başlatır. Uzak HPC altyapısını **değiştirmez**.
-
-## Bu wiki nasıl çalışır
-
-Bu wiki, [ana depodaki](https://github.com/mskomek/hpc-client-gui)
-`docs/wiki/` dizininden **üretilir** ve `scripts/sync_wiki.py` ile aynalanır.
-Sayfaları github.com üzerinde düzenlemeyin — bu düzenlemeler bir sonraki
-eşitlemede üzerine yazılır. Bunun yerine `docs/wiki/` için bir pull request
-açın.
-
-Ürün davranışı için kanonik kaynak `src/hpc_gui/docs/` (`HELP_en.md`,
-`CLI_GUIDE_en.md`, `ARCHITECTURE.md`, `CHANGELOG.md`) ve depo kökündeki
-`README.md` dosyasıdır. Buradaki sayfalar o içeriği özetler ve birbirine
-bağlar.
+HPC Client GUI 2.0.1; SSH, Slurm, uzak dosyalar ve isteğe bağlı X11 için wxPython
+tabanlı bir masaüstü istemcisidir. Bilgisayarınızda çalışır ve kümeye bağlanır;
+küme yapılandırmasını değiştirmez.
 
 ## Buradan başlayın
 
-- [[Hızlı Başlangıç|Quick-Start-TR]] — kurun, bağlanın ve ilk işinizi
-  gönderin.
-- [[Uyumluluk ve Destek Matrisi|Compatibility-and-Support-Matrix-TR]] — hangi
-  platformda neyin desteklendiği.
-- [[Küme Gereksinimleri|Cluster-Requirements-TR]] — kümemde çalışır mı?
-- [[SSS|FAQ-TR]] — belirtiye göre gruplanmış kısa yanıtlar.
-- [[GUI Özellik Rehberi|GUI-Feature-Guide-TR]] — eski Qt ve yeni wx ekranları
-  ile yeniden üretilebilir mock doğrulaması.
+İşletim sisteminizi seçin, uygun sürüm dosyasını indirin, SHA-256 değerini
+doğrulayın ve ilk iş rehberini izleyin:
 
-## Kurulum
+- [[Windows kurulumu|Installation-Windows-TR]] — x64 taşınabilir ZIP.
+- [[Linux kurulumu|Installation-Linux-TR]] — x86_64 AppImage.
+- [[macOS kurulumu|Installation-macOS-TR]] — Apple Silicon veya Intel DMG.
+- [[Hızlı Başlangıç|Quick-Start-TR]] — indirmeden ilk Slurm işine kadar.
+- [[İndirme ve doğrulama|Downloads-and-Verification-TR]] — dosya adları ve
+  checksum adımları.
 
-[[Windows|Installation-Windows-TR]] · [[Linux|Installation-Linux-TR]] · [[Kaynaktan|Installation-From-Source-TR]] · [[Yükseltme ve kaldırma|Upgrading-and-Uninstalling-TR]]
+## Uygulamayı kullanın
 
-## Uygulamayı kullanma
+[[Bağlantı ve Profiller|Connecting-and-Profiles-TR]] · [[Uzak Dosya Yöneticisi|Remote-File-Manager-TR]] · [[Dosya Aktarımları|File-Transfers-TR]] · [[Slurm İşleri|Slurm-Jobs-TR]] · [[İş Çıktıları|Job-Outputs-TR]] · [[Betik Düzenleyici|Script-Editor-TR]] · [[Terminal ve Uzak Komutlar|Terminal-and-Remote-Commands-TR]] · [[X11 Yönlendirme|X11-Forwarding-TR]] · [[Eklentiler|Plugins-TR]] · [[Ayarlar Referansı|Settings-Reference-TR]]
 
-[[Bağlantı ve Profiller|Connecting-and-Profiles-TR]] · [[Uzak Dosya Yöneticisi|Remote-File-Manager-TR]] · [[Dosya Aktarımları|File-Transfers-TR]] · [[Slurm İşleri|Slurm-Jobs-TR]] · [[İş Çıktıları|Job-Outputs-TR]] · [[Betik Düzenleyici|Script-Editor-TR]] · [[Terminal ve Uzak Komutlar|Terminal-and-Remote-Commands-TR]] · [[X11 Yönlendirme|X11-Forwarding-TR]] · [[Eklentiler|Plugins-TR]] · [[Ayarlar Referansı|Settings-Reference-TR]] · [[Arayüz Dili ve i18n|Interface-Language-and-i18n-TR]]
+## Otomasyon ve sorun giderme
 
-## Otomasyon
+[[CLI Rehberi|CLI-Guide-TR]] · [[Betik Örnekleri|Scripting-Examples-TR]] · [[Sorun Giderme|Troubleshooting-TR]] · [[Loglar ve Tanılama|Logs-and-Diagnostics-TR]] · [[Dosyaların Saklandığı Yerler|Where-Files-Are-Stored-TR]] · [[Yükseltme ve Kaldırma|Upgrading-and-Uninstalling-TR]]
 
-[[CLI Kılavuzu|CLI-Guide-TR]] · [[Betik Örnekleri|Scripting-Examples-TR]]
+## Diğer konular
 
-## İşletim ve sorun giderme
+[[Uyumluluk ve Destek Matrisi|Compatibility-and-Support-Matrix-TR]] · [[Küme Gereksinimleri|Cluster-Requirements-TR]] · [[SSS|FAQ-TR]] · [[Güvenlik Modeli|Security-Model-TR]] · [[Veri ve Gizlilik|Data-and-Privacy-TR]] · [[Sürüm Geçmişi|Release-History-TR]]
 
-[[Günlükler ve Tanılama|Logs-and-Diagnostics-TR]] · [[Çökme Raporları ve Günlük Gönderme|Crash-Reports-and-Send-Logs-TR]] · [[Sorun Giderme|Troubleshooting-TR]] · [[Güvenlik Modeli|Security-Model-TR]] · [[Veri ve Gizlilik|Data-and-Privacy-TR]]
+## Ekran görüntüleriyle adımlar
 
-## Slurm
+### Windows
 
-[[Slurm Yardım Kütüphanesi|Slurm-Help-Library-TR]] · [[İş Betiği Şablonları|Job-Script-Templates-TR]]
+1. Türkçe ana pencere
+   ![Türkçe ana pencere](assets/windows/96-main-tr.png)
 
-## Proje
+### Ubuntu (Linux)
 
-[[Mimari|Architecture-TR]] · [[Kaynaktan Derleme|Building-from-Source-TR]] · [[Sürüm Süreci|Release-Process-TR]] · [[Test ve CI|Testing-and-CI-TR]] · [[Katkıda Bulunma|Contributing-TR]] · [[Lisanslama ve Ticari Kullanım|Licensing-and-Commercial-Use-TR]] · [[Destek ve Bağış|Support-and-Donations-TR]] · [[Sürüm Geçmişi|Release-History-TR]] · [[Sözlük|Glossary-TR]]
+1. Türkçe ana pencere
+   ![Türkçe ana pencere](assets/linux/108-main-window-tr.png)

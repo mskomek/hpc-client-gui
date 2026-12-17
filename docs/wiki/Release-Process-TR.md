@@ -21,8 +21,8 @@ yayımlanacak bir sürüm, yayımlanmak yerine burada durur.
 ## Çıktıları derleme
 
 ```powershell
-.\scripts\build_release.ps1 -Version 1.2.6
-.\scripts\package_release.ps1 -Version 1.2.6
+.\scripts\build_release.ps1 -Version 2.0.1
+.\scripts\package_release.ps1 -Version 2.0.1
 ```
 
 Linux AppImage, masaüstü girdisini ve `AppRun` başlatıcısını doğrulayan

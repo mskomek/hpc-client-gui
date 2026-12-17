@@ -1,61 +1,51 @@
-# HPC Client GUI özellik rehberi
+# GUI Özellik Rehberi
 
-Bu rehber mevcut Qt üretim ekranlarını ve wx geçiş ekranlarını geçici mock
-verilerle kaydeder. Qt görüntüleri eski GUI referansıdır; `wx-*.png` görüntüleri
-yeni GUI adayını gösterir. Görüntüler gerçek kümeye bağlantı kanıtı değildir.
+> English: [[GUI-Feature-Guide]]
 
-## Çalışma zamanı
+2.0.1 sürümünün masaüstü arayüzü wxPython kullanır. Ana çalışma alanında
+bağlantı profilleri, terminal, uzak dosyalar, işler ve çıktılar, betik
+düzenleyici, eklenti yönetimi, ayarlar, yardım ve tanılama bulunur.
 
-Üretim varsayılanı hâlâ Qt’dir (`DEFAULT_GUI_RUNTIME = "qt"`). wx arayüzü
-`python -m hpc_gui --wx` ile ayrıca açılır.
+## Bağlantılar ve terminal
 
-## Özellikler ve görüntüler
+Kaydedilmiş bir SSH profili oluşturun veya düzenleyin; anahtar ya da parola
+kimlik doğrulamasını seçip bağlanın. Terminal, bağlı oturumda uzak komutları
+çalıştırır. İsteğe bağlı X11 yönlendirme, uzak grafik programlarını yerel
+masaüstünde açar. Bkz. [[Bağlantı ve Profiller|Connecting-and-Profiles-TR]]
+ve [[X11 Yönlendirme|X11-Forwarding-TR]].
 
-| Özellik | Eski Qt referansı | Yeni wx görüntüsü | Mock akışı |
-|---|---|---|---|
-| Bağlantı/profil | `assets/overview.png` | `assets/gui-guide/wx-connection.png` | geçici profil listesi |
-| Yerel dosyalar | `assets/file-manager.png` | `assets/gui-guide/wx-local-files.png` | betik ve sonuç klasörü |
-| Uzak dosyalar/SFTP | `assets/file-manager.png` | `assets/gui-guide/wx-remote-files.png` | uzak liste ve async okuma |
-| Editör | `assets/script-editor.png` | `assets/gui-guide/wx-editor.png` | betik editörü |
-| İşler/durum | `assets/jobs.png` | `assets/gui-guide/wx-jobs.png` | RUNNING ve PENDING işler |
-| İş stdout/stderr | `assets/jobs.png` | `assets/gui-guide/wx-detached-output.png` | ayrık çıktı görünümü |
-| Yardım | Qt yardım penceresi | `assets/gui-guide/wx-help-shortcuts.png` | kısayol konusu |
-| Terminal | ana Qt penceresindeki terminal | `assets/gui-guide/wx-terminal.png` | ağsız terminal adaptörü |
-| Ayarlar | `assets/settings.png` | henüz wx pencere adaptörü yok | yalnızca Qt referansı |
-| Eklentiler/ANSYS | Qt ekranları ve dokümanlar | henüz wx pencere adaptörü yok | geçiş engeli |
-| Tanılama/log | `assets/send-logs.png` | henüz wx pencere adaptörü yok | yalnızca Qt referansı |
+## Dosyalar ve aktarımlar
 
-## Bağlantı ve güvenlik
+Files görünümü yerel ve uzak dizinlerde gezinir, dosya işlemlerini destekler ve
+uzak dosyaları yerel düzenleyicide açar. Aktarımlarda Auto, ASCII ve Binary
+modları, çakışma davranışı, isteğe bağlı doğrulama ve paralellik ayarları vardır.
+Auto, bilinen metin uzantılarında satır sonlarını dönüştürür; Binary baytları
+korur. Bkz. [[Uzak Dosya Yöneticisi|Remote-File-Manager-TR]] ve
+[[Dosya Aktarımları|File-Transfers-TR]].
 
-Görüntülerde yalnızca sahte `127.0.0.1`, profil, dosya ve iş verileri kullanılır.
-Gerçek parola, MFA, özel anahtar, token veya küme bilgisi kullanılmaz. Host-key,
-secret store, SSH/SFTP ve Slurm güvenlik kuralları üretimde aynen geçerlidir.
+## İşler ve çıktılar
 
-## Dosyalar ve SFTP
+Jobs görünümü Slurm durumunu listeler ve yeniler, betik gönderir ve iş
+işlemlerini destekler. Çıktı görünümleri stdout ile stderr'i izleyebilir ve
+sunulan sekme veya pencerelerde açılabilir. Yenileme ve izleme tercihleri
+[[Ayarlar Referansı|Settings-Reference-TR]] sayfasındadır.
 
-Yerel ve uzak dosya ekranları gerçek wx list kontrollerini kullanır. Uzak liste
-`/scratch/demo` içeriğini sahte SFTP adaptörüyle gösterir.
+## Betik düzenleyici ve eklentiler
 
-## İşler ve Slurm
+Betik düzenleyici uzak ve yerel dosyaları, sekmeleri, şablonları ve uyumlu bir
+lint aracı yüklüyse lint işlemini destekler. Bildirimsel eklentiler küme
+profilleri, iş şablonları ve lint kuralları sağlar; ANSYS lint aracı onaylı bir
+güvenilir araçtır. Bkz. [[Betik Düzenleyici|Script-Editor-TR]] ve
+[[Eklentiler|Plugins-TR]].
 
-Jobs ekranı sahte RUNNING/PENDING işler ve ayrık stdout/stderr gösterir. Gerçek
-Slurm komutları ve çıktı takibi ayrıca mock roundtrip testiyle doğrulanır.
+## Güncellemeler ve yardım
 
-## Editör
+Uygulama menüsünde güncelleme denetimi, Help Center, hızlı tur, log/tanılama
+gönderimi ve About bulunur. Windows ve yazılabilir Linux AppImage kurulumları
+doğrulanmış güncellemeyi uygulama içinden yapabilir. 2.0.1 macOS DMG'leri
+imzasız ve notarize edilmemiş olduğundan uygulama elle kuruluma yönlendirir. Bkz.
+[[Yükseltme ve Kaldırma|Upgrading-and-Uninstalling-TR]].
 
-Editör akışı yerel dosyada kaydet → yükle → gönder/çalıştır; uzak dosyada kaydet
-→ gönder/çalıştır şeklindedir. Ekran görüntüsü tek başına gerçek küme testi
-değildir.
+## Ayrıca bakın
 
-## Yardım, terminal ve araçlar
-
-Help, terminal, eklenti, ANSYS, updater ve tanılama yüzeyleri mevcut wx adaptörü
-olmadığında model varmış gibi gösterilmez; bunlar sonraki migration kalemleridir.
-
-## Kanıtı yeniden üretme
-
-```powershell
-python scripts/capture_wiki_screenshots.py
-python scripts/capture_wx_gui_guide.py
-python -m pytest -q tests/test_mock_cluster_roundtrip.py tests/test_wx_editor_cross_view_actions.py
-```
+[[Ayarlar Referansı|Settings-Reference-TR]] · [[Sorun Giderme|Troubleshooting-TR]]

@@ -5,10 +5,6 @@
 **Jobs & Outputs** alanı iş gönderme, izleme ve iptal etmeyi kapsar. Çıktı
 takibinin kendi sayfası vardır: [[İş Çıktıları|Job-Outputs-TR]].
 
-![Slurm Jobs](https://raw.githubusercontent.com/wiki/mskomek/hpc-client-gui/assets/jobs.png)
-
-*İşler görünümü; geçerli kullanıcı için ayrıştırılmış `squeue` çıktısı.*
-
 ## Gönderme
 
 Üçü de `sbatch` ile biten üç yol:
@@ -95,6 +91,39 @@ hpc-client-gui --profile mycluster jobs lssrv
 `squeue`, `scontrol`, `sacct`, `sbatch`, `scancel` ve `lssrv` takma adları
 bunlara karşılık gelir. Bkz.
 [[CLI Kılavuzu|CLI-Guide-TR]].
+
+## Ekran görüntüleriyle adımlar
+
+### Windows
+
+1. Uzak dosya menüsünde sbatch ile gönder seçeneği var
+   ![Uzak dosya menüsünde sbatch ile gönder seçeneği var](assets/windows/35-submit-menu.png)
+
+2. Uygulama 19 numaralı toplu işin gönderildiğini onaylıyor
+   ![Uygulama 19 numaralı toplu işin gönderildiğini onaylıyor](assets/windows/36-submit-confirmation.png)
+
+3. İşler tablosu 19 numaralı işi debug kuyruğunda bekliyor gösteriyor
+   ![İşler tablosu 19 numaralı işi debug kuyruğunda bekliyor gösteriyor](assets/windows/37-jobs-running.png)
+
+4. Türkçe İşler sekmesi
+   ![Türkçe İşler sekmesi](assets/windows/98-jobs-tr.png)
+
+5. Terminal gönderimi 20 numaralı toplu işi bildiriyor
+   ![Terminal gönderimi 20 numaralı toplu işi bildiriyor](assets/windows/41-submit-terminal.png)
+
+### Ubuntu (Linux)
+
+1. sbatch ile gönder dahil uzak dosya bağlam menüsü
+   ![sbatch ile gönder dahil uzak dosya bağlam menüsü](assets/linux/16-files-context-menu.png)
+
+2. Toplu iş gönderim onayı
+   ![Toplu iş gönderim onayı](assets/linux/17-submit-job-dialog.png)
+
+3. Türkçe İşler görünümü
+   ![Türkçe İşler görünümü](assets/linux/111-jobs-tr.png)
+
+4. Gömülü terminalden toplu iş gönderme
+   ![Gömülü terminalden toplu iş gönderme](assets/linux/23-submit-from-terminal.png)
 
 ## Ayrıca bkz.
 

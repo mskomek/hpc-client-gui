@@ -2,69 +2,110 @@
 
 > English: [[Upgrading-and-Uninstalling]]
 
-## Verileriniz nerede
+Kullanıcı verileri uygulamadan ayrı saklanır. Bir şeyi kaldırmadan önce
+[[Dosyaların Saklandığı Yerler|Where-Files-Are-Stored-TR]] sayfasına bakın.
 
-Uygulamanın yerel olarak sakladığı her şey `~/.truba_slurm_gui` altındadır
-(Windows'ta `C:\Users\<siz>\.truba_slurm_gui`). Dizin adı eskiden kalmadır ve
-mevcut kurulumların çalışmayı sürdürmesi için bilinçli olarak korunur.
+## Güncelleme
 
-Tipik içerik:
+**Windows onedir ZIP:** uygulama, doğrulanmış güncellemeyi uygulama içinden
+denetleyip kurabilir. Güncelleme penceresi sürüm değişikliğini ve dosya sayılı
+ilerlemeyi gösterir, ardından uygulamayı yeniden başlatır. Kurulum başarısız
+olursa hatayı bildirip önceki sürümü geri yükler. 2.0.1'de bu akış uygulama
+klasörü yolu boşluk içerdiğinde de çalışır. Elle geri dönüş için yeni ZIP'i
+indirip yeni klasöre çıkararak içindeki EXE'yi başlatın. Yeni sürüm açılana kadar
+eski klasörü tutun.
 
-| Girdi | İçeriği |
-|---|---|
-| `config.json` | Uygulama yapılandırması ve bağlantı profilleri |
-| `language.json` | Seçilen arayüz dili |
-| `known_hosts` | Güvenip kaydettiğiniz ana bilgisayar anahtarları |
-| `app.log`, `app.log.1`, … | Döngüsel uygulama günlüğü |
-| `crash.log` | Çökme raporlayıcısının kaydı |
-| `history.json`, `history.jsonl` | Komut ve iş geçmişi |
-| `processes.json` | İzlenen yardımcı süreçler |
-| `downloads` | İndirilen dosyalar |
-| `third_party` | Onayınızla indirilen isteğe bağlı yardımcılar |
+**Linux AppImage:** uygulama, AppImage'ın bulunduğu dizine yazma izni varsa
+doğrulanmış güncellemeyi uygulama içinden kurabilir. Güncelleyici dosyayı
+değiştirip başlatır; başlangıç başarısızsa önceki dosyayı geri koyar. Bu mümkün
+değilse yeni AppImage'ı indirip doğrulayın, çalıştırılabilir yapın ve elle
+değiştirin veya eski dosyanın yanına kaydedin.
 
-Yükseltmeler bu dizini korur; sürüme göre ayrı tutulmaz.
+**macOS DMG:** 2.0.1 imzasız ve notarize edilmemiştir; bu nedenle uygulama elle
+kurulum önerir. İşlemci mimarinize uygun DMG'yi indirip doğrulayın, ardından
+Applications içindeki uygulamanın yerine koyun ve Gatekeeper adımlarını izleyin.
+Otomatik macOS kurulum yolu yalnızca imza ve Gatekeeper denetimlerinden geçen
+imzalı bir güncellemede kullanılabilir.
 
-## Yükseltme
-
-**Windows taşınabilir ZIP** — yeni ZIP dosyasını indirin, yeni bir klasöre
-ayıklayın ve `hpc-client-gui.exe` dosyasını oradan çalıştırın. Sonuçtan emin
-olunca eski klasörü silin. Profilleriniz ve ayarlarınız uygulama klasörünün
-dışında yaşadığı için etkilenmez.
-
-**Linux AppImage** — yeni AppImage dosyasını indirin, `.sha256` doğrulamasını
-yapın, çalıştırılabilir yapın ve eski dosyanın yerine koyun.
-
-**Önceki Linux `.deb` veya Flatpak kurulumları** — otomatik paket güncellemeleri
-sonlandırıldı. AppImage'ı indirip elle geçiş yapın. Eski paketi dağıtımınızın
-paket yöneticisiyle kaldırın; uygulama verileriniz `~/.truba_slurm_gui`
-dizininde kalır.
-
-**Kaynaktan** — yeni sürümü çekip aynı sanal ortama yeniden kurun:
-
-```bash
-pip install -e .[test]
-```
+**Kaynak veya pip ortamı:** checkout'ı güncelleyin, aynı sanal ortamı etkinleştirin
+ve `pip install -e .` komutuyla yeniden kurun. Geliştirme bağımlılıkları da
+gerekiyorsa `pip install -e .[test]` kullanın.
 
 ## Sürüm düşürme
 
-Sürüm düşürme yükseltmeyle aynı şekilde yapılır: eski dosyayı çalıştırın.
-Yapılandırma sürümler arasında paylaşıldığı için eski bir derleme, yeni bir
-derlemenin yazdığı ayarları anlamayabilir. Sürüm düşürdükten sonra eski sürüm
-hatalı davranırsa `~/.truba_slurm_gui/config.json` dosyasını başka bir yere
-taşıyın ve uygulamanın yeniden oluşturmasına izin verin.
+Eski platform paketini veya kaynak sürümünü kurun. Yapılandırma sürümler arasında
+ortaktır; eski sürüm kullanamıyorsa uygulamadan çıkın, veri klasöründeki
+`config.json` dosyasını yedekleyip başka yere taşıyın. Profilleri yeniden
+oluşturmanız gerekebilir.
 
 ## Kaldırma
 
-1. Uygulamayı kaldırın:
-   - Windows taşınabilir ZIP: ayıkladığınız klasörü silin.
-   - Linux AppImage: AppImage dosyasını silin.
-   - Kaynaktan: sanal ortamı ve çalışma kopyasını silin.
-2. İsterseniz `~/.truba_slurm_gui` dizinini silerek verilerinizi kaldırın.
+1. Uygulamadan çıkın.
+2. Windows'ta ayıklanmış uygulama klasörünü, örneğin
+   `C:\Users\<siz>\Apps\HPC Client GUI` konumunu kaldırın. Linux'ta seçili
+   sürüm numaralı AppImage'ı (örneğin `~/Applications/` altındaki dosyayı)
+   Çöp Kutusu'na taşıyın. macOS'ta uygulama paketini; kaynak kurulumda sanal
+   ortamı ve checkout'ı kaldırın.
+3. Tüm yerel verileri kaldırmak için [[Dosyaların Saklandığı Yerler|Where-Files-Are-Stored-TR]]
+   sayfasında işletim sisteminize uyan veri ve log klasörlerini silin. Bu işlem
+   profilleri, güvenilen ana makine anahtarlarını, eklentileri, önbellekleri,
+   geçmişi ve logları da kaldırır.
 
-Bu dizini silmek kayıtlı profillerinizi, güvenilen ana bilgisayar
-anahtarlarınızı, günlüklerinizi ve geçmişinizi kaldırır. Saklamak istediğiniz
-her şeyi önce kopyalayın.
+Ubuntu ekran görüntüsü yalnızca ayrı 2.0.0 test kopyasının Çöp Kutusu'na
+taşındığını gösterir; yürüyüşte asıl 2.0.1 AppImage tutuldu. Kullanıcı
+verilerini silmeden önce saklamak istediğiniz profil veya dosyaları kopyalayın.
 
-## Ayrıca bkz.
+## Ekran görüntüleriyle adımlar
 
-[[Windows Kurulumu|Installation-Windows-TR]] · [[Linux Kurulumu|Installation-Linux-TR]] · [[Veri ve Gizlilik|Data-and-Privacy-TR]]
+### Windows
+
+1. Ayrı v2.0.0 kopyası başlatıldığında güncelleme teklifi görünüyor
+   ![Ayrı v2.0.0 kopyası başlatıldığında güncelleme teklifi görünüyor](assets/windows/110-v200-start.png)
+
+2. Güncelleyici v2.0.1 indirmeye başlıyor
+   ![Güncelleyici v2.0.1 indirmeye başlıyor](assets/windows/111-v200-update-progress.png)
+
+3. Güncelleme paketi indirildi ve doğrulandı
+   ![Güncelleme paketi indirildi ve doğrulandı](assets/windows/112-v200-update-progress.png)
+
+4. Güncellemeden sonra test kopyası Karşılama ekranıyla yeniden başlıyor
+   ![Güncellemeden sonra test kopyası Karşılama ekranıyla yeniden başlıyor](assets/windows/114-v200-restart-state.png)
+
+5. Hakkında ekranı 2.0.1 sürümünü doğruluyor
+   ![Hakkında ekranı 2.0.1 sürümünü doğruluyor](assets/windows/116-post-update-about.png)
+
+6. Güncelleme denetimi en güncel sürümün v2.0.1 olduğunu bildiriyor
+   ![Güncelleme denetimi en güncel sürümün v2.0.1 olduğunu bildiriyor](assets/windows/118-current-updates.png)
+
+7. Boşluk içeren yolda ayıklanmış uygulama dosyaları
+   ![Boşluk içeren yolda ayıklanmış uygulama dosyaları](assets/windows/10-extracted-folder.png)
+
+### Ubuntu (Linux)
+
+1. Güncelleyici 2.0.1 sürümünün güncel olduğunu doğrular
+   ![Güncelleyici 2.0.1 sürümünün güncel olduğunu doğrular](assets/linux/103-update-check-current.png)
+
+2. v2.0.0, v2.0.1 güncellemesini sunar
+   ![v2.0.0, v2.0.1 güncellemesini sunar](assets/linux/104-update-offer-2-0-0.png)
+
+3. Güncelleme paketi indirme ilerlemesi
+   ![Güncelleme paketi indirme ilerlemesi](assets/linux/105-update-progress.png)
+
+4. Güncelleme paketi indirildi ve doğrulandı
+   ![Güncelleme paketi indirildi ve doğrulandı](assets/linux/106-update-ready-verified.png)
+
+5. Hakkında penceresi yeniden başlayan uygulamanın 2.0.1 olduğunu doğrular
+   ![Hakkında penceresi yeniden başlayan uygulamanın 2.0.1 olduğunu doğrular](assets/linux/107-update-about-new-version.png)
+
+6. Applications klasöründe AppImage ve sağlama toplamı bulunur
+   ![Applications klasöründe AppImage ve sağlama toplamı bulunur](assets/linux/120-applications-folder.png)
+
+7. Silinmek üzere ayrı test kopyası klasörü seçildi
+   ![Silinmek üzere ayrı test kopyası klasörü seçildi](assets/linux/121-test-copy-uninstall-target.png)
+
+8. Test kopyası klasörü Çöp Kutusu'na taşındı
+   ![Test kopyası klasörü Çöp Kutusu'na taşındı](assets/linux/122-uninstall-test-copy-removed.png)
+
+## Ayrıca bakın
+
+[[Windows Kurulumu|Installation-Windows-TR]] · [[Linux Kurulumu|Installation-Linux-TR]] · [[macOS Kurulumu|Installation-macOS-TR]]

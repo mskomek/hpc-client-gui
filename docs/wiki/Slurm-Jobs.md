@@ -5,10 +5,6 @@
 The **Jobs & Outputs** area covers submitting, watching, and cancelling jobs.
 Output following has its own page: [[Job Outputs|Job-Outputs]].
 
-![Slurm Jobs](https://raw.githubusercontent.com/wiki/mskomek/hpc-client-gui/assets/jobs.png)
-
-*The jobs view, showing parsed `squeue` output for the current user.*
-
 ## Submitting
 
 Three routes, all ending in `sbatch`:
@@ -91,6 +87,39 @@ hpc-client-gui --profile mycluster jobs lssrv
 
 Aliases `squeue`, `scontrol`, `sacct`, `sbatch`, `scancel`, and `lssrv` map to
 these. See [[CLI Guide|CLI-Guide]].
+
+## Walkthrough screenshots
+
+### Windows
+
+1. Remote file context menu offers Submit with sbatch
+   ![Remote file context menu offers Submit with sbatch](assets/windows/35-submit-menu.png)
+
+2. App confirms batch job 19 submitted
+   ![App confirms batch job 19 submitted](assets/windows/36-submit-confirmation.png)
+
+3. Jobs table shows job 19 pending in debug
+   ![Jobs table shows job 19 pending in debug](assets/windows/37-jobs-running.png)
+
+4. Job 19 reaches COMPLETED
+   ![Job 19 reaches COMPLETED](assets/windows/38-jobs-completed.png)
+
+5. Terminal submission reports batch job 20
+   ![Terminal submission reports batch job 20](assets/windows/41-submit-terminal.png)
+
+### Ubuntu (Linux)
+
+1. Remote file context actions including Submit with sbatch
+   ![Remote file context actions including Submit with sbatch](assets/linux/16-files-context-menu.png)
+
+2. Submit batch job confirmation
+   ![Submit batch job confirmation](assets/linux/17-submit-job-dialog.png)
+
+3. Completed job in Jobs list
+   ![Completed job in Jobs list](assets/linux/19-jobs-list-results.png)
+
+4. Submit batch job from the embedded terminal
+   ![Submit batch job from the embedded terminal](assets/linux/23-submit-from-terminal.png)
 
 ## See also
 

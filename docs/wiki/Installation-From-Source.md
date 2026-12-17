@@ -8,10 +8,10 @@ application and the same command-line interface as the packaged builds.
 ## Requirements
 
 - Python 3.14.x (`requires-python = "==3.14.*"`).
-- On Linux, the Qt platform libraries PySide6 needs (`libegl1` on
-  Ubuntu/Debian, the distribution equivalent on Fedora and openSUSE).
-- Optional, X11 only: `plink.exe` and VcXsrv on Windows; the system OpenSSH
-  client on Linux.
+- wxPython 4.3.1 or newer, installed through the project dependencies.
+- Optional for X11: a local X server and `xauth` on Linux; XQuartz on macOS.
+  Windows uses the package's X11 helper setup. See
+  [[X11 Forwarding|X11-Forwarding]].
 
 ## Windows
 
@@ -50,10 +50,10 @@ python -m hpc_gui --help
 
 ## Running the desktop application headlessly
 
-For automated checks, Qt's offscreen platform avoids opening a window:
+To run the CLI without opening a window, use a CLI subcommand:
 
 ```bash
-QT_QPA_PLATFORM=offscreen python -m hpc_gui --help
+python -m hpc_gui --help
 ```
 
 ## Next steps

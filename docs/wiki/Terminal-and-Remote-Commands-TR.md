@@ -74,6 +74,24 @@ Düşen oturum, nedeniyle birlikte bildirilir ve yeniden bağlanma önerilir —
 tuşuna basın ya da Evet yanıtını verin. Bkz.
 [[Bağlantı ve Profiller|Connecting-and-Profiles-TR]].
 
+## Ekran görüntüleriyle adımlar
+
+### Windows
+
+1. Türkçe Terminal sekmesi
+   ![Türkçe Terminal sekmesi](assets/windows/99-terminal-tr.png)
+
+2. Terminal gönderimi 20 numaralı toplu işi bildiriyor
+   ![Terminal gönderimi 20 numaralı toplu işi bildiriyor](assets/windows/41-submit-terminal.png)
+
+### Ubuntu (Linux)
+
+1. Türkçe Terminal kontrolleri
+   ![Türkçe Terminal kontrolleri](assets/linux/112-terminal-tr.png)
+
+2. Gömülü terminalden toplu iş gönderme
+   ![Gömülü terminalden toplu iş gönderme](assets/linux/23-submit-from-terminal.png)
+
 ## Ayrıca bkz.
 
 [[Betik Düzenleyici|Script-Editor-TR]] · [[X11 Yönlendirme|X11-Forwarding-TR]] · [[Slurm Yardım Kütüphanesi|Slurm-Help-Library-TR]]

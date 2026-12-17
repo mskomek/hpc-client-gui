@@ -2,91 +2,102 @@
 
 > English: [[Settings-Reference]]
 
-**Settings** iletişim kutusundaki her seçenek, iletişim kutusunun kullandığı
-bölümlere göre. Aşağıdaki etiketler arayüzün İngilizce metinleridir.
+Bu sayfada güncel wx Ayarlar ve profil denetimleri listelenir. Varsayılanlar v2
+ayar modelinin ilk değerleridir; profil değerleri seçilen bağlantı profiliyle
+kaydedilir. Ekran görüntülerinde sanal makinelerin mevcut değerleri görünür:
+Jobs & Outputs yenileme aralığı Windows'ta 16, Ubuntu'da 18 saniyeydi; kaynak
+koddaki varsayılan 15 saniyedir.
 
-![Settings Reference](https://raw.githubusercontent.com/wiki/mskomek/hpc-client-gui/assets/settings.png)
+## Aktarımlar ve Dosyalar
 
-*Ayarlar iletişim kutusu: Connection and X11, Jobs & Outputs ve File transfer.*
+| Denetim | Varsayılan | Etkisi |
+|---|---:|---|
+| Varsayılan aktarım türü | Auto | GUI dosya aktarımları için Auto, Binary veya ASCII seçer. |
+| Uzak dizin listeleme önbelleği | Açık | Ziyaret edilen klasör listelerini bellekte tutar; Temizle önbelleği boşaltır. |
+| Aktarımları SHA-256 ile doğrula | Kapalı | Açıkken tamamlanan aktarımları doğrular. |
+| Yükleme planı onayı göster | Açık | Aktarımdan önce yükleme planını gösterir. |
+| Aktarım paralelliği (profil) | 1 | Paralel aktarım kanalı sayısı; profil denetimi 1–16 aralığındadır. |
+| Dosya ilişkilendirmeleri | Yok | Uzantıyı açmak için yüklü yerel program seçin; değiştirilebilir veya temizlenebilir. |
+| Akıllı Aç tercihleri | Uzantı başına kayıtlı seçim yok | Bir uzantıyı sistem uygulamasında mı düzenleyicide mi açacağınızı hatırlar; **Reset Smart Open** tercihleri temizler. |
+| Klavye kısayolları | Platform varsayılanları | Tek bir kısayolu değiştirebilir/sıfırlayabilir veya tümünü varsayılana döndürebilirsiniz. |
+| Aktarım hızı testi boyutu | 8 MiB | Bağlı uzak aktarım testi için 8, 32 veya 100 MiB seçenekleri sunulur. |
+| Varsayılan Home ve Scratch yolları (profil) | Seçili küme şablonundan | Uzak kısayollardır; Sıfırla küme varsayılanlarını geri yükler. |
 
-## Connection and X11
+## İşler ve çıktılar
 
-| Ayar | Ne yapar |
-|---|---|
-| **When X11 is enabled, check/download/start required tools** | Bağlanırken `plink.exe` ve VcXsrv denetlenir. Eksikse onayınızla indirilip başlatılır. |
-| **Close VcXsrv when the app exits** | VcXsrv'i uygulama başlattıysa çıkışta PID ile kapatılır. |
-| **Close X11/SSH processes on exit** | Uygulamanın başlattığı plink/ssh süreçlerini sonlandırır. |
+| Denetim | Varsayılan | Etkisi |
+|---|---:|---|
+| Jobs ve Outputs yenileme aralığı | 15 saniye | Yenileme aralığı, 1–3600 saniye. |
+| Canlı izleme uyarı aralığı | 60 saniye | Uyarı sıklığı; 0 uyarıyı kapatır. |
+| Simge durumuna küçültülünce canlı izlemeyi duraklat | Açık | Küçültülmüşken çıktı izlemeyi duraklatır. |
+| İzleme pencerelerini simge durumunda aç | Açık | Yeni izleme pencerelerini simge durumunda başlatır. |
+| squeue'yu otomatik yenile | Açık | Kuyruktaki/çalışan işleri yeniler. |
+| sacct'i otomatik yenile | Açık | Muhasebe verisini yeniler. |
+| lssrv'yi otomatik yenile | Kapalı | Küme kaynak durumunu yeniler. |
+| sbatch sonrası izleme | Outputs sekmesi | Seçenekler: hiçbiri, Outputs sekmesi, bölünmüş yeni sekmeler, birleşik pencere veya ayrı pencereler. |
 
-X11'in kendisi bağlantı başına etkinleştirilir — bağlantı formundaki **Enable
-X11 forwarding (for GUI apps)** seçeneği. Bkz.
-[[X11 Yönlendirme|X11-Forwarding-TR]].
+## Bağlantı ve X11
 
-## Jobs & Outputs
+| Denetim | Varsayılan | Etkisi |
+|---|---:|---|
+| SSH bağlantı denemesi | 5 | Genel yeniden deneme sayısı; 1–5 aralığı. |
+| SSH zaman aşımı (profil) | 0 / taşıma varsayılanı | Profil denetimi 0–300 saniye; sıfır taşıma varsayılanını kullanır. |
+| Keepalive aralığı (profil) | 30 saniye | Sıfır keepalive'i kapatır; üst sınır 3600 saniyedir. |
+| X11 yönlendirmeyi etkinleştir (profil) | Kapalı | Bu bağlantı için X11'i etkinleştirir. |
+| Güvenilir X11 (profil) | Kapalı | Güvenilir yönlendirmeyi seçer; yalnızca yazılım gerektiriyorsa açın. |
+| When X11 is enabled, set up the built-in X server automatically | Açık | Windows’ta ayrıca kurulmuş VcXsrv algılanınca başlatır. Kılavuz yine de “Built in. Nothing to install.” yazabilir. |
+| Çıkışta VcXsrv'yi kapat | Açık | Uygulamanın başlattığı X sunucusunu çıkışta kapatır. |
+| Çıkışta X11/SSH süreçlerini kapat | Açık | Uygulamanın başlattığı yardımcı süreçleri kapatır. |
+| Panoyu X11 ile paylaş | Kapalı | Uzak X programlarıyla pano paylaşımını açar; X sunucusu başladığında uygulanır. |
+| Harici CLI'nin uzak komutlara erişmesine izin ver | Kapalı | Menü → Ayarlar → Bağlantı ve X11 bölümündedir. Kaydedilmiş profillerle uzak CLI işlemlerine izin verir; profillerde ayrıca izin gerekir. Güvenlik için öntanımlı olarak kapalıdır. |
+| Varsayılan CLI profili | Yok | `--profile` verilmediğinde kullanılan profildir; Bağlantı ve X11 bölümündedir. |
 
-| Ayar | Ne yapar |
-|---|---|
-| **Jobs & Outputs refresh interval (seconds)** | İşler ve çıktılar görünümlerinin yenilenme sıklığı. |
-| **Live tracking warning interval (0 disables)** | Canlı takibin ne sıklıkla uyaracağı; `0` uyarıyı kapatır. |
-| **Pause live following when minimized** | Pencere simge durumundayken canlı çıktı takibini durdurur. |
-| **Open new follow windows minimized** | Yeni takip pencereleri simge durumunda açılır. |
-| **Automatically refresh squeue** | Kuyruk görünümünü aralıkla yeniler. |
-| **Automatically refresh sacct** | Muhasebe görünümünü aralıkla yeniler. |
-| **Automatically refresh lssrv** | Kaynak görünümünü aralıkla yeniler. |
-| **After sbatch submission, show output/error in** | Başarılı gönderimden sonra çıktının nerede takip edileceği. |
+## CLI ve grafikler
 
-Gönderim sonrası takip seçiminin beş değeri vardır:
+| Denetim | Varsayılan | Etkisi |
+|---|---:|---|
+| Bu bağlantının CLI üzerinden kullanılmasına izin ver (profil) | Kapalı | Bağlantı profilini düzenlerken açılır; kaydedilmiş profili CLI uzak işlemleri için seçmeye izin verir. |
+| Terminal grafik modu | Auto | Auto, Compatibility ve Accelerated seçenekleri vardır; Sıfırla Auto'ya döner. |
 
-| Değer | Davranış |
-|---|---|
-| Takipçi açma | İşi kaydeder ve yeniler, geçerli görünümü değiştirmez |
-| Jobs & Outputs — Outputs sekmesi | Var olan Output 1 ve Output 2 panellerinde sürer |
-| Yeni takip sekmesi | Çıktı ve hatayı birlikte taşıyan yeni bir alt sekme |
-| Tek birleşik takip penceresi | İkisini birlikte taşıyan bağımsız bir pencere |
-| Ayrı çıktı ve hata pencereleri | İki bağımsız pencere |
+## Uygula ve sıfırla
 
-Bkz. [[İş Çıktıları|Job-Outputs-TR]].
+Ayarları kaydetmek için **Apply** kullanın. Profil denetimleri seçili bağlantıya
+kaydedilir. Kısayol tercihleri ve yerel dosya ilişkilendirmeleri kendi
+denetimlerinden yönetilir. Bkz. [[CLI Rehberi|CLI-Guide-TR]],
+[[Dosya Aktarımları|File-Transfers-TR]] ve [[X11 Yönlendirme|X11-Forwarding-TR]].
 
-## File transfer
+## Ekran görüntüleriyle adımlar
 
-| Ayar | Ne yapar |
-|---|---|
-| **Default file transfer type** | Binary, ASCII veya otomatik. |
-| **Default Home path** | Dosya yöneticisinin açıldığı uzak home yolu. |
-| **Default Scratch path** | Uzak scratch yolu kısayolu. |
-| **Parallel transfer count** | Kaç paralel yükleme ve indirmenin yalıtılmış kanal kullanacağı. Diğer dosya işlemleri sıralı kalır. |
-| **Use remote directory listing cache** | Gezilen uzak klasörleri bellekte tutar; oluşturma, silme ve yenileme ilgili girdiyi günceller. |
-| **Clear remote directory cache** | Önbelleği hemen boşaltır. |
-| **Show upload plan confirmation** | Aktarım başlamadan önce nelerin yükleneceğini gösterir. |
-| **Verify transfers with SHA-256 after completion** | Bir aktarımı başarılı saymadan önce kaynak ve hedef sağlama toplamlarını karşılaştırır. |
-| **Remote test size** | Hız testinde kullanılan geçici dosya boyutu. |
-| **Run remote transfer speed test** | Uzak arka uçta geçici bir dosyayı yükleyip indirir, doğrular, siler ve yükleme ile indirme hızlarını bildirir. |
-| **Reset to defaults** | Dosya aktarım öntanımlarını geri getirir. |
+### Windows
 
-Bkz. [[Dosya Aktarımları|File-Transfers-TR]].
+1. Türkçe ana menü Ayarlar ve güncelleme denetimini gösteriyor
+   ![Türkçe ana menü Ayarlar ve güncelleme denetimini gösteriyor](assets/windows/102-settings-menu-tr.png)
 
-## Komut satırı erişimi
+2. Türkçe Ayarlar iletişim kutusu
+   ![Türkçe Ayarlar iletişim kutusu](assets/windows/103-settings-tr.png)
 
-| Ayar | Ne yapar |
-|---|---|
-| **Allow external CLI access to remote commands** | **Öntanımlı olarak kapalıdır.** Açıkken, bu uygulamanın komut satırı arayüzünü çalıştıran her yerel süreç kayıtlı profilleri kullanarak uzak komutlara — dosyalar, işler, düzenleme, kabuk, tanılama — grafik oturum olmadan ulaşabilir. |
-| **Default CLI profile** | Bir komut satırı çağrısı `--profile` belirtmediğinde kullanılan profil. Boş bırakılabilir. |
+3. Ayarlar CLI, grafik ve yol varsayılanlarını gösteriyor
+   ![Ayarlar CLI, grafik ve yol varsayılanlarını gösteriyor](assets/windows/57-settings-middle.png)
 
-Dış erişimi bilinçli olarak ve yalnızca yerel süreçlere güvendiğiniz
-makinelerde açın. Bkz. [[Güvenlik Modeli|Security-Model-TR]] ve
-[[CLI Kılavuzu|CLI-Guide-TR]].
+4. Ayarlar klavye kısayolları ve SSH varsayılanlarını gösteriyor
+   ![Ayarlar klavye kısayolları ve SSH varsayılanlarını gösteriyor](assets/windows/58-settings-lower.png)
 
-## Local file associations
+### Ubuntu (Linux)
 
-Dosya yöneticisinden uzak bir dosyayı açtığınızda belirli bir dosya türünü
-hangi yerel programın açacağını seçin. Her ilişki değiştirilebilir veya
-temizlenebilir; ayarlanmamış ilişkiler seçili değil olarak görünür.
+1. Ana menü Ayarlar ve Güncellemeleri Denetle
+   ![Ana menü Ayarlar ve Güncellemeleri Denetle](assets/linux/41-main-menu.png)
 
-## Dil
+2. Türkçe Ayarlar ilk ekranı
+   ![Türkçe Ayarlar ilk ekranı](assets/linux/113-settings-tr.png)
 
-Arayüz dili — Türkçe veya İngilizce — uygulama içinde seçilir ve
-`~/.truba_slurm_gui/language.json` dosyasında saklanır. Bkz.
-[[Arayüz Dili ve i18n|Interface-Language-and-i18n-TR]].
+3. İş, aktarım ve X11 ayarları
+   ![İş, aktarım ve X11 ayarları](assets/linux/43-settings-middle.png)
 
-## Ayrıca bkz.
+4. X11 ve terminal grafik ayarları
+   ![X11 ve terminal grafik ayarları](assets/linux/44-settings-x11.png)
 
-[[Bağlantı ve Profiller|Connecting-and-Profiles-TR]] · [[Dosya Aktarımları|File-Transfers-TR]] · [[Güvenlik Modeli|Security-Model-TR]]
+5. Varsayılan yollar ve sıfırlama kontrolleri
+   ![Varsayılan yollar ve sıfırlama kontrolleri](assets/linux/45-settings-lower.png)
+
+6. Harici CLI erişimini ve varsayılan profili etkinleştir
+   ![Harici CLI erişimini ve varsayılan profili etkinleştir](assets/linux/79-cli-settings-enable.png)

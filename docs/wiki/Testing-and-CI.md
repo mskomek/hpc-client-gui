@@ -10,10 +10,11 @@ CI. No test performs a real cluster operation.
 
 ```bash
 pip install -e .[test]
-PYTHONPATH=src QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q
+PYTHONPATH=src python -m pytest tests/ -q
 ```
 
-`QT_QPA_PLATFORM=offscreen` lets the Qt tests run without a display.
+GUI checks use the wxPython implementation. See the release workflow before
+interpreting a local test run as packaged platform acceptance.
 
 ## Helper checks
 
@@ -47,7 +48,7 @@ upload. See [[Release Process|Release-Process]].
 PYTHONPATH=src python scripts/check_i18n.py
 python scripts/check_branding.py
 python scripts/check_wiki.py
-PYTHONPATH=src QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q
+PYTHONPATH=src python -m pytest tests/ -q
 ```
 
 ## See also
