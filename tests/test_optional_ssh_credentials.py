@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import paramiko
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -15,6 +16,8 @@ from hpc_gui.ssh.client import (
     HostKeyRejectedError,
     SSHClientWrapper,
     SSHConnInfo,
+    _KeyboardInteractiveSource,
+    load_private_key_with_certificate,
 )
 
 
@@ -86,6 +89,7 @@ class OptionalSSHCredentialsTests(unittest.TestCase):
         app_data.start()
         self.addCleanup(app_data.stop)
 
+    @pytest.mark.contract
     def test_empty_username_and_password_use_ssh_defaults(self):
         fake_client = _SSHClient()
         with patch(
@@ -109,6 +113,45 @@ class OptionalSSHCredentialsTests(unittest.TestCase):
         self.assertEqual(fake_client.connect_kwargs["timeout"], 45)
         self.assertEqual(fake_client.connect_kwargs["banner_timeout"], 45)
 
+    @pytest.mark.contract
+    def test_keyboard_interactive_returns_ephemeral_challenge_responses(self):
+        seen = {}
+
+        def handler(title, instructions, prompts):
+            seen.update(title=title, instructions=instructions, prompts=prompts)
+            return ["otp-response"]
+
+        class Transport:
+            def auth_interactive(self, username, callback):
+                self.username = username
+                self.result = callback("MFA", "Choose a factor", [("Code: ", False)])
+                return self.result
+
+        transport = Transport()
+        result = _KeyboardInteractiveSource("user", handler).authenticate(transport)
+
+        self.assertEqual(result, ["otp-response"])
+        self.assertEqual(seen["prompts"], [("Code: ", False)])
+        self.assertEqual(transport.username, "user")
+        self.assertNotIn("otp-response", repr(_KeyboardInteractiveSource("user", handler)))
+
+    @pytest.mark.contract
+    def test_private_key_loads_conventional_openssh_certificate(self):
+        key_path = Path(self._temp.name) / "id_ed25519"
+        cert_path = Path(f"{key_path}-cert.pub")
+        key_path.write_text("private-key-placeholder")
+        cert_path.write_text("ssh-ed25519-cert-v01@openssh.com placeholder")
+        class Key:
+            def load_certificate(self, path):
+                self.certificate_path = path
+
+        key = Key()
+        with patch("hpc_gui.ssh.client.paramiko.PKey.from_path", return_value=key):
+            loaded = load_private_key_with_certificate(str(key_path))
+        self.assertIs(loaded, key)
+        self.assertEqual(loaded.certificate_path, str(cert_path))
+
+    @pytest.mark.unit
     def test_preconnected_socket_is_forwarded_to_paramiko(self):
         fake_client = _SSHClient()
         connected_socket = object()
@@ -126,6 +169,7 @@ class OptionalSSHCredentialsTests(unittest.TestCase):
             wrapper.connect()
 
         self.assertIs(fake_client.connect_kwargs["sock"], connected_socket)
+    @pytest.mark.unit
     def test_key_path_forwards_loaded_key_object_without_secret(self):
         fake_client = _SSHClient()
         sentinel_key = object()
@@ -151,6 +195,7 @@ class OptionalSSHCredentialsTests(unittest.TestCase):
         self.assertIs(fake_client.connect_kwargs["pkey"], sentinel_key)
         self.assertNotIn("password", fake_client.connect_kwargs)
 
+    @pytest.mark.contract
     def test_key_path_loads_non_rsa_key_from_disk(self):
         from tempfile import TemporaryDirectory
 
@@ -175,6 +220,7 @@ class OptionalSSHCredentialsTests(unittest.TestCase):
         self.assertIsInstance(fake_client.connect_kwargs["pkey"], paramiko.ECDSAKey)
         self.assertNotIn("password", fake_client.connect_kwargs)
 
+    @pytest.mark.unit
     def test_keepalive_is_bounded_and_applied_to_transport(self):
         for value, expected in ((30, 30), (120, 120), (0, 0), (-10, 0), (999999, 3600), ("oops", 30)):
             with self.subTest(value=value):
@@ -192,6 +238,7 @@ class OptionalSSHCredentialsTests(unittest.TestCase):
                     ).connect()
                 self.assertEqual(fake_client.transport.keepalive_calls, [expected])
 
+    @pytest.mark.contract
     def test_strict_host_key_policy_loads_system_keys_and_applies_reject(self):
         fake_client = _SSHClient()
         with patch(
@@ -210,6 +257,7 @@ class OptionalSSHCredentialsTests(unittest.TestCase):
         self.assertTrue(fake_client.system_host_keys_loaded)
         self.assertIsInstance(fake_client.applied_policy, paramiko.RejectPolicy)
 
+    @pytest.mark.contract
     def test_unknown_host_key_can_save_once_or_cancel(self):
         fake_client = _SSHClient()
         key = paramiko.ECDSAKey.generate()
@@ -241,6 +289,7 @@ class OptionalSSHCredentialsTests(unittest.TestCase):
         self.assertEqual(fake_client.saved_host_keys, [known_hosts])
         self.assertEqual(len(fake_client.host_keys.entries), 1)
 
+    @pytest.mark.contract
     def test_changed_host_key_is_rejected(self):
         fake_client = _SSHClient()
         expected = paramiko.ECDSAKey.generate()

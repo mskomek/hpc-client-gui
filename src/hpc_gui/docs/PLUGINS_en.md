@@ -5,17 +5,19 @@ packages that provide cluster profiles, job templates, and lint rules.
 Plugin API v1 distributes data only — no Python code, scripts, or binaries
 are ever downloaded or executed by the plugin system.
 
-## The Plugins button
+## Opening the Plugin Manager
 
-The top-right control strip contains a **Plugins** button (between Update
-and Send Logs). It opens the Plugin Manager with three tabs:
+The menubar **Plugins** menu opens the Plugin Manager with three tabs:
 
-- **Discover** — browse the official registry catalog. Loading starts
-  automatically when the manager opens (status shows *Loading plugins…*,
-  then *Online*, *Cached*, or *Offline*); Refresh re-checks manually.
-- **Installed** — see installed versions, enable/disable, or remove plugins.
-- **Updates** — compatible newer versions appear here; updating is always
-  your explicit choice (no auto-update).
+- **Browse & Install...** opens the **Discover** tab — browse the official
+  registry catalog. Loading starts automatically when the manager opens
+  (status shows *Loading plugins…*, then *Online*, *Cached*, or *Offline*);
+  Refresh re-checks manually.
+- **Manage Installed...** opens the **Installed** tab — see installed
+  versions, enable/disable, or remove plugins.
+- **Check for Plugin Updates...** opens the **Updates** tab — compatible
+  newer versions appear here; updating is always your explicit choice
+  (no auto-update).
 
 Each Discover card shows the plugin name and version, publisher, a short
 description, translated capability badges (*Cluster profiles*, *Job
@@ -111,6 +113,97 @@ uses reviewed application-owned backends, and a local profile cannot define a
 quota command, parser, hook, or executable provider content. With no supported
 backend, storage still works and quota performs no remote work.
 
+## Provider authoring: text, paths, and optional metadata
+
+Provider JSON is UTF-8. All manifest, profile, label, description, and path
+values are textual `str` values inside the application; use names such as
+`Çalışmalar_日本語` directly. `bytes` belongs only at an I/O or integrity
+boundary (for example, downloading a payload or calculating its SHA-256).
+Do not decode and re-encode a path through Latin-1, the Windows code page, or
+an `errors="ignore"`/`errors="replace"` conversion.
+
+Remote paths are data, not shell fragments. Keep them in `paths` or
+`storage[].path_template` and use the documented `{user}`, `{project}`, and
+`{account}` placeholders. The application resolves the placeholders and owns
+quoting for scheduler commands. Provider data must not add `shell`, `exec`,
+`callback`, or arbitrary command fields; only the application's allow-listed
+Slurm templates are accepted.
+
+`storage` is passive display/policy metadata. `quota_sources` is optional:
+omit it or leave it empty when the site has no reviewed quota source. A
+missing quota definition performs no quota request, probe, retry, `df`, `du`,
+or `find` fallback. Never invent quota values or copy a command from another
+site. Labels may be localized with `en` and `tr` values.
+
+Minimal Unicode profile example:
+
+```json
+{
+  "schema_version": 2,
+  "profile_id": "example_unicode",
+  "name": "Çalışma Kümesi 日本語",
+  "scheduler": "slurm",
+  "paths": {
+    "home_dir": "/home/{user}",
+    "scratch_dir": "/scratch/{user}/Çalışmalar_日本語"
+  },
+  "storage": [
+    {
+      "id": "scratch",
+      "label": "Scratch / Çalışmalar 日本語",
+      "kind": "scratch",
+      "path_template": "/scratch/{user}/Çalışmalar_日本語",
+      "access_context": "shared"
+    }
+  ]
+}
+```
+
+## Plugin manifest authoring
+
+Every plugin version ships a `manifest.json` that the loader validates
+before anything else. Required keys (`schema_version`, `plugin_api`, `id`,
+`name`, `version`, `publisher`, `license`, `description`, `requires_app`,
+`capabilities`, `entrypoints`, `files`):
+
+- `schema_version` is `1`.
+- `plugin_api` is `1` (data-only plugins). The numeric marker `2` is
+  accepted only for application-approved trusted tools and never grants
+  code execution by itself.
+- `id` is a dotted reverse-DNS identity such as `org.hpcclient.truba`
+  (lowercase, segments separated by dots). Free-form display names are
+  rejected: two plugins must never silently shadow each other.
+- `name` is the human label (at most 128 characters); `version` is a
+  semantic version (`1.0.0`); `requires_app` is the compatible app range
+  (for example `>=1.3.0`) and incompatible plugins are reported with a
+  clear rejected status instead of loading.
+- `capabilities` names what the plugin provides: `cluster-profile`,
+  `lint-rules`, `job-template`, `application-tools`, `linter-tool`.
+- `entrypoints` maps each capability to its declarative payload path
+  (for example `{"cluster_profiles": ["cluster-profile.json"]}`). Paths
+  are relative, forward-slash separated, and must stay inside the package;
+  they are never imported or executed.
+- `files` lists every payload with its `path`, SHA-256 `sha256`, byte
+  `size`, and `role`. Declared files are re-verified on every load and
+  undeclared extra files are rejected.
+
+Optional advisory keys (`provider_ids`, `optional_dependencies`) document
+intent but never grant loading, execution, or capability by themselves:
+
+- `provider_ids` lists provider ids the plugin documents (for example
+  `["truba"]`). A plugin registers a provider only through its
+  `cluster-profile` payload and capability declaration, never through
+  this list alone.
+- `optional_dependencies` lists ids (or `{"id", "version"}` objects) the
+  plugin was tested with. A missing or invalid optional dependency is
+  reported as a diagnostic; the declaring plugin still loads normally and
+  host startup is never blocked.
+
+Any malformed manifest, incompatible API marker, or failed integrity check
+is recorded as a contained diagnostic naming `plugin_id@version` and only
+that plugin version is skipped — unrelated plugins and the core app always
+finish loading.
+
 ## Job templates and lint
 
 Plugins can deliver job script templates (*New from Template...* in the
@@ -125,15 +218,15 @@ For provider authoring, use the authoritative
 The [plugin request form](https://github.com/mskomek/hpc-client-gui-plugins/issues/new?template=plugin-request.yml)
 is available if you want to request a provider without authoring its profile.
 
-## Linter tools (Plugin API v2)
+## Trusted tools
 
-The Plugin API v2 contract is ready for the official registry to publish
-**linter tools**: optional plugins that ship a hash-verified, pure-Python
-analysis engine inside the usual manifest/installer verification chain.
+ANSYS Lint is a separately reviewed **Trusted Tool**, not a generic
+executable plugin. Its identity is application-approved and its code is
+loaded only after the usual manifest/file hash checks.
 Nothing runs at install time - the engine loads only when you open it,
 and every byte is pinned by SHA-256 exactly like declarative data.
 
-The first planned linter tool is **ANSYS Script & Journal Linter**
+The current tool is **ANSYS Script & Journal Linter**
 (`org.hpcclient.ansyslint`). It is an *unofficial* offline checker for
 Ansys journals and scripts: Fluent journals (TUI/Scheme), Workbench
 `.wbjn` files including nested `SendCommand` payloads, Mechanical APDL

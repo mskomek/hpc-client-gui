@@ -1,0 +1,218 @@
+{
+  "schema": "hpc-client-gui.assistant-observed-vm-gui/1",
+  "classification": "assistant-observed",
+  "record_type": "bounded-packaged-gui-smoke",
+  "result": "PASS_WITH_LIMITATIONS",
+  "manual_acceptance_record": false,
+  "official_M01_M10_mapping": false,
+  "release_version": "1.5.9",
+  "candidate_commit": "0f5e0f3de56ec0b679be957d336b8ec6c24ba174",
+  "candidate_release_run_id": "49488998312",
+  "package_input_fingerprint": "49af4b39c6ba14afaf24d1fcf0b2462932cfbe8eebba88f5d0adae58200dd248",
+  "tested_at_utc": "2026-12-15T12:05:32Z",
+  "package": {
+    "platform": "windows",
+    "sha256": "11b54cb2b46e70fea224ceee5a6d46062b6900588798f2dda8cddea4f0509908",
+    "executable_sha256": "2cfcbf5f288c88ce0db2a8d8eb9eaac7a243a5938c0ab988af548b3465280b18",
+    "sbom_sha256": "908e2f85911ff018c623dbd22853b24e8a815717a09130c7d9275ae5eec1a607"
+  },
+  "execution": {
+    "vm": "Windows11",
+    "guest_identity": "test\\home",
+    "explorer_session_id": 2,
+    "runner": "Invoke-Windows11Interactive.ps1",
+    "runner_id": "90bd63d9da0d486b8ef327d9a18df001",
+    "started_utc": "2026-12-15T12:05:20.0934003Z",
+    "task_started_utc": "2026-12-15T12:05:32.3788152Z",
+    "exit_code": 0,
+    "timeout": false,
+    "cleanup_status": "completed",
+    "host_guest_executable_and_sbom_hashes_match": true,
+    "isolated_profile": true,
+    "isolated_local_files_directory": true,
+    "evidence_refs": [
+      {
+        "path": "windows/runner-result.json",
+        "sha256": "683260833232dcc70cec65862d2921e28547fbda9f8163b384813e2cabfd4925"
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "W01",
+      "title": "Launch and version",
+      "status": "PASS",
+      "observed": "Packaged app opened; title showed HPC Client GUI 1.5.9.",
+      "evidence_refs": [
+        {
+          "path": "windows/M01_launch.png",
+          "sha256": "f47ccb3aa4241516a0c5cafc98ae060c72d697adce3399b1dd1bbb5aac8ca485"
+        },
+        {
+          "path": "windows/M01_launch.uia.json",
+          "sha256": "8356ed58881d4ca383dae7395bc7e5d20baefe5e178fbd7c25321e1329092e86"
+        }
+      ],
+      "evidence_sha256": "53d61667cfd44cbddb1d9b36f54245e7352b87e52871bf3110b85ea250bff2a9"
+    },
+    {
+      "id": "W02",
+      "title": "Main navigation",
+      "status": "PASS",
+      "observed": "Connection, Terminal, Jobs, Directories, Files, Script Editor and Logs tabs were reachable.",
+      "evidence_refs": [
+        {
+          "path": "windows/M02_connection.png",
+          "sha256": "3b24c6b98447962dc600e2717fe19b4e61d4a4e59e5e524659d88139fd986675"
+        },
+        {
+          "path": "windows/M04_terminal.png",
+          "sha256": "173c45ad4fc5abd2eca355acf56997d64fde55ecdd2becab9bf307b1d0a9645a"
+        },
+        {
+          "path": "windows/M05_jobs.png",
+          "sha256": "b15c26cc93ba0094b831dba227aed3521bd6d1ea56008099371c57fe911821a2"
+        }
+      ],
+      "evidence_sha256": "992b1eb79608bff33a5d4e6aca786e22e8fba4ca4ebad6c770855fcebb0b6131"
+    },
+    {
+      "id": "W03",
+      "title": "Connection form",
+      "status": "PASS",
+      "observed": "Blank connection form opened and was cancelled without saving or connecting.",
+      "evidence_refs": [
+        {
+          "path": "windows/M03_connection_form.png",
+          "sha256": "060d53a3b3943e89abeac1b58dc38dc349572d39337c5e6556d797ff375ed06a"
+        },
+        {
+          "path": "windows/M03_connection_cancelled.png",
+          "sha256": "ffa2b443c0916341aae15015b260b978ce3d7bf1a0501d6ca04272ef48e8bd67"
+        }
+      ],
+      "evidence_sha256": "faafb5c1df3fe0f21add80ea6075e5da86ab06c2b73e31d38bce5e62653ec90b"
+    },
+    {
+      "id": "W04",
+      "title": "Disconnected terminal",
+      "status": "PASS",
+      "observed": "Terminal view rendered in disconnected state; no shell or endpoint session started.",
+      "evidence_refs": [
+        {
+          "path": "windows/M04_terminal.png",
+          "sha256": "173c45ad4fc5abd2eca355acf56997d64fde55ecdd2becab9bf307b1d0a9645a"
+        }
+      ],
+      "evidence_sha256": "22d93810d274815a841e929631be14b675c3c0a9426c0770b6e91bb2c997e4d4"
+    },
+    {
+      "id": "W05",
+      "title": "Jobs view",
+      "status": "PASS",
+      "observed": "Jobs view rendered with no active jobs; no job action was invoked.",
+      "evidence_refs": [
+        {
+          "path": "windows/M05_jobs.png",
+          "sha256": "b15c26cc93ba0094b831dba227aed3521bd6d1ea56008099371c57fe911821a2"
+        }
+      ],
+      "evidence_sha256": "4c36e2d3cf3aa1498ef335e97c4da4faa9873bdad19cb4e416eb019283379231"
+    },
+    {
+      "id": "W06",
+      "title": "Directories and files",
+      "status": "PASS",
+      "observed": "Directories and Files views rendered with isolated empty/local panes and no remote transfer.",
+      "evidence_refs": [
+        {
+          "path": "windows/M06_directories.png",
+          "sha256": "8e05088ca5ca593f6fa057b9c5e40ff0ecffdd2658fa47b9acb0bb9dbc987b16"
+        },
+        {
+          "path": "windows/M06_files.png",
+          "sha256": "96b96f0a379f96f3aa33c078953f1423abbe9ba86e8fcce3336b802ee7e49295"
+        }
+      ],
+      "evidence_sha256": "a2630e444ddef239aae78f9e4c895ad6cc4b18fd75370199f837ba44d8bb1d3a"
+    },
+    {
+      "id": "W07",
+      "title": "Editor lint and discard",
+      "status": "PASS",
+      "observed": "Harmless echo line passed lint and was discarded on close; Save and Send were not used.",
+      "evidence_refs": [
+        {
+          "path": "windows/M07_editor.png",
+          "sha256": "e7707fa2dacf8097c6d557a8c1f36267f7b08028411c29b241cbbb91486e7aa9"
+        },
+        {
+          "path": "windows/M07_lint.png",
+          "sha256": "d9c9f98a4a41bb1d438ffcc0082c94829705348c729541609792951c7359f637"
+        },
+        {
+          "path": "windows/M10_close_prompt.png",
+          "sha256": "a891d829f366f152d46ce53d2c7537f61c64f7dc5dc816aff86d55a2dbf71e71"
+        }
+      ],
+      "evidence_sha256": "56b713d03ec21d37b117333bcf3cc60e28a142e13c754ca5d4e73efbe362a9fa"
+    },
+    {
+      "id": "W08",
+      "title": "Plugin manager",
+      "status": "PASS",
+      "observed": "Plugin manager opened and reported no installed plugins; no install or update was used.",
+      "evidence_refs": [
+        {
+          "path": "windows/M08_plugins.png",
+          "sha256": "4b324b707f1bf785987ae7712491098b7a4c24b57c4e471dbee917af80a71db0"
+        }
+      ],
+      "evidence_sha256": "fb07fc0242a7f8413f78f1bb789208dd993b998b461fd214db7f8ac88aca5999"
+    },
+    {
+      "id": "W09",
+      "title": "Settings and logs",
+      "status": "PASS",
+      "observed": "Default settings and fresh isolated startup logs were inspected without applying changes.",
+      "evidence_refs": [
+        {
+          "path": "windows/M09_settings.png",
+          "sha256": "f961004660ace0753cdacbea981467f912214c5d89497db409f9856f56cac854"
+        },
+        {
+          "path": "windows/M09_logs.png",
+          "sha256": "1e731ceba4b8ae23e9dbad887408f5724b305032e3b28833b7ac59d1ad57d52f"
+        }
+      ],
+      "evidence_sha256": "3d3217e48caa2613db767b0dd26faf57b2fa22e33d819abc0859bf14d3b47082"
+    },
+    {
+      "id": "W10",
+      "title": "Locale and close",
+      "status": "PASS",
+      "observed": "Turkish and English views were observed; save prompt was answered No and runner exited cleanly.",
+      "evidence_refs": [
+        {
+          "path": "windows/M10_language_tr.png",
+          "sha256": "36624dd7ee0f84f9d47866e51c01ccff77c6ed04e5094ee5b23102da70a61723"
+        },
+        {
+          "path": "windows/M10_language_en.png",
+          "sha256": "1e731ceba4b8ae23e9dbad887408f5724b305032e3b28833b7ac59d1ad57d52f"
+        },
+        {
+          "path": "windows/M10_close_prompt.png",
+          "sha256": "a891d829f366f152d46ce53d2c7537f61c64f7dc5dc816aff86d55a2dbf71e71"
+        }
+      ],
+      "evidence_sha256": "5275377d09d079e4421bc5c9a417141e510aeedbb14d732d291d4cdbf1ffc16d"
+    }
+  ],
+  "limitations": [
+    "This is assistant-observed bounded GUI smoke evidence, not a human manual-acceptance record.",
+    "No live TRUBA/HPC connection, remote filesystem operation, transfer, job submission, or job action was performed.",
+    "The local W01-W10 smoke labels do not claim the repository manual acceptance scenarios M01-M10."
+  ],
+  "record_sha256": "fbdd532898657d560b7986991b852b94d923607f7fed502d335a949e84b5373e"
+}

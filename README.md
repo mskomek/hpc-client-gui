@@ -53,8 +53,6 @@ Current packages are available from the:
 | macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg`          | Open DMG and drag to Applications |
 | macOS 13+ Intel          | `hpc-client-gui_macos_x86_64.dmg`         | Open DMG and drag to Applications |
 | Linux x86_64           | `hpc-client-gui-<version>-x86_64.AppImage` | Make executable and run              |
-| Debian / Ubuntu x86_64 | `hpc-client-gui_<version>_amd64.deb`       | Install the `.deb` package           |
-| Linux / Flatpak        | `hpc-client-gui-<version>-x86_64.flatpak`  | Install and run the Flatpak bundle   |
 
 Where provided, release assets also include **SHA-256 checksum files**. Each
 release also publishes a `MANIFEST.json` inventory (size + SHA-256 per asset),
@@ -99,20 +97,13 @@ Python, PuTTY/plink, and VcXsrv are **not required for normal SSH, file-transfer
 
 ## Linux quick start
 
-Download the AppImage, `.deb`, or Flatpak package from the [latest release](https://github.com/mskomek/hpc-client-gui/releases/latest).
+Download the Linux AppImage from the [latest release](https://github.com/mskomek/hpc-client-gui/releases/latest).
 
 ### AppImage
 
 ```bash
 chmod +x hpc-client-gui-*-x86_64.AppImage
 ./hpc-client-gui-*-x86_64.AppImage
-```
-
-### Flatpak
-
-```bash
-flatpak install --user ./hpc-client-gui-*-x86_64.flatpak
-flatpak run io.github.mskomek.HpcClientGui
 ```
 
 ### Terminal graphics troubleshooting
@@ -183,8 +174,9 @@ The GUI can be used to:
 
 HPC Client GUI has a first-class, declarative plugin ecosystem backed by the
 official registry [hpc-client-gui-plugins](https://github.com/mskomek/hpc-client-gui-plugins).
-Open it via the top-right **Plugins** button. From the Plugin Manager's
-**Discover** tab you can install:
+Open it from the menubar **Plugins** menu (**Browse & Install...**,
+**Manage Installed...**, **Check for Plugin Updates...**). From the Plugin
+Manager's **Discover** tab you can install:
 
 * **Cluster profiles** — ready-made site/scheduler definitions (for example
   TRUBA) with paths and command templates.
@@ -326,7 +318,8 @@ report template live in
 
 * Python 3.14.x
 * Git
-* A desktop environment supported by PySide6
+* A desktop environment supported by wxPython (wxWidgets; V2 production
+  runtime — Qt/PySide6 is legacy-only and not required)
 
 Clone:
 
@@ -335,7 +328,8 @@ git clone https://github.com/mskomek/hpc-client-gui.git
 cd hpc-client-gui
 ```
 
-Create a virtual environment:
+Create a virtual environment (the `python` used here must be 3.14.x —
+check with `python --version`; on Windows `py -3.14 -m venv .venv`):
 
 ```bash
 python -m venv .venv

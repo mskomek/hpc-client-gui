@@ -6,10 +6,15 @@ import os
 import posixpath
 import stat as pystat
 import tempfile
-from ftplib import FTP, error_perm
+from ftplib import error_perm
 from typing import List, Tuple
 
-from hpc_gui.services.files_base import FilesBackend, RemoteEntry
+from hpc_gui.services.files_base import RESUME_DEST_LARGER, FilesBackend, RemoteEntry
+from hpc_gui.services.files_ftp_abort import (
+    TrackedFTP as _TrackedFTP,
+    register_transfer_context as _register_ftp_context,
+    release_transfer_context as _release_ftp_context,
+)
 
 
 def _norm(path: str) -> str:
@@ -54,6 +59,7 @@ class FTPFilesBackend(FilesBackend):
         username: str = "",
         password: str = "",
         timeout: float = 20.0,
+        transfer_context=None,
     ) -> None:
         self._host = host
         self._port = int(port)
@@ -61,26 +67,44 @@ class FTPFilesBackend(FilesBackend):
         self._password = password or ""
         self._timeout = float(timeout)
         self._closed = False
+        self._transfer_context = transfer_context
         # FTP control commands and directory listings must use UTF-8.  This
         # keeps Windows local paths and Turkish remote names (ç, ğ, ı, İ, ö,
         # ş, ü) as Python ``str`` values end to end instead of falling back to
         # a platform code page.
-        self.ftp = FTP(encoding="utf-8")
-        self.ftp.connect(self._host, self._port, timeout=self._timeout)
-        self.ftp.login(self._username, self._password)
+        self.ftp = _TrackedFTP(encoding="utf-8")
         try:
-            self.ftp.sendcmd("OPTS UTF8 ON")
+            self.ftp.connect(self._host, self._port, timeout=self._timeout)
+            _register_ftp_context(self.ftp, transfer_context)
+            self.ftp.login(self._username, self._password)
         except Exception:
-            # Some older FTP servers do not implement the option but still
-            # accept UTF-8 paths.  Keep the client encoding explicitly UTF-8.
-            pass
-        self.ftp.voidcmd("TYPE I")
+            try:
+                self.ftp.close()
+            except Exception:
+                pass
+            _release_ftp_context(self.ftp, transfer_context)
+            raise
         try:
-            self.ftp.set_pasv(True)
+            try:
+                self.ftp.sendcmd("OPTS UTF8 ON")
+            except Exception:
+                # Some older FTP servers do not implement the option but still
+                # accept UTF-8 paths.  Keep the client encoding explicitly UTF-8.
+                pass
+            self.ftp.voidcmd("TYPE I")
+            try:
+                self.ftp.set_pasv(True)
+            except Exception:
+                pass
         except Exception:
-            pass
+            try:
+                self.ftp.close()
+            except Exception:
+                pass
+            _release_ftp_context(self.ftp, transfer_context)
+            raise
 
-    def open_transfer_backend(self) -> "FTPFilesBackend":
+    def open_transfer_backend(self, *, transfer_context=None) -> "FTPFilesBackend":
         """Return an isolated backend (own connection) for one transfer.
 
         Used by the transfer queue so each worker thread gets private
@@ -93,6 +117,7 @@ class FTPFilesBackend(FilesBackend):
             username=self._username,
             password=self._password,
             timeout=self._timeout,
+            transfer_context=transfer_context,
         )
 
     def close(self) -> None:
@@ -106,6 +131,8 @@ class FTPFilesBackend(FilesBackend):
                 self.ftp.close()
             except Exception:
                 pass
+        finally:
+            _release_ftp_context(self.ftp, getattr(self, "_transfer_context", None))
 
     def listdir(self, remote_dir: str) -> List[str]:
         return [entry.name for entry in self.listdir_entries(remote_dir)]
@@ -195,11 +222,31 @@ class FTPFilesBackend(FilesBackend):
     def read_text(self, remote_path: str) -> str:
         chunks: list[bytes] = []
         self.ftp.retrbinary(f"RETR {_norm(remote_path)}", chunks.append)
-        return b"".join(chunks).decode("utf-8", errors="replace")
+        return b"".join(chunks).decode("utf-8")
+
+    def read_text_document(self, remote_path: str) -> tuple[str, str]:
+        from hpc_gui.services.file_open import decode_text_with_encoding
+
+        chunks: list[bytes] = []
+        self.ftp.retrbinary(f"RETR {_norm(remote_path)}", chunks.append)
+        return decode_text_with_encoding(b"".join(chunks), name=remote_path)
 
     def write_text(self, remote_path: str, text: str) -> None:
         with tempfile.NamedTemporaryFile(delete=False) as tmp:
             tmp.write(text.encode("utf-8"))
+            tmp_path = tmp.name
+        try:
+            self.upload(tmp_path, remote_path)
+        finally:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+    def write_text_document(self, remote_path: str, text: str, encoding: str) -> None:
+        payload = text.encode(encoding)
+        with tempfile.NamedTemporaryFile(delete=False) as tmp:
+            tmp.write(payload)
             tmp_path = tmp.name
         try:
             self.upload(tmp_path, remote_path)
@@ -227,8 +274,33 @@ class FTPFilesBackend(FilesBackend):
             raise FileNotFoundError(remote_path)
         return size, mtime
 
-    def download(self, remote_path: str, local_path: str, progress_cb=None) -> None:
+    def download(self, remote_path: str, local_path: str, progress_cb=None, *, transfer_context=None) -> None:
+        try:
+            self._download(remote_path, local_path, progress_cb, resume=False, transfer_context=transfer_context)
+        finally:
+            if transfer_context is not None:
+                transfer_context.set_phase("finalizing")
+            _release_ftp_context(self.ftp, transfer_context, release_control=False)
+
+    def resume_download(self, remote_path: str, local_path: str, progress_cb=None, *, transfer_context=None) -> None:
+        try:
+            self._download(remote_path, local_path, progress_cb, resume=True, transfer_context=transfer_context)
+        finally:
+            if transfer_context is not None:
+                transfer_context.set_phase("finalizing")
+            _release_ftp_context(self.ftp, transfer_context, release_control=False)
+
+    def _download(self, remote_path: str, local_path: str, progress_cb=None, *, resume: bool, transfer_context=None) -> None:
+        """Download a remote file.
+
+        ``resume=False`` issues ``RETR`` without ``REST`` into a truncated local
+        file. ``resume=True`` continues from the existing local size via ``REST``
+        when the local file is a strict prefix of the remote one.
+        """
         remote_path = _norm(remote_path)
+        _register_ftp_context(self.ftp, transfer_context)
+        if transfer_context is not None:
+            transfer_context.set_phase("transferring")
         self.ftp.voidcmd("TYPE I")
         remote_size, _ = self.stat(remote_path)
         local_size = 0
@@ -236,30 +308,57 @@ class FTPFilesBackend(FilesBackend):
             local_size = os.path.getsize(local_path)
         except Exception:
             local_size = 0
-        if local_size == remote_size and remote_size > 0:
-            if progress_cb is not None:
-                progress_cb(remote_size, remote_size)
-            return
+        if resume:
+            if local_size == remote_size and remote_size > 0:
+                if progress_cb is not None:
+                    progress_cb(remote_size, remote_size)
+                return
+            if local_size > remote_size:
+                raise ValueError(RESUME_DEST_LARGER.format(path=local_path))
         os.makedirs(os.path.dirname(local_path) or ".", exist_ok=True)
-        mode = "ab" if 0 < local_size < remote_size else "wb"
+        mode = "ab" if resume and 0 < local_size < remote_size else "wb"
         transferred = local_size if mode == "ab" else 0
 
         def on_chunk(chunk: bytes) -> None:
             nonlocal transferred
             handle.write(chunk)
             transferred += len(chunk)
-            if progress_cb is not None:
-                progress_cb(transferred, remote_size)
+            if progress_cb is not None and progress_cb(transferred, remote_size) is False:
+                raise InterruptedError("download cancelled")
 
-        with open(local_path, mode) as handle:
-            self.ftp.retrbinary(
-                f"RETR {remote_path}",
-                on_chunk,
-                rest=local_size if mode == "ab" else None,
-            )
+        try:
+            with open(local_path, mode) as handle:
+                self.ftp.retrbinary(
+                    f"RETR {remote_path}",
+                    on_chunk,
+                    rest=local_size if mode == "ab" else None,
+                )
+        finally:
+            _release_ftp_context(self.ftp, transfer_context, release_control=False)
 
-    def upload(self, local_path: str, remote_path: str, progress_cb=None) -> None:
+    def upload(self, local_path: str, remote_path: str, progress_cb=None, *, transfer_context=None) -> None:
+        try:
+            self._upload(local_path, remote_path, progress_cb, resume=False, transfer_context=transfer_context)
+        finally:
+            _release_ftp_context(self.ftp, transfer_context, release_control=False)
+
+    def resume_upload(self, local_path: str, remote_path: str, progress_cb=None, *, transfer_context=None) -> None:
+        try:
+            self._upload(local_path, remote_path, progress_cb, resume=True, transfer_context=transfer_context)
+        finally:
+            _release_ftp_context(self.ftp, transfer_context, release_control=False)
+
+    def _upload(self, local_path: str, remote_path: str, progress_cb=None, *, resume: bool, transfer_context=None) -> None:
+        """Upload a local file.
+
+        ``resume=False`` always issues ``STOR`` from local byte zero.
+        ``resume=True`` issues ``APPE`` from the existing remote size when the
+        remote file is a strict prefix of the local one.
+        """
         remote_path = _norm(remote_path)
+        _register_ftp_context(self.ftp, transfer_context)
+        if transfer_context is not None:
+            transfer_context.set_phase("transferring")
         self.ftp.voidcmd("TYPE I")
         self._ensure_parent_dirs(remote_path)
         local_size = os.path.getsize(local_path)
@@ -268,11 +367,14 @@ class FTPFilesBackend(FilesBackend):
             remote_size, _ = self.stat(remote_path)
         except Exception:
             remote_size = 0
-        if remote_size == local_size and local_size > 0:
-            if progress_cb is not None:
-                progress_cb(local_size, local_size)
-            return
-        command = "APPE" if 0 < remote_size < local_size else "STOR"
+        if resume:
+            if remote_size == local_size and local_size > 0:
+                if progress_cb is not None:
+                    progress_cb(local_size, local_size)
+                return
+            if remote_size > local_size:
+                raise ValueError(RESUME_DEST_LARGER.format(path=remote_path))
+        command = "APPE" if resume and 0 < remote_size < local_size else "STOR"
         sent = remote_size if command == "APPE" else 0
 
         def on_chunk(chunk: bytes) -> None:
@@ -281,10 +383,14 @@ class FTPFilesBackend(FilesBackend):
             if progress_cb is not None:
                 progress_cb(sent, local_size)
 
-        with open(local_path, "rb") as handle:
-            if command == "APPE":
-                handle.seek(remote_size)
-            self.ftp.storbinary(f"{command} {remote_path}", handle, callback=on_chunk)
+        try:
+            with open(local_path, "rb") as handle:
+                if command == "APPE":
+                    handle.seek(remote_size)
+                self.ftp.storbinary(f"{command} {remote_path}", handle, callback=on_chunk)
+        finally:
+            _release_ftp_context(self.ftp, transfer_context, release_control=False)
+
 
     def remove(self, remote_path: str, recursive: bool = False) -> None:
         remote_path = _norm(remote_path)
@@ -305,8 +411,6 @@ class FTPFilesBackend(FilesBackend):
         if remote_dir == "/":
             return
         self._ensure_parent_dirs(posixpath.join(remote_dir, "placeholder"))
-        if not self.exists(remote_dir):
-            self.ftp.mkd(remote_dir)
 
     def copy(self, src_remote_path: str, dst_remote_path: str, recursive: bool = False) -> None:
         src = _norm(src_remote_path)
@@ -367,9 +471,13 @@ class FTPFilesBackend(FilesBackend):
         current = ""
         for part in parts:
             current = _norm(posixpath.join(current, part))
-            if not self.exists(current):
-                try:
-                    self.ftp.mkd(current)
-                except error_perm:
-                    if not self.exists(current):
-                        raise
+            if self.is_dir(current):
+                continue
+            if self.exists(current):
+                raise NotADirectoryError(current)
+            try:
+                self.ftp.mkd(current)
+            except error_perm:
+                # A concurrent mkdir is benign only if it made a directory.
+                if not self.is_dir(current):
+                    raise

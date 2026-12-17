@@ -2,90 +2,95 @@
 
 > Türkçe: [[X11-Forwarding-TR]]
 
-X11 forwarding displays a remote **graphical** application — MATLAB, ParaView,
-and the like — on your local screen. It is **not** needed for batch jobs,
-terminal workloads, file transfers, or job management, and it costs nothing to
-leave off.
+X11 forwarding shows a remote **graphical** program on your own screen, for
+example MATLAB or ParaView. You do **not** need it for batch jobs, terminal
+work, file transfers or job management. Leaving it off costs nothing.
 
-X11 runs in the background. There is no dedicated X11 tab: you enable it on the
-connection and launch graphical applications as commands.
+X11 works inside the normal terminal session, the way MobaXterm does it. There
+is no separate X11 tab: you tick X11 in the connection profile, connect, and
+then type the graphical program's command in the terminal.
 
-## Enabling it
+## Step by step
 
-**Enable X11 forwarding (for GUI apps)** on the connection form. Three related
-options live in Settings, under Connection and X11:
+1. Open the connection profile and tick **Enable X11 forwarding (for GUI apps)**.
+2. Connect. The terminal shows a status line, for example
+   `[X11] Ready (restricted)`.
+3. Type a graphical program in the terminal, for example `xclock`. Its window
+   opens on your desktop.
 
-- **When X11 is enabled, check/start required tools** — on Connect, installed
-  helpers are checked and started. Missing tools open their official download
-  page; executables are not downloaded or run automatically.
-- **Close VcXsrv when the app exits** — if the application started VcXsrv, it
-  is closed by PID.
-- **Close X11/SSH processes on exit** — the plink/ssh processes the application
-  started are terminated.
+## Testing that it works
 
-## Windows: plink + VcXsrv
+Check the connection first:
 
-On Windows the path is `plink.exe -X` together with **VcXsrv** as the X server
-listening on `127.0.0.1:6000`.
+```bash
+echo $DISPLAY
+```
 
-**Neither is bundled in the executable.** Install both from their official
-download pages. VcXsrv is started without `-ac`, so X access control is not
-disabled.
+This should print something like `localhost:10.0`. If it prints nothing,
+forwarding was not set up; see the terminal's `[X11]` line for the reason.
 
-Password authentication requires Plink's `-pw` argument. The application
-redacts it from logs, previews, process metadata, and diagnostics, but Windows
-may still expose the live process command line to other processes owned by the
-same user. SSH keys or an agent are preferred for X11 authentication.
+Then open a test window. The classic test is:
 
-Common failures are reported specifically: `plink.exe` could not be prepared,
-VcXsrv could not be started (a firewall or permissions issue), VcXsrv started
-but exited immediately, or VcXsrv appears to be running but port 6000 never
-opened.
+```bash
+xclock
+```
 
-Start VcXsrv before launching a remote graphical application. When a session
-starts, the launched command is echoed and the window opens separately.
+Many clusters do not install small X tools such as `xclock` or `xeyes`; then
+the terminal prints `xclock: command not found`. That does **not** mean X11 is
+broken. Use Python instead, which is almost always installed:
 
-## Linux: system OpenSSH
+```bash
+python3 -c "import tkinter as t; r=t.Tk(); r.title('X11 test'); t.Label(r,text='X11 works',padx=40,pady=30).pack(); r.after(8000,r.destroy); r.mainloop()"
+```
 
-On Linux, X11 forwarding uses the **system OpenSSH client** with `-X` or `-Y`.
-It does **not** use the Windows plink/VcXsrv path, and nothing is downloaded.
+A small "X11 test" window opens for 8 seconds. If Python reports
+`No module named tkinter`, try a program from the cluster's modules instead
+(`module avail`, then `module load ...`).
 
-Requirements: the OpenSSH client installed, an X server already running (your
-desktop session), and `DISPLAY` set in the environment.
+## Windows: built-in X server
 
-The launch is deliberately non-interactive: forwarding failures are made
-explicit rather than silently continuing without X11, and host-key checking
-follows the profile's policy — `strict` maps to strict checking, otherwise
-`accept-new`. Password authentication is not attempted on this path, because
-the prompt would appear on a hidden console and hang; **use a key on Linux**.
+The Windows build includes its own X server (VcXsrv 21.1.16.1). You do not
+have to install or start anything. The application starts it when an X11
+session needs it and closes it when the application exits.
 
-## Which flag: `-X` or `-Y`
+- The application connects to it on `127.0.0.1`, and it accepts only
+  programs that have the application's secret cookie. It is never started
+  with access control off (`-ac`). Windows may ask once whether VcXsrv may use
+  the network; allowing private networks only is enough.
+- When a program's window should open but nothing appears, use **X11 setup
+  guide…** in the connection dialog. It shows the X server's state and the next step.
 
-`-Y` is trusted forwarding and `-X` is untrusted. Untrusted forwarding is more
-restrictive and some applications will not run under it; trusted forwarding
-gives the remote application more access to your local X server. The connection
-carries this choice.
+## Linux and macOS: your own X server
 
-## Support summary
+On Linux the application uses your desktop session's X server (`DISPLAY` must
+be set) and `xauth`. On macOS install XQuartz, log out and back in, then
+connect. Nothing is downloaded automatically.
 
-| Scenario | Status | Notes |
-|---|---|---|
-| Windows, plink + VcXsrv | Recommended | Most reliable on Windows |
-| Any platform, OpenSSH with a key | Supported | `ssh -X/-Y` |
-| OpenSSH with a password | Limited | Hidden prompts can block; plink preferred on Windows, a key preferred on Linux |
+## Restricted or trusted X11
+
+- **Restricted** (default, like `ssh -X`): remote programs cannot take
+  screenshots of other windows or read other programs' keystrokes. Most
+  programs work in this mode.
+- **Trusted** (like `ssh -Y`): tick **Trusted X11 (like ssh -Y)** in the profile. Use it
+  only when a program does not work in restricted mode, because trusted
+  programs can read other windows and keystrokes.
+
+If restricted mode cannot be set up, X11 stays off for that session. It never
+falls back to trusted mode on its own.
+
+## Clipboard
+
+On Windows, sharing the clipboard with X programs is **off by default**: while
+it is on, remote programs can read the Windows clipboard, even in restricted
+mode. Turn it on in Settings, under Connection, if you need copy and paste
+between Windows and X programs. The change applies at the next connection once
+no X11 session is open.
 
 ## Performance
 
-X11 responsiveness depends heavily on network quality. On a high-latency link a
-remote graphical application will feel slow, and no client-side setting
-compensates for that. For long interactive sessions, ask whether your site
-offers a remote-desktop or web-based alternative.
-
-## Cleanup
-
-Helper processes are cleaned up when the application exits, and orphaned
-processes are handled defensively. The two Settings options above control
-whether VcXsrv and the X11/SSH processes are closed with the application.
+X11 speed depends on the network. Heavy 3D programs can be slow, and no
+client setting can make up for a slow link. For long interactive work, ask
+whether your site offers a remote desktop or a web-based alternative.
 
 ## See also
 

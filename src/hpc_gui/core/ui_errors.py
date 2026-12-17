@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import errno
+import logging
 import socket
 from typing import Optional
 
@@ -18,13 +19,18 @@ def describe_connection_error(exc: BaseException, fallback: str = "") -> str:
     lowered = text.lower()
 
     # Jump-host stages get distinct, actionable messages.
+    from hpc_gui.ssh.client import NoAuthenticationCredentialError
     from hpc_gui.ssh.jump import (
         JumpAuthenticationError,
         JumpConnectionError,
         JumpForwardingDeniedError,
     )
 
-    if isinstance(exc, JumpAuthenticationError):
+    if isinstance(exc, NoAuthenticationCredentialError):
+        # Missing credential, not a rejected one: never report this as
+        # "wrong password".
+        key = "connection.error_no_credential"
+    elif isinstance(exc, JumpAuthenticationError):
         key = "connection.jump_error_auth"
     elif isinstance(exc, JumpForwardingDeniedError):
         key = "connection.jump_error_forwarding"
@@ -58,30 +64,40 @@ def describe_connection_error(exc: BaseException, fallback: str = "") -> str:
 
     explanation = t(key)
     if text and text not in explanation:
-        explanation += f"\n\n{t('common.technical_detail')}: {text}"
+        try:
+            from hpc_gui.core.log_redaction import redact_text
+
+            safe_text = redact_text(text)
+        except Exception:
+            safe_text = text
+        explanation += f"\n\n{t('common.technical_detail')}: {safe_text}"
     return explanation
 
 
-def show_exception(
-    parent,
+def prepare_exception(
     *,
     title: Optional[str] = None,
     user_message: Optional[str] = None,
     exc: Optional[BaseException] = None,
     area: str = "GEN",
-) -> None:
-    try:
-        from PySide6.QtWidgets import QMessageBox
-    except Exception:
-        return
+) -> tuple[str, str]:
+    """Build a localized diagnostic without a GUI toolkit.
 
+    Credential handlers should pass an already-redacted description rather
+    than the original exception, so secrets cannot enter a traceback.
+    """
     if exc is not None:
         err_id = log_exception_with_id(area, exc)
     else:
         err_id = new_error_id(area)
+        from hpc_gui.core.log_redaction import redact_text
+
+        logging.getLogger("hpc_gui").error(
+            "Error-ID=%s %s", err_id, redact_text(user_message or t("common.error")),
+        )
 
     ttl = title or t("common.error")
     label = t("common.error_code")
     hint = t("common.error_code_hint")
     msg = (user_message or t("common.error")) + f"\n\n{label}: {err_id}\n{hint}"
-    QMessageBox.critical(parent, ttl, msg)
+    return ttl, msg

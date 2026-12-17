@@ -8,6 +8,14 @@ GitHub's Private Vulnerability Reporting, described in [SECURITY.md](SECURITY.md
 
 ## Getting set up
 
+Python 3.14.x is required — verify `python --version` reports 3.14.x
+before creating the environment. On Windows with the Python launcher:
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
 ```bash
 python -m venv .venv
 . .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
@@ -17,8 +25,9 @@ pre-commit install --hook-type pre-push
 python -m hpc_gui
 ```
 
-Python 3.14.x is required. On Linux you also need the Qt platform libraries
-PySide6 loads at startup (`libegl1` on Ubuntu/Debian).
+On Linux, install the wxPython runtime libraries documented for your
+distribution. The preserved Qt compatibility suite is documented in
+`legacy_qt/README.md` and is not required for development or release checks.
 
 ## Push öncesi kontrol
 
@@ -52,8 +61,8 @@ python scripts/ci.py packaging   # wheel packaging test
 python scripts/ci.py pre-push    # geliştirici platformunda full
 ```
 
-GUI testleri `QT_QPA_PLATFORM=offscreen` ve `HPC_GUI_DISABLE_WEBENGINE=1` ile
-çalışır. Coverage raporları `coverage.json` ve `coverage.xml` olarak oluşur;
+GUI testleri wxPython ve proje test yapılandırmasıyla çalışır. Coverage
+raporları `coverage.json` ve `coverage.xml` olarak oluşur;
 genel eşik `%65`tir ve modül eşikleri `scripts/check_module_coverage.py` içinde
 tek yerde tanımlıdır. macOS mimari kontrolleri CI matrix’inde kalır; Windows’ta
 macOS testi çalıştırılmaz ve bunun yerine CI matrix sonucu beklenir.
@@ -73,9 +82,8 @@ Repository Settings → Rules → Rulesets altında `Protect main` adlı aktif
 branch ruleset uygulanmalıdır:
 
 - `main` branch hedefi ve pull request zorunluluğu
-- required status checks: `Quality (Python 3.11)`,
-  `Compatibility (Python 3.10)`, `Compatibility (Python 3.12)`, `macOS (arm64)`,
-  `macOS (x86_64)`, `Windows`, `Plugin API contract`
+- required status checks: `Quality (Python 3.14)`,
+  `macOS (arm64)`, `macOS (x86_64)`, `Windows`, `Plugin API contract`
 - merge öncesi branch’in güncel olması ve conversation resolution
 - force push ve branch deletion engeli
 - doğrudan `main` push engeli
@@ -95,7 +103,7 @@ English. `scripts/check_i18n.py` fails on key drift, on hardcoded UI text, and
 on references to translation keys that do not exist. An English-only string
 fails CI.
 
-**Keep the Qt layer thin.** If logic can be tested outside a widget, it belongs
+**Keep the wx layer thin.** If logic can be tested outside a widget, it belongs
 in a service under `src/hpc_gui/services/`. This is what makes the offline
 suite possible.
 

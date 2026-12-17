@@ -1,0 +1,38 @@
+W18 FRESH EXTERNAL MATRIX
+==========================
+candidate_sha: 5ffc14ed506abf88e70ad3cb37d1d21ff19c32b4
+branch: develop
+worktree_dirty: true (pre-existing unrelated/user changes preserved)
+
+LOCAL_PASSWORD_REAL
+-------------------
+environment: LOCAL_PASSWORD_REAL
+target_class: loopback-only containerized real OpenSSH fixture
+target: 127.0.0.1:2222
+auth_method: password fixture
+scope: generic password-auth success/failure only; not site-specific evidence
+P1_password_auth_success: PASS (real SSHClientWrapper session and command readback)
+P2_wrong_password_failure: PASS (real AuthenticationException)
+P3_no_usable_session_after_failure: PASS (wrapper client remained absent)
+P4_failure_classifiable: PASS
+P5_secret_not_echoed: PASS
+P6_secret_not_persisted: PASS
+cleanup: PASS (product sessions closed; hpclab container and volumes removed; absence verified)
+secret_handling: fixture input came through process environment; value omitted from this file
+
+LOCAL_REAL_HYPERV
+-----------------
+target: 192.168.250.11:22
+capability_scope: key-auth, host-key, SFTP, Slurm, storage and session baseline
+password_auth: OUT OF SCOPE (canonical Hyper-V target is key-only)
+lab_status: PASS / LOCAL_REAL_READY
+lab_test: PASS / 23 of 23 required gates
+fresh_gui_first_contact: PASS (real wx panel -> connect_profile -> SSHClientWrapper)
+host_key_prompt: PASS (public host, key type and fingerprint only; no secret)
+known_host_reconnect: PASS
+
+REQUIREMENT_BINDINGS
+--------------------
+HPC-W05-AUTH-001: PASS from fresh LOCAL_PASSWORD_REAL P1/P2 replay
+HPC-W05-AUTH-005: PASS from fresh LOCAL_PASSWORD_REAL P2/P3/P4 replay; invalid credential semantics are not password-only
+HPC-W05-AUTH-010..016: PASS from current GUI regression plus fresh Hyper-V first-contact/reconnect evidence

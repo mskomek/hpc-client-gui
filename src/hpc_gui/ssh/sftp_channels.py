@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import threading
+import socket
 from typing import Callable, Optional
 
 import paramiko
@@ -18,9 +19,66 @@ import paramiko
 # only needs to detect a truly dead connection, not bound normal chunk
 # pacing on a slow HPC link.
 _SFTP_TRANSFER_TIMEOUT_SECONDS = 60
+_SFTP_SETUP_TIMEOUT_SECONDS = 15
 # Directory browsing is interactive: waiting a full transfer timeout on a dead
 # link before the panel reports anything is far too long for a click.
 _SFTP_LISTING_TIMEOUT_SECONDS = 15
+
+
+def serialize_shared_sftp(sftp):
+    """Make the shared metadata SFTP client safe for concurrent callers.
+
+    Paramiko's synchronous ``_request`` sends a request, then reads responses
+    until its own id arrives; a response read by another thread for a
+    different id is dropped. Two transfer workers calling ``stat`` on the
+    shared client at once could therefore both wait forever. Serialize every
+    synchronous request (SFTPFile operations also call ``sftp._request``) and
+    bound each wait with the transfer timeout.
+    """
+    if sftp is None or getattr(sftp, "_hpc_serialized", False):
+        return sftp
+    request = getattr(sftp, "_request", None)
+    if callable(request):
+        lock = threading.RLock()
+
+        def locked_request(*args, **kwargs):
+            with lock:
+                return request(*args, **kwargs)
+
+        sftp._request = locked_request
+    get_channel = getattr(sftp, "get_channel", None)
+    channel = get_channel() if callable(get_channel) else None
+    if channel is not None:
+        with contextlib.suppress(Exception):
+            channel.settimeout(_SFTP_TRANSFER_TIMEOUT_SECONDS)
+    with contextlib.suppress(Exception):
+        sftp._hpc_serialized = True
+    return sftp
+
+
+def _invoke_subsystem_bounded(channel, timeout: float) -> None:
+    """Bound Paramiko's acknowledgement Event wait with a public close fence."""
+    finished = threading.Event()
+    errors: list[BaseException] = []
+
+    def invoke():
+        try:
+            channel.invoke_subsystem("sftp")
+        except BaseException as exc:
+            errors.append(exc)
+        finally:
+            finished.set()
+
+    worker = threading.Thread(target=invoke, daemon=True, name="sftp-subsystem-setup")
+    worker.start()
+    if not finished.wait(timeout):
+        try:
+            channel.close()
+        except Exception:
+            pass
+        raise socket.timeout("SFTP subsystem acknowledgement timed out")
+    if errors:
+        raise errors[0]
 
 
 class SFTPChannelManager:
@@ -45,7 +103,7 @@ class SFTPChannelManager:
         """Current persistent listing SFTP client, if one is open."""
         return self._listing_sftp
 
-    def open_transfer_sftp(self):
+    def open_transfer_sftp(self, transfer_context=None):
         """Open an isolated SFTP channel for one upload or download.
 
         The browsing channel is deliberately shared by the UI. Paramiko SFTP
@@ -61,18 +119,27 @@ class SFTPChannelManager:
         is_authenticated = getattr(transport, "is_authenticated", None)
         if callable(is_authenticated) and not is_authenticated():
             raise RuntimeError("SSH transport is not authenticated")
-        sftp = paramiko.SFTPClient.from_transport(transport)
-        # Without a channel timeout, a silently dead connection (dropped VPN,
-        # NAT/firewall idle-kill, etc.) leaves stat()/read()/write() blocked
-        # forever with no way for the worker thread, its QThread, or the app
-        # to ever unstick — the transfer row freezes at 100% and, if the app
-        # is closed while blocked, can crash on shutdown. Bound every SFTP
-        # channel so a dead connection surfaces as a normal socket.timeout
-        # (caught and reported as a failed transfer) instead of hanging.
-        channel = sftp.get_channel()
-        if channel is not None:
+        if transfer_context is not None:
+            transfer_context.set_phase("opening")
+        channel = transport.open_session(timeout=_SFTP_SETUP_TIMEOUT_SECONDS)
+        if transfer_context is not None:
+            transfer_context.register_handle(channel)
+        try:
+            # Subsystem acknowledgement and SFTP INIT/VERSION both perform
+            # channel I/O, so apply the setup deadline before either begins.
+            channel.settimeout(_SFTP_SETUP_TIMEOUT_SECONDS)
+            _invoke_subsystem_bounded(channel, _SFTP_SETUP_TIMEOUT_SECONDS)
+            sftp = paramiko.SFTPClient(channel)
             channel.settimeout(_SFTP_TRANSFER_TIMEOUT_SECONDS)
-        return sftp
+            return sftp
+        except Exception:
+            try:
+                channel.close()
+            except Exception:
+                pass
+            if transfer_context is not None:
+                transfer_context.release_handle(channel)
+            raise
 
     def drop_listing_sftp(self) -> None:
         sftp, self._listing_sftp = self._listing_sftp, None

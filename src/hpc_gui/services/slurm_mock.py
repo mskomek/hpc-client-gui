@@ -16,9 +16,15 @@ class MockSlurmBackend(SlurmBackend):
 
     def sacct(self, user: str) -> str:
         return (
-            "JobID           JobName    State    Elapsed   MaxRSS\n"
-            "12345           testjob    COMPLETED 00:10:12 1024M\n"
-            "12346           coolrun    PENDING   00:00:00 0K\n"
+            "JobIDRaw|JobName|State|Elapsed|MaxRSS|AllocTRES|ExitCode\n"
+            "12345|testjob|COMPLETED|00:10:12|1024M||0:0\n"
+            "12346|coolrun|PENDING|00:00:00|0K||0:0\n"
+        )
+
+    def sacct_job(self, job_id: str) -> str:
+        return (
+            f"JobIDRaw|State|Elapsed|MaxRSS|AllocTRES|ExitCode\n"
+            f"{job_id}|COMPLETED|00:10:12|1024M||0:0\n"
         )
 
     def scontrol_show_job(self, job_id: str) -> str:
@@ -29,9 +35,11 @@ class MockSlurmBackend(SlurmBackend):
 
     def lssrv(self) -> str:
         return (
-            "SERVER     STATE     CPU  MEMORY\n"
-            "node001    available  32   128G\n"
-            "node002    busy       64   256G\n"
+            "Slurm partitions state\n"
+            "Partition CPUs Wait. Jobs Wait. Jobs Nodes Max. Job Time Min. Nodes Max. Nodes Core RAM (MB)\n"
+            "Name (Free) (Total) (Resources) (Total) (Total) (D-HH:MM:SS) per Job per Job per Node per Core\n"
+            "short 8 32 0 1 2 1-00:00:00 1 2 16 4096\n"
+            "long 16 64 0 2 4 2-00:00:00 1 4 32 8192\n"
         )
 
     def active_job_ids(self, user: str) -> str:

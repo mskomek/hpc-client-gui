@@ -1,9 +1,10 @@
-# Qt / PySide6 Corresponding Source Information
+# Qt / PySide6 Corresponding Source Information for Historical Releases
 
-HPC Client GUI binary releases contain PySide6, Shiboken6, and Qt components
-distributed under applicable LGPLv3 terms. The exact versions included in a
-release are recorded in that release's generated `THIRD_PARTY_VERSIONS.txt`
-manifest.
+Some older HPC Client GUI binary releases contained PySide6, Shiboken6, and Qt
+components distributed under applicable LGPLv3 terms. Current wx-based V2
+packages do not include those components. This notice applies only to an older
+Qt-containing binary; its exact components and versions are recorded in that
+release's generated `THIRD_PARTY_VERSIONS.txt` manifest.
 
 For those exact versions, corresponding-source records are provided through
 the release-specific `QT_LGPL_SOURCES.json` metadata. A release may provide

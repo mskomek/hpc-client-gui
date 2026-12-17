@@ -25,9 +25,9 @@ entry stops here rather than being published.
 .\scripts\package_release.ps1 -Version 1.2.6
 ```
 
-Linux artifacts are produced by `scripts/release_linux.py`, which validates the
-AppImage desktop entry, the `AppRun` launcher, and the `.deb` control file
-before packaging. See [[Building from Source|Building-from-Source]].
+The Linux AppImage is produced by `scripts/release_linux.py`, which validates
+the AppImage desktop entry and `AppRun` launcher before packaging. DEB and
+Flatpak builds are retired. See [[Building from Source|Building-from-Source]].
 
 Artifacts land in `dist/releases/v<version>`, each with a `.sha256`.
 
@@ -38,12 +38,12 @@ inputs: the `version`, an explicit `publish` switch (default `false`, so a
 normal dry run never publishes), and a `macos_mode` choice (`signed` by
 default, or `unsigned`). It builds all three platforms:
 
-**Linux artifacts (Ubuntu 24.04)** — restores the release dependency cache,
-installs the Qt and packaging runtime, runs the shared release preflight test
-suite (`scripts/release_test_suite.py`), validates the Linux packaging plan,
-installs the Flatpak runtime and the AppImage tool, builds and stages the
-artifacts, then runs a packaged CLI smoke test and an offscreen packaged GUI
-smoke test before uploading.
+**Linux AppImage (Ubuntu 24.04)** — restores the release dependency cache,
+installs the wx/WebKit and AppImage build runtime, runs the shared release
+preflight test suite (`scripts/release_test_suite.py`), validates the Linux
+packaging plan, builds and stages the AppImage, then runs packaged CLI and GUI
+smoke checks before uploading. Linux distribution compatibility checks remain
+in the Linux test scope.
 
 **Windows artifacts** — runs the same shared preflight suite, then builds and
 packages the Windows onedir ZIP.

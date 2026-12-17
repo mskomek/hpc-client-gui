@@ -1,0 +1,1179 @@
+{
+  "schema_version": 1,
+  "status": "READY_FOR_DEVELOP_MERGE",
+  "created_at_local": "2026-10-21",
+  "target_branch": "develop",
+  "integration_branch": "codex/integration/v2-jobs-staged-20261021",
+  "integration_worktree": "D:\\Projeler\\.tmp\\hpc-client-gui\\v2-jobs-staged-20261021",
+  "integration_start_sha": "f61919bad12be5f328cb9db3fee3c8de8563fa5b",
+  "latest_integration_sha": "5861ec6b296e8a48236aaa72c87abe9ec59edd4f",
+  "latest_integration_tree_sha": "de8b888771db5ba71d74278d5f3598e5481e5942",
+  "wave_00_source_sha": "718fbd01296793b513526adabedd3e48deea2d4a",
+  "wave_00_tree_sha": "bc4297dce73099e4003a93d52d66247b6ecba719",
+  "wave_00_source_fingerprint_sha256": "37be9c808f09d80dc5763520d19d8ee756c8cfa2b8ccc20f919f4fb9256f7a07",
+  "wave_00_changed_file_count": 30,
+  "wave_01": {
+    "status": "WAVE_COMPLETE",
+    "start_sha": "179fb47dfc94765cbec5d9eb058ba0d0f6247232",
+    "source_sha": "c1d8e66f5b5b4a06abcf79511c48bf97017df0cf",
+    "source_tree_sha": "fb33231d4639cc9af45d642c062e716ee524f324",
+    "jobs_source_sha": "713949fb752b90601e007812ebf2bd765da5ad52",
+    "source_fingerprint_sha256": "3f6fc206a44fed61fa8b53636f32444d4e76db417b34ed95677a1f6f4bbc6b74",
+    "changed_python_files": 11,
+    "added_application_modules": 2,
+    "source_commits": [
+      "72359f2788f7c598904e4f35837f081ed60503de",
+      "32aae234c3360172cc1d40592f3e7427912384eb",
+      "7051a62c516b921d21030391f06621bd0e04bd3e",
+      "a043d8d59bd5cec717b103c6f959a37abd7e7cba"
+    ],
+    "tests": {
+      "passed": 45,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0
+    },
+    "changed_source_gate_exit_code": 0,
+    "full_architecture_gate": {
+      "status": "FAIL_BASELINE_DEBT",
+      "over_limit": 52,
+      "dependency_errors": 2,
+      "cycles": 8,
+      "api_errors": 0,
+      "exit_code": 1
+    }
+  },
+  "wave_02": {
+    "status": "WAVE_COMPLETE",
+    "start_sha": "7c3ee2260aac03eea2e6aebf7d9f3e7a39ee55e3",
+    "source_sha": "d12a752c1557b2cff7ea5a21bbf2d391c13b5fa3",
+    "source_tree_sha": "5d55eded058af41d3d2b3d213ba90a4798556706",
+    "jobs_source_sha": "713949fb752b90601e007812ebf2bd765da5ad52",
+    "source_fingerprint_sha256": "fc4a9d5cd19ca175b1557b80a5d9757961ac469cce73b542b835ef9fcd0f2d91",
+    "changed_file_count": 49,
+    "changed_python_file_count": 46,
+    "added_implementation_modules": 29,
+    "added_test_support_modules": 6,
+    "source_commits": [
+      "32aae234c3360172cc1d40592f3e7427912384eb",
+      "f96ec99debbe29d2930a6ff8fad9fe957d5b9820",
+      "90876b1aa2d9eb02f930dde5f9735d58f2902aec",
+      "753db9f69eaf053a4e2bced63411543cc24d4e0c"
+    ],
+    "tests": {
+      "primary_passed": 95,
+      "extended_passed": 64,
+      "post_fix_stress_passed": 10,
+      "api_compatibility_passed": 14,
+      "architecture_gate_passed": 6,
+      "unresolved_failures": 0
+    },
+    "changed_source_gate_exit_code": 0,
+    "full_architecture_gate": {
+      "status": "FAIL_BASELINE_DEBT",
+      "over_limit": 51,
+      "dependency_errors": 2,
+      "cycles": 8,
+      "api_errors": 0,
+      "exit_code": 1
+    },
+    "wx_unregisterclass_warning": "Observed once before fixture fix; post-fix stress and window-handoff reruns exited cleanly"
+  },
+  "wave_03": {
+    "status": "WAVE_COMPLETE",
+    "start_sha": "49ce32cc85d9a926542597b33f70dec259e7e2e1",
+    "source_sha": "4ed2075c072b0cd38ca05249a9670aa96dfc3af1",
+    "source_tree_sha": "11aea5e0142d715deaeb662b411340e0d9f73143",
+    "jobs_source_sha": "713949fb752b90601e007812ebf2bd765da5ad52",
+    "v2_source_sha": "c0c6d0e956c9283f0c05f25b799e1b1f57ecb240",
+    "source_fingerprint_sha256": "99ec909c6802407f6029f4add7069d3c3fb882c3d36072d2f915a58398f9d3e6",
+    "source_fingerprint_method": "SHA256 of sorted path + NUL + SHA256(raw file bytes) + newline records",
+    "changed_file_count": 8,
+    "changed_python_file_count": 4,
+    "added_python_modules": 1,
+    "jobs_source_commits": [
+      "f119e2e7",
+      "4f1179d3",
+      "8a27b784",
+      "753db9f6"
+    ],
+    "v2_source_commits": [
+      "c4d4be9c",
+      "e6440fbb"
+    ],
+    "tests": {
+      "runner_passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "ruff_exit_code": 0,
+      "compileall_exit_code": 0,
+      "evidence_hash_exit_code": 0,
+      "wheel_build_exit_code": 0,
+      "full_acceptance_run": false
+    },
+    "changed_source_gate_exit_code": 0,
+    "full_architecture_gate": {
+      "status": "FAIL_BASELINE_DEBT",
+      "python_file_count": 818,
+      "over_limit": 51,
+      "dependency_errors": 2,
+      "cycles": 8,
+      "api_errors": 0,
+      "exit_code": 1
+    },
+    "develop_updated": false,
+    "remote_mutations": false
+  },
+  "origin_develop_sha": "d91c84f1d784fd3391bf132a54134faef44e63c9",
+  "jobs_source_sha": "713949fb752b90601e007812ebf2bd765da5ad52",
+  "v2_source_sha": "c0c6d0e956c9283f0c05f25b799e1b1f57ecb240",
+  "merge_bases": {
+    "develop_jobs": "b2de2bb8ccc533aa0b0ecb7dd2a798a4fcdf709a",
+    "develop_v2": "42c8b471cf24c047c2f7f58047a5177bfd158a20",
+    "jobs_v2": "42c8b471cf24c047c2f7f58047a5177bfd158a20"
+  },
+  "divergence_counts_left_right": {
+    "develop_jobs": [
+      1,
+      23
+    ],
+    "develop_v2": [
+      11,
+      5
+    ],
+    "jobs_v2": [
+      33,
+      5
+    ]
+  },
+  "remote_heads_verified": true,
+  "main_user_worktree_preserved": true,
+  "v2_wip_snapshot": {
+    "path": "D:\\Projeler\\.tmp\\hpc-client-gui\\v2-wip-snapshot-20261021",
+    "file_count": 173,
+    "python_file_count": 145,
+    "fingerprint_sha256": "889fb7432500705ff44281ad2c76407d5ec334de17f2ab777128e33ad0d4980b",
+    "python_only_fingerprint_reported_by_audit": "caa232d0936316e9890fec7fadd0ba18b9d74dd2c6822654eebb80f85ea5d85f"
+  },
+  "initial_architecture": {
+    "source_count": 803,
+    "warning_count": 60,
+    "over_limit_count": 52,
+    "unresolved_internal_imports": 2,
+    "cycles": 8
+  },
+  "remote_mutations": false,
+  "github_actions_tested": false,
+  "wave_04": {
+    "status": "WAVE_COMPLETE",
+    "start_sha": "66f07565e19947b8140c5f7798fa32c2b3e36890",
+    "source_sha": "71ef960bb486cc821e1a79f969e5b58913841715",
+    "source_tree_sha": "7e9ade7db80efb0a186a16a45c7c1660074c3f6f",
+    "jobs_source_sha": "713949fb752b90601e007812ebf2bd765da5ad52",
+    "v2_source_sha": "c0c6d0e956c9283f0c05f25b799e1b1f57ecb240",
+    "v2_selected_commit": "79fec4776066d9e0759adcbeb3f90430d4fc0955",
+    "source_fingerprint_sha256": "c41c0f9b5873f2e0ee49c5420d1bb3fd2f4aa63aa885c7073c226f2b74c6f153",
+    "source_fingerprint_method": "SHA256 of sorted path + NUL + SHA256(committed blob bytes) + newline records",
+    "changed_file_count": 27,
+    "changed_python_file_count": 27,
+    "added_application_modules": 4,
+    "modularized_file_lines": {
+      "src/hpc_gui/config/storage.py": [
+        832,
+        233
+      ],
+      "src/hpc_gui/config/_storage_core.py": [
+        0,
+        174
+      ],
+      "src/hpc_gui/config/_storage_preferences.py": [
+        0,
+        406
+      ],
+      "src/hpc_gui/config/_storage_profiles.py": [
+        0,
+        130
+      ],
+      "src/hpc_gui/config/_storage_window_state.py": [
+        0,
+        127
+      ]
+    },
+    "tests": {
+      "focused_passed": 356,
+      "wx_settings_passed": 27,
+      "ftp_sbatch_follow_passed": 1,
+      "compatibility_spot_rerun_passed": 38,
+      "unique_passed": 384,
+      "failed": 0,
+      "skipped": 1,
+      "skip_reason": "tests/test_security_hardening_wave.py:176: POSIX permission semantics on Windows",
+      "focused_exit_code": 0,
+      "wx_settings_exit_code": 0,
+      "ftp_sbatch_follow_exit_code": 0,
+      "ruff_exit_code": 0,
+      "compileall_exit_code": 0,
+      "facade_api_check_exit_code": 0,
+      "github_actions_run": false,
+      "logs": [
+        ".tmp/wave04-config-tests-skip-reasons-20261021T180207137.log",
+        ".tmp/wave04-wx-settings-committed-20261021T180318451.log",
+        ".tmp/wave04-ftp-follow-committed-20261021T180318688.log",
+        ".tmp/wave04-restored-target-tests-20261021T180026689.log"
+      ]
+    },
+    "changed_source_gate": {
+      "status": "PASS",
+      "python_file_count": 822,
+      "over_limit_python_count": 50,
+      "baseline_over_limit_before": 51,
+      "new_dependency_errors": 0,
+      "new_cycles": 0,
+      "api_errors": 0,
+      "exit_code": 0,
+      "json_report": ".tmp/wave04-architecture-committed-20261021T180318694.json",
+      "markdown_report": ".tmp/wave04-architecture-committed-20261021T180318694.md"
+    },
+    "global_architecture_inventory": {
+      "over_limit_python_count": 50,
+      "unresolved_internal_imports": 2,
+      "cycles": 8,
+      "api_errors": 0,
+      "final_zero_gate_reached": false
+    },
+    "develop_updated": false,
+    "remote_mutations": false,
+    "wip_snapshot_modified": false
+  },
+  "current_local_develop_sha": "48ac62334b398bbc95b4d14ca9ef23dc83c356f3",
+  "current_origin_develop_sha": "d91c84f1d784fd3391bf132a54134faef44e63c9",
+  "develop_sync": {
+    "status": "INTEGRATION_FAST_FORWARDED_TO_CURRENT_LOCAL_DEVELOP_BASE",
+    "source_develop_sha": "48ac62334b398bbc95b4d14ca9ef23dc83c356f3",
+    "integration_sha": "5861ec6b296e8a48236aaa72c87abe9ec59edd4f",
+    "develop_worktree_modified_by_this_checkpoint": false,
+    "merge_conflicts": 0,
+    "remote_mutations": false,
+    "develop_merge_pending": true
+  },
+  "global_architecture_inventory": {
+    "over_limit_python_count": 0,
+    "unresolved_internal_imports": 0,
+    "cycles": 0,
+    "api_errors": 0,
+    "latest_gate_source_sha": "5861ec6b296e8a48236aaa72c87abe9ec59edd4f",
+    "source_base_sha": "48ac62334b398bbc95b4d14ca9ef23dc83c356f3",
+    "source_overlay_fingerprint_sha256": "325593c807cab38278a93b45986f38ac3152c426421084780bc06ef99c201765",
+    "final_zero_gate_reached": true,
+    "python_file_count": 1020,
+    "shared_loc_source_count": 1041,
+    "warning_band_count": 91,
+    "vm_snapshot": "Kole Ubuntu-Test r17",
+    "architecture_exit_code": 0
+  },
+  "wave_05": {
+    "status": "WAVE_COMPLETE",
+    "start_sha": "fabc11b01b517f53c55ebf882972c6529a441a9f",
+    "source_sha": "b7e6cac89cc8f2efa48c0a4cbbbfbfe834ea8825",
+    "source_tree_sha": "9ad65473fa6d6f0d5d944de65d2a7057ce952a05",
+    "source_commits": [
+      "b0f8f4cbb8deb59169c8ee5f10274b9fc4abf089",
+      "b7e6cac89cc8f2efa48c0a4cbbbfbfe834ea8825"
+    ],
+    "jobs_source_sha": "713949fb752b90601e007812ebf2bd765da5ad52",
+    "v2_source_sha": "c0c6d0e956c9283f0c05f25b799e1b1f57ecb240",
+    "source_fingerprint_sha256": "e43d66cbaa374901a18a465c2fdaa0e3e793b8a902b692893de59c517a47f483",
+    "source_fingerprint_method": "SHA256 of sorted path + NUL + SHA256(committed blob bytes) + newline records",
+    "changed_file_count": 13,
+    "changed_python_file_count": 13,
+    "added_application_modules": 2,
+    "added_test_support_modules": 6,
+    "tests": {
+      "core_passed": 139,
+      "core_subtests_passed": 9,
+      "wx_connection_passed": 87,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "diagnostic_uninitialized_locale_failure": 1,
+      "diagnostic_failure_resolved_by_locale_initialization": true,
+      "logs": [
+        ".tmp/wave05-ssh-core-final.log",
+        ".tmp/wave05-wx-connection-final.log"
+      ]
+    },
+    "ruff_exit_code": 0,
+    "compileall_exit_code": 0,
+    "changed_source_gate": {
+      "status": "PASS",
+      "python_file_count": 831,
+      "over_limit_python_count": 48,
+      "baseline_over_limit_before": 50,
+      "new_dependency_errors": 0,
+      "new_cycles": 0,
+      "api_errors": 0,
+      "exit_code": 0,
+      "json_report": ".tmp/wave05-architecture-final.json",
+      "markdown_report": ".tmp/wave05-architecture-final.md"
+    },
+    "line_counts": {
+      "src/hpc_gui/services/connection_profile_service.py": [
+        484,
+        434
+      ],
+      "src/hpc_gui/services/connection_auth_policy.py": [
+        0,
+        74
+      ],
+      "src/hpc_gui/ssh/client.py": [
+        500,
+        477
+      ],
+      "src/hpc_gui/ssh/command_runner.py": [
+        0,
+        59
+      ],
+      "tests/test_ssh_credential_flow.py": [
+        673,
+        307
+      ],
+      "tests/test_ssh_jump_host.py": [
+        538,
+        176
+      ],
+      "tests/test_ssh_connection_retry.py": [
+        77,
+        94
+      ]
+    },
+    "develop_updated": false,
+    "remote_mutations": false,
+    "wip_snapshot_modified": false,
+    "full_release_acceptance_run": false,
+    "windows11_guest_acceptance_run": false,
+    "ubuntu_linux_acceptance_run": false,
+    "github_actions_run": false
+  },
+  "wave_06": {
+    "status": "WAVE_COMPLETE",
+    "start_sha": "2d08506d85bc287b21c92c2e28e4e81bfa1b4efb",
+    "source_sha": "7675422c1d077572f96ff4fad1b8c703d53ffb31",
+    "source_tree_sha": "eeab892b309b65d4d3bd88d9eacc86e71f8ff3f1",
+    "jobs_source_sha": "713949fb752b90601e007812ebf2bd765da5ad52",
+    "v2_source_sha": "c0c6d0e956c9283f0c05f25b799e1b1f57ecb240",
+    "v2_wip_snapshot_fingerprint_sha256": "889fb7432500705ff44281ad2c76407d5ec334de17f2ab777128e33ad0d4980b",
+    "v2_wip_selected_files": {
+      "src/hpc_gui/cli/main.py": "f1b31d147bcbf1adb09b48ca8b60b82202f5f4e156a025292f1a9d7400fbafcb",
+      "src/hpc_gui/cli/_remote_commands.py": "023e287b7ead8035583973aa70ee8fce5e2b43732b974d753b87d11d76e16deb",
+      "src/hpc_gui/cli/_shared.py": "73df43717a74a6535c01573e1339d9f153b8152b588471937157446ab1e16bf5"
+    },
+    "source_fingerprint_sha256": "e88f1f29f2fc1db360bc84acca16280008e65be87505978e4fea3d24b8c2554c",
+    "source_fingerprint_method": "SHA256 of sorted path + NUL + SHA256(committed blob bytes) + newline records",
+    "changed_python_files": 17,
+    "added_application_modules": 8,
+    "line_counts": {
+      "src/hpc_gui/cli/main.py": [
+        1023,
+        190
+      ],
+      "src/hpc_gui/cli/_contracts.py": [
+        0,
+        13
+      ],
+      "src/hpc_gui/cli/_doctor_commands.py": [
+        0,
+        75
+      ],
+      "src/hpc_gui/cli/_file_commands.py": [
+        0,
+        130
+      ],
+      "src/hpc_gui/cli/_job_commands.py": [
+        0,
+        82
+      ],
+      "src/hpc_gui/cli/_parser.py": [
+        0,
+        221
+      ],
+      "src/hpc_gui/cli/_profile_commands.py": [
+        0,
+        112
+      ],
+      "src/hpc_gui/cli/_remote_commands.py": [
+        0,
+        175
+      ],
+      "src/hpc_gui/cli/_shared.py": [
+        0,
+        154
+      ]
+    },
+    "preserved_compatibility": [
+      "saved master-password and keyboard-interactive session support",
+      "raw-key terminal input and shell output activation lifecycle",
+      "canonical Jobs Slurm ID grammar including compact arrays and heterogeneous IDs",
+      "all pre-refactor CLI main.py public symbols",
+      "existing saved-credential and terminal-output tests"
+    ],
+    "tests": {
+      "passed": 177,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "ruff_exit_code": 0,
+      "compileall_exit_code": 0,
+      "public_api_missing_symbols": 0,
+      "logs": [
+        ".tmp/wave06-cli-tests.log"
+      ]
+    },
+    "changed_source_gate": {
+      "status": "PASS",
+      "python_file_count": 839,
+      "over_limit_python_count": 47,
+      "baseline_over_limit_before": 48,
+      "new_dependency_errors": 0,
+      "new_cycles": 0,
+      "api_errors": 0,
+      "inherited_unresolved_imports": 1,
+      "inherited_cycles": 8,
+      "exit_code": 0,
+      "json_report": ".tmp/wave06-architecture-final.json",
+      "markdown_report": ".tmp/wave06-architecture-final.md"
+    },
+    "develop_updated": false,
+    "remote_mutations": false,
+    "wip_snapshot_modified": false,
+    "full_release_acceptance_run": false,
+    "windows11_guest_acceptance_run": false,
+    "ubuntu_linux_acceptance_run": false,
+    "github_actions_run": false
+  },
+  "wave_07": {
+    "status": "WAVE_COMPLETE",
+    "start_sha": "3efd890b5deb1ccf36e423d3000fa1b75f1481d0",
+    "source_sha": "ce598c2859b31d0abdfaaf6c071a6898eec60782",
+    "source_tree_sha": "418427c15e5c10de085df3b47f7137e4fc057310",
+    "jobs_source_sha": "713949fb752b90601e007812ebf2bd765da5ad52",
+    "v2_source_sha": "c0c6d0e956c9283f0c05f25b799e1b1f57ecb240",
+    "v2_wip_snapshot_fingerprint_sha256": "889fb7432500705ff44281ad2c76407d5ec334de17f2ab777128e33ad0d4980b",
+    "v2_wip_preserved_plugin_ui_files": {
+      "src/hpc_gui/ui/dialogs/plugin_manager_dialog.py": "4b7deff31f172237c39940ef4224045e316e63bff3b051b0c18dfbc428c0e4ed",
+      "src/hpc_gui/ui/dialogs/plugin_manager_cards.py": "eb2b2533608289bf1e6513a5892bf379c3dcb1f70275f9c6fe5e9b5b23420d54",
+      "src/hpc_gui/ui/dialogs/plugin_manager_state.py": "7825ad131b36f8f1f1cf3642cdd33b1dccad47951084e3a09b8a18eb6f044b33"
+    },
+    "source_fingerprint_sha256": "9be467bfb2e843e32bfd9fa04f9ede5cbe7111e024a5a81c2dea798ce5d7347f",
+    "source_fingerprint_method": "SHA256 of sorted path + NUL + SHA256(committed blob bytes) + newline records",
+    "changed_python_files": 19,
+    "added_application_modules": 6,
+    "added_test_support_modules": 3,
+    "ast_preserved_test_functions": {
+      "installer": 39,
+      "plugin_manager_ui": 37,
+      "contract": 20,
+      "missing": 0,
+      "duplicate": 0
+    },
+    "line_counts": {
+      "src/hpc_gui/plugins/validator.py": [
+        702,
+        103
+      ],
+      "src/hpc_gui/plugins/ui_contributions.py": [
+        698,
+        234
+      ],
+      "tests/test_plugin_contract.py": [
+        512,
+        322
+      ],
+      "tests/test_plugin_installer.py": [
+        852,
+        169
+      ],
+      "tests/test_plugin_manager_ui.py": [
+        1192,
+        329
+      ],
+      "src/hpc_gui/plugins/_manifest_validation.py": [
+        0,
+        254
+      ],
+      "src/hpc_gui/plugins/_profile_validation.py": [
+        0,
+        215
+      ],
+      "src/hpc_gui/plugins/_registry_validation.py": [
+        0,
+        80
+      ],
+      "src/hpc_gui/plugins/_validator_contracts.py": [
+        0,
+        150
+      ],
+      "src/hpc_gui/plugins/_ui_contribution_parser.py": [
+        0,
+        295
+      ],
+      "src/hpc_gui/plugins/_ui_contribution_shared.py": [
+        0,
+        210
+      ]
+    },
+    "tests": {
+      "primary_local": {
+        "passed": 450,
+        "failed": 0,
+        "skipped": 40,
+        "exit_code": 0,
+        "log": ".tmp/wave07-plugin-tests-final.log"
+      },
+      "cross_repo_contracts": {
+        "passed": 30,
+        "failed": 0,
+        "skipped": 0,
+        "exit_code": 0,
+        "plugin_checkout_sha": "8cce85446a8db72ea6b89b56bcb3df8916cbb0a",
+        "checkout_status_untracked_preserved": [
+          ".github/social-preview.jpg"
+        ],
+        "log": ".tmp/wave07-plugin-cross-repo-contracts.log"
+      },
+      "fluent_integration": {
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "exit_code": 0,
+        "path_override_only": true,
+        "log": ".tmp/wave07-fluent-integration-final.log"
+      },
+      "contract_enabled_full_batch": {
+        "passed": 479,
+        "failed": 1,
+        "skipped": 10,
+        "exit_code": 1,
+        "failure": "test_wx_separator_lifecycle_offscreen exceeded existing 15-second subprocess timeout",
+        "log": ".tmp/wave07-plugin-tests-with-contract-checkout.log"
+      },
+      "timeout_rerun": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "exit_code": 0,
+        "duration_seconds": 13.32,
+        "also_passed_in_primary_local": true,
+        "log": ".tmp/wave07-wx-menu-timeout-rerun.log"
+      },
+      "ruff_exit_code": 0,
+      "compileall_exit_code": 0,
+      "public_api_missing_symbols": 0,
+      "fluent_initial_path_hook_run_skipped": 9
+    },
+    "changed_source_gate": {
+      "status": "PASS",
+      "python_file_count": 853,
+      "over_limit_python_count": 42,
+      "baseline_over_limit_before": 47,
+      "new_dependency_errors": 0,
+      "new_cycles": 0,
+      "api_errors": 0,
+      "inherited_unresolved_imports": 1,
+      "inherited_cycles": 8,
+      "exit_code": 0,
+      "json_report": ".tmp/wave07-architecture-final.json",
+      "markdown_report": ".tmp/wave07-architecture-final.md"
+    },
+    "develop_updated": false,
+    "remote_mutations": false,
+    "wip_snapshot_modified": false,
+    "full_release_acceptance_run": false,
+    "windows11_guest_acceptance_run": false,
+    "ubuntu_linux_acceptance_run": false,
+    "github_actions_run": false
+  },
+  "wave_08": {
+    "status": "WAVE_COMPLETE",
+    "start_sha": "7f340c3bd9122627deb9fa63b9e1d98e631065f0",
+    "source_sha": "abe774525cf93b4f20c810b70e8e19fa7585d762",
+    "source_tree_sha": "460075cd2dbfccdd591ec4f6d376d54f5142a438",
+    "jobs_source_sha": "713949fb752b90601e007812ebf2bd765da5ad52",
+    "v2_source_sha": "c0c6d0e956c9283f0c05f25b799e1b1f57ecb240",
+    "v2_wip_snapshot_fingerprint_sha256": "889fb7432500705ff44281ad2c76407d5ec334de17f2ab777128e33ad0d4980b",
+    "source_fingerprint_sha256": "7fb57948b6bf38da8626992d0d6c94773c81c4a9fd225a2d10ce993c04b3e2a3",
+    "changed_file_count": 19,
+    "changed_python_file_count": 19,
+    "added_application_modules": 8,
+    "added_test_support_modules": 2,
+    "added_test_modules": 4,
+    "source_commits": [
+      "abe774525cf93b4f20c810b70e8e19fa7585d762"
+    ],
+    "physical_loc": {
+      "src/hpc_gui/ui/widgets/jobs_outputs_widget.py": [
+        1892,
+        407
+      ],
+      "src/hpc_gui/ui/widgets/_jobs_output_follower_views.py": [
+        0,
+        431
+      ],
+      "src/hpc_gui/ui/widgets/_jobs_output_follower_windows.py": [
+        0,
+        32
+      ],
+      "src/hpc_gui/ui/widgets/_jobs_output_rendering.py": [
+        0,
+        84
+      ],
+      "src/hpc_gui/ui/widgets/_jobs_output_text.py": [
+        0,
+        105
+      ],
+      "src/hpc_gui/ui/widgets/_jobs_outputs_followers.py": [
+        0,
+        313
+      ],
+      "src/hpc_gui/ui/widgets/_jobs_outputs_jobs.py": [
+        0,
+        215
+      ],
+      "src/hpc_gui/ui/widgets/_jobs_outputs_lifecycle.py": [
+        0,
+        286
+      ],
+      "src/hpc_gui/ui/widgets/_jobs_outputs_live.py": [
+        0,
+        246
+      ],
+      "tests/support/test_jobs_outputs_scroll_shared.py": [
+        0,
+        34
+      ],
+      "tests/support/test_wave80_files_outputs_shared.py": [
+        0,
+        5
+      ],
+      "tests/test_jobs_outputs_context_menu.py": [
+        0,
+        110
+      ],
+      "tests/test_jobs_outputs_follow_targets.py": [
+        0,
+        133
+      ],
+      "tests/test_jobs_outputs_scroll.py": [
+        606,
+        356
+      ],
+      "tests/test_jobs_outputs_scroll_jobs_outputs_scroll_tests_output_selection_rendering.py": [
+        0,
+        185
+      ],
+      "tests/test_live_tracking_settings.py": [
+        17,
+        17
+      ],
+      "tests/test_lssrv_auto_refresh.py": [
+        317,
+        335
+      ],
+      "tests/test_wave80_files_outputs.py": [
+        609,
+        284
+      ],
+      "tests/test_wave80_files_outputs_audit_behavior.py": [
+        0,
+        321
+      ]
+    },
+    "tests": {
+      "final_focused_batch": {
+        "passed": 97,
+        "failed": 0,
+        "skipped": 0,
+        "passed_subtests": 4,
+        "exit_code": 0,
+        "source_sha": "abe774525cf93b4f20c810b70e8e19fa7585d762",
+        "log": ".tmp/wave08-qt-outputs-tests.log"
+      },
+      "earlier_scroll_timing_observation": {
+        "failed_subtests": 1,
+        "description": "output1 scroll position changed by 28 pixels in one full batch",
+        "isolated_repeat_passes": 5,
+        "final_full_batch_passed": true,
+        "assertions_weakened": false
+      },
+      "ruff_exit_code": 0,
+      "ruff_log": ".tmp/wave08-ruff.log",
+      "compileall_exit_code": 0,
+      "compileall_log": ".tmp/wave08-compileall.log",
+      "runtime_exports": 72,
+      "runtime_exports_missing": 0,
+      "api_log": ".tmp/wave08-api-runtime.log",
+      "legacy_widget_methods": 58,
+      "legacy_widget_methods_missing": 0
+    },
+    "changed_source_gate": {
+      "status": "PASS",
+      "python_file_count": 867,
+      "over_limit_python_count": 39,
+      "baseline_over_limit_before": 42,
+      "new_dependency_errors": 0,
+      "new_cycles": 0,
+      "api_errors": 0,
+      "exit_code": 0,
+      "json_report": ".tmp/wave08-architecture-final.json",
+      "markdown_report": ".tmp/wave08-architecture-final.md",
+      "stdout_log": ".tmp/wave08-architecture-final.stdout.log"
+    },
+    "develop_updated": false,
+    "remote_mutations": false,
+    "wip_snapshot_modified": false,
+    "full_release_acceptance_run": false,
+    "windows11_guest_acceptance_run": false,
+    "ubuntu_linux_acceptance_run": false,
+    "github_actions_run": false
+  },
+  "wave_09": {
+    "status": "WAVE_COMPLETE",
+    "start_sha": "3b58c8f08a458d05b263ac9ffcd9daf9438291a0",
+    "source_sha": "4c8232a746643350f29affa8b6c621c1303364e2",
+    "source_tree_sha": "3c9238647ea871553a0340949e609ebcafeb0370",
+    "jobs_source_sha": "713949fb752b90601e007812ebf2bd765da5ad52",
+    "v2_source_sha": "c0c6d0e956c9283f0c05f25b799e1b1f57ecb240",
+    "v2_wip_snapshot_fingerprint_sha256": "889fb7432500705ff44281ad2c76407d5ec334de17f2ab777128e33ad0d4980b",
+    "source_fingerprint_sha256": "ef2d598529b1de60d1fbd98999932c8e02c7b26584f5f9eb99d9dcfb1c4c77d2",
+    "source_fingerprint_method": "SHA256 of sorted path + NUL + SHA256(committed blob bytes) + newline records",
+    "changed_file_count": 27,
+    "changed_python_file_count": 27,
+    "added_application_modules": 18,
+    "added_test_support_modules": 1,
+    "added_test_modules": 1,
+    "source_commits": [
+      "4c8232a746643350f29affa8b6c621c1303364e2"
+    ],
+    "physical_loc": {
+      "src/hpc_gui/services/app_updater.py": [
+        664,
+        488
+      ],
+      "src/hpc_gui/services/_app_updater_script.py": [
+        0,
+        236
+      ],
+      "src/hpc_gui/wx_updater_view.py": [
+        1213,
+        487
+      ],
+      "src/hpc_gui/_wx_updater_actions.py": [
+        0,
+        189
+      ],
+      "src/hpc_gui/_wx_updater_available_views.py": [
+        0,
+        343
+      ],
+      "src/hpc_gui/_wx_updater_lifecycle.py": [
+        0,
+        89
+      ],
+      "src/hpc_gui/_wx_updater_progress_views.py": [
+        0,
+        246
+      ],
+      "src/hpc_gui/_wx_updater_state.py": [
+        0,
+        32
+      ],
+      "src/hpc_gui/_wx_updater_text.py": [
+        0,
+        63
+      ],
+      "src/hpc_gui/ui/dialogs/connection_dialog.py": [
+        1031,
+        409
+      ],
+      "src/hpc_gui/ui/dialogs/_connection_dialog_actions.py": [
+        0,
+        149
+      ],
+      "src/hpc_gui/ui/dialogs/_connection_dialog_lifecycle.py": [
+        0,
+        52
+      ],
+      "src/hpc_gui/ui/dialogs/_connection_dialog_profile.py": [
+        0,
+        164
+      ],
+      "src/hpc_gui/ui/dialogs/_connection_dialog_storage.py": [
+        0,
+        326
+      ],
+      "src/hpc_gui/ui/dialogs/_connection_dialog_templates.py": [
+        0,
+        98
+      ],
+      "src/hpc_gui/ui/dialogs/settings_dialog.py": [
+        529,
+        500
+      ],
+      "src/hpc_gui/ui/dialogs/_settings_dialog_file_associations.py": [
+        0,
+        53
+      ],
+      "src/hpc_gui/ui/dialogs/_settings_dialog_transfer_actions.py": [
+        0,
+        92
+      ],
+      "src/hpc_gui/ui/dialogs/transfer_dialog.py": [
+        805,
+        273
+      ],
+      "src/hpc_gui/ui/dialogs/_transfer_dialog_execution.py": [
+        0,
+        241
+      ],
+      "src/hpc_gui/ui/dialogs/_transfer_dialog_queue.py": [
+        0,
+        152
+      ],
+      "src/hpc_gui/ui/dialogs/_transfer_dialog_support.py": [
+        0,
+        117
+      ],
+      "src/hpc_gui/ui/dialogs/_transfer_dialog_views.py": [
+        0,
+        89
+      ],
+      "src/hpc_gui/ui/widgets/jobs_outputs_widget.py": [
+        407,
+        408
+      ],
+      "tests/support/test_wx_updater_shared.py": [
+        0,
+        55
+      ],
+      "tests/test_wx_updater_installation.py": [
+        0,
+        325
+      ],
+      "tests/test_wx_updater_spec.py": [
+        684,
+        356
+      ]
+    },
+    "tests": {
+      "updater_splash_installation": {
+        "passed": 89,
+        "failed": 0,
+        "skipped": 0,
+        "exit_code": 0,
+        "log": ".tmp/wave09-committed-updater.log"
+      },
+      "ftp_widget_gui": {
+        "passed": 168,
+        "failed": 0,
+        "skipped": 0,
+        "exit_code": 0,
+        "log": ".tmp/wave09-committed-ftp-widget.log"
+      },
+      "connection_settings_profiles_templates": {
+        "passed": 101,
+        "failed": 0,
+        "skipped": 0,
+        "exit_code": 0,
+        "log": ".tmp/wave09-committed-dialogs.log"
+      },
+      "transfer_recovery_conflict_concurrency": {
+        "passed": 96,
+        "failed": 0,
+        "skipped": 0,
+        "passed_subtests": 3,
+        "exit_code": 0,
+        "log": ".tmp/wave09-committed-transfer.log"
+      },
+      "committed_source_total": {
+        "passed": 454,
+        "failed": 0,
+        "skipped": 0,
+        "passed_subtests": 3,
+        "exit_code": 0
+      },
+      "mixed_domain_diagnostic": {
+        "native_exit_code": -1073740771,
+        "windows_exception": "0xC000041D",
+        "source_bound": false,
+        "description": "Qt teardown access violation at QApplication.processEvents during a mixed run that overlapped source edits; domain-separated committed-source batches all passed",
+        "log": ".tmp/wave09-regression-final.log"
+      },
+      "ruff_exit_code": 0,
+      "ruff_log": ".tmp/wave09-committed-ruff.log",
+      "compileall_exit_code": 0,
+      "compileall_log": ".tmp/wave09-committed-compileall.log",
+      "facade_method_counts": {
+        "ConnectionDialog": 29,
+        "SettingsDialog": 10,
+        "TransferDialog": 33,
+        "missing": 0
+      },
+      "changed_source_gate": {
+        "status": "PASS",
+        "python_file_count": 887,
+        "over_limit_python_count": 33,
+        "baseline_over_limit_before": 39,
+        "inherited_unresolved_internal_imports": 1,
+        "inherited_cycles": 8,
+        "new_dependency_errors": 0,
+        "new_cycles": 0,
+        "api_errors": 0,
+        "exit_code": 0,
+        "json_report": ".tmp/wave09-committed-architecture.json",
+        "markdown_report": ".tmp/wave09-committed-architecture.md",
+        "stdout_log": ".tmp/wave09-committed-architecture.log"
+      }
+    },
+    "develop_updated": false,
+    "remote_mutations": false,
+    "v2_wip_snapshot_modified": false,
+    "full_release_acceptance_run": false,
+    "windows11_guest_acceptance_run": false,
+    "ubuntu_linux_acceptance_run": false,
+    "github_actions_run": false
+  },
+  "wave_10": {
+    "status": "WAVE_COMPLETE",
+    "start_sha": "3e648fbeae29cb2307bbc787288368ce478cb26a",
+    "source_sha": "4e5b698653538ceeadb7a2cd16ae593e942b18a4",
+    "source_tree_sha": "61744f64f1e13cc89069a0117ca6d2d15b796eb7",
+    "jobs_source_sha": "713949fb752b90601e007812ebf2bd765da5ad52",
+    "v2_source_sha": "c0c6d0e956c9283f0c05f25b799e1b1f57ecb240",
+    "v2_wip_snapshot_fingerprint_sha256": "889fb7432500705ff44281ad2c76407d5ec334de17f2ab777128e33ad0d4980b",
+    "source_fingerprint_sha256": "c23796be99577b3a74965ff23dd5e01f2c60a03ec7563ac1579d90d1307265c6",
+    "source_fingerprint_method": "SHA256 of sorted path + NUL + SHA256(committed blob bytes) + newline records",
+    "changed_file_count": 55,
+    "changed_python_files": 55,
+    "added_application_modules": 30,
+    "added_ftp_test_modules": 19,
+    "added_test_support_modules": 1,
+    "line_counts": {
+      "src/hpc_gui/ui/widgets/ftp_widget.py": [
+        1781,
+        379
+      ],
+      "src/hpc_gui/ui/widgets/local_dir_panel.py": [
+        1165,
+        359
+      ],
+      "src/hpc_gui/ui/widgets/remote_dir_panel.py": [
+        4601,
+        473
+      ],
+      "tests/test_ftp_widget.py": [
+        6251,
+        422
+      ]
+    },
+    "tests": {
+      "ftp_test_files": 20,
+      "ftp_passed": 168,
+      "ftp_failed": 0,
+      "ftp_skipped": 0,
+      "ftp_exit_code": 0,
+      "adjacent_test_files": 10,
+      "adjacent_passed": 116,
+      "adjacent_failed": 0,
+      "adjacent_skipped": 1,
+      "adjacent_exit_code": 0,
+      "total_passed": 284,
+      "total_failed": 0,
+      "total_skipped": 1,
+      "all_individual_processes_exit_code": 0,
+      "skip_reason": "POSIX-only synchronized-browsing behavior is skipped on Windows",
+      "test_function_ast_count": 168,
+      "missing_test_functions": 0,
+      "changed_test_asts": 0
+    },
+    "checks": {
+      "ruff_exit_code": 0,
+      "compileall_exit_code": 0,
+      "facade_api_exit_code": 0,
+      "changed_source_architecture_gate_exit_code": 0,
+      "architecture_file_count": 937,
+      "architecture_over_limit_count": 29,
+      "new_dependency_errors": 0,
+      "new_cycles": 0,
+      "api_errors": 0,
+      "inherited_unresolved_internal_imports": 1,
+      "inherited_cycles": 8,
+      "i18n_exit_code": 1,
+      "i18n_findings_inherited_unchanged": true
+    },
+    "develop_updated": false,
+    "remote_mutations": false,
+    "v2_wip_snapshot_modified": false,
+    "full_release_acceptance_run": false,
+    "windows11_guest_acceptance_run": false,
+    "ubuntu_linux_acceptance_run": false,
+    "github_actions_run": false
+  },
+  "wave_12": {
+    "status": "WAVE_COMPLETE",
+    "start_sha": "48ac62334b398bbc95b4d14ca9ef23dc83c356f3",
+    "source_sha": "5861ec6b296e8a48236aaa72c87abe9ec59edd4f",
+    "source_tree_sha": "de8b888771db5ba71d74278d5f3598e5481e5942",
+    "jobs_source_sha": "713949fb752b90601e007812ebf2bd765da5ad52",
+    "v2_source_sha": "c0c6d0e956c9283f0c05f25b799e1b1f57ecb240",
+    "source_fingerprint_sha256": "325593c807cab38278a93b45986f38ac3152c426421084780bc06ef99c201765",
+    "source_fingerprint_scope": "39-file r17 overlay on the recorded develop base",
+    "source_archive_sha256": "aafce9d620856696318fd7f7438449f6c2b0cd552d35aa147c7662038fbfb986",
+    "changed_file_count": 39,
+    "changed_python_file_count": 38,
+    "added_application_modules": [
+      "src/hpc_gui/wx_shell_notebook.py"
+    ],
+    "added_test_support_modules": [
+      "tests/support/wx_event_coords.py"
+    ],
+    "added_test_files": [
+      "tests/test_jobs_workspace_lifecycle_native_identity.py",
+      "tests/test_wx_notebook_page_resize.py"
+    ],
+    "ubuntu": {
+      "environment": "Kole Ubuntu-Test, Python 3.14.9",
+      "release_exit_code": 0,
+      "release_passed": 3506,
+      "release_failed": 0,
+      "release_skipped": 33,
+      "release_deselected": 46,
+      "release_pytest_subprocesses": 244,
+      "gui_exit_code": 0,
+      "gui_passed": 3477,
+      "gui_subtests_passed": 29,
+      "gui_failed": 0,
+      "gui_skipped": 33,
+      "gui_deselected": 46,
+      "coverage_percent": 69.56,
+      "coverage_floor_percent": 65,
+      "architecture_python_files": 1020,
+      "architecture_over_limit": 0,
+      "architecture_dependency_errors": 0,
+      "architecture_api_errors": 0,
+      "architecture_cycles": 0,
+      "ruff_exit_code": 0,
+      "architecture_exit_code": 0
+    },
+    "windows": {
+      "environment": "Kole Windows11-New, Python 3.14.7",
+      "release_exit_code": 0,
+      "release_passed": 3504,
+      "release_subtests_passed": 29,
+      "release_failed": 0,
+      "release_skipped": 35,
+      "release_deselected": 46,
+      "focused_w19_passed": 8,
+      "focused_notebook_resize_passed": 3,
+      "architecture_python_files": 1020,
+      "architecture_over_limit": 0,
+      "architecture_dependency_errors": 0,
+      "architecture_api_errors": 0,
+      "architecture_cycles": 0,
+      "ruff_exit_code": 0,
+      "package_exit_code": 0
+    },
+    "artifacts": {
+      "windows_onedir_zip_sha256": "cd1de871ca0d2c53220e39329f3b65e7008d342a06817e5b4bbf85d50218503a",
+      "linux_appimage_sha256": "dd4ac4d7c460744d085593717cd09d5cd532a8e5b09b1780c44922be9827e75f",
+      "linux_deb_sha256": "d9df05ce86b49246b2aecf54dc13d927c35db7ff96632c6ee904ce31dc1bce1b",
+      "linux_flatpak_sha256": "2f51e5812acab18ee3df5205b3da539a468d71f95b7e3121d02d827c1b1bd1d3",
+      "source_matched": true
+    },
+    "github_actions": "NOT_RUN",
+    "remote_mutations": false,
+    "develop_merge_pending": true
+  },
+  "wave_11": {
+    "status": "WAVE_COMPLETE",
+    "start_sha": "4e5b698653538ceeadb7a2cd16ae593e942b18a4",
+    "source_sha": "0ece0ad8fb52f028e9acf23bdc792dc6fd266fc0",
+    "source_tree_sha": "1dde159bac6642c8b024963c353425665b370369",
+    "tested_git_head": "b38d3633665ac1823a172d5b59017ce2c9203870",
+    "vm_snapshot": "Ubuntu-Test r28 / Windows11 r27-r28",
+    "source_fingerprint_sha256": "80a17499530c55331e684d984c9fe4971a9b534cb3ad5c2379195ef91329ad57",
+    "vm_manifest_sha256": "49c83e66f42317492d3d8705a2f84e0f971b1046e6a92545ee887f243c5da12e",
+    "changed_files": 167,
+    "changed_python_paths": 163,
+    "added_application_modules": 36,
+    "architecture": {
+      "python_files": 1015,
+      "over_500": 0,
+      "dependency_errors": 0,
+      "cycles": 0,
+      "public_api_errors": 0,
+      "exit_code": 0,
+      "shared_loc_source_count": 1041,
+      "snapshot": "r29",
+      "fingerprint": "a2aae9badd57dc929844606342be468ffa62bdb0d604fd9501add61759fe4007"
+    },
+    "tests": {
+      "architecture_tests_passed": 7,
+      "architecture_exit_code": 0,
+      "ruff_exit_code": 0,
+      "compileall_exit_code": 0,
+      "i18n_exit_code": 0,
+      "windows_focused_passed": 114,
+      "windows_plugin_ui_passed": 12,
+      "ubuntu_release_passed": 2639,
+      "ubuntu_release_failed_assertions": 0,
+      "ubuntu_release_skipped": 206,
+      "ubuntu_release_deselected": 61,
+      "ubuntu_release_subtests_passed": 29,
+      "ubuntu_release_runner_exit_code": 5,
+      "ubuntu_release_blocker": "101 wx-only isolated partitions skipped because wxPython is unavailable",
+      "windows_full_release": "BLOCKED_TIMEOUT: run 7ad295fc24b14163adf32c241c49eed1; 2700s; exit -1",
+      "github_actions": "NOT_RUN",
+      "architecture_r29_exit_code": 0,
+      "architecture_r29_passed": 7
+    }
+  },
+  "latest_vm_rerun": {
+    "date": "2026-10-24",
+    "status": "R17_VM_ACCEPTANCE_PASSED_READY_FOR_LOCAL_DEVELOP_MERGE",
+    "source_base_sha": "48ac62334b398bbc95b4d14ca9ef23dc83c356f3",
+    "source_commit": "5861ec6b296e8a48236aaa72c87abe9ec59edd4f",
+    "source_tree_sha": "de8b888771db5ba71d74278d5f3598e5481e5942",
+    "source_overlay_fingerprint_sha256": "325593c807cab38278a93b45986f38ac3152c426421084780bc06ef99c201765",
+    "source_archive_sha256": "aafce9d620856696318fd7f7438449f6c2b0cd552d35aa147c7662038fbfb986",
+    "ubuntu_release_exit_code": 0,
+    "ubuntu_release_passed": 3506,
+    "ubuntu_gui_exit_code": 0,
+    "ubuntu_gui_passed": 3477,
+    "ubuntu_gui_subtests_passed": 29,
+    "ubuntu_coverage_percent": 69.56,
+    "windows_release_exit_code": 0,
+    "windows_release_passed": 3504,
+    "windows_release_subtests_passed": 29,
+    "windows_package_exit_code": 0,
+    "linux_package_exit_code": 0,
+    "architecture_python_files": 1020,
+    "architecture_over_limit": 0,
+    "architecture_dependency_errors": 0,
+    "architecture_api_errors": 0,
+    "architecture_cycles": 0,
+    "github_actions": "NOT_RUN",
+    "remote_mutations": false,
+    "docs_test_source_checkpoint_sha": "bdb38acb8ff383841cb2b97eed96e6136b1b25d6",
+    "docs_test_source_archive_sha256": "97bcb1a71fbc418b9fc8cca112db1d4a43a82aa82c3a8c9c9c34f1ac6432f743",
+    "docs_test_python": "3.14.9",
+    "docs_test_pytest": "9.1.1",
+    "docs_references_passed": 2,
+    "docs_references_failed": 0,
+    "docs_references_exit_code": 0,
+    "docs_references_log": ".tmp/vm-verification/r17-docs/docs-references-final.log",
+    "docs_references_log_sha256": "471c77f65875e4c272e08d0f1104f654c2ee63bed8cefdd055594fbb60385d29"
+  },
+  "latest_source_overlay_fingerprint_sha256": "325593c807cab38278a93b45986f38ac3152c426421084780bc06ef99c201765",
+  "develop_merge_pending": true,
+  "develop_merge_pending_reason": "The develop ref is checked out in a separate worktree containing the preserved validation overlay and unrelated untracked uname files."
+}

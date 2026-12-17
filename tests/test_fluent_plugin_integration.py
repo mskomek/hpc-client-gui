@@ -20,25 +20,39 @@ from hpc_gui.lint.engine import lint_text
 from hpc_gui.lint.models import LintContext, Severity
 from hpc_gui.lint.rulepack import parse_rule_pack
 from hpc_gui.plugins.registry_client import OFFICIAL_RAW_BASE, OFFICIAL_REGISTRY_URL
+from hpc_gui.plugins.compatibility import is_app_compatible
+from packaging.version import Version
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "fluent"
 PLUGIN_REPO = Path(__file__).resolve().parents[2] / "hpc-client-gui-plugins"
-FLUENT_DIR = PLUGIN_REPO / "plugins" / "fluent" / "0.1.0"
 
 requires_plugin_repo = pytest.mark.skipif(
-    not FLUENT_DIR.is_dir(), reason="sibling hpc-client-gui-plugins checkout not present"
+    not (PLUGIN_REPO / "registry.json").is_file(),
+    reason="sibling hpc-client-gui-plugins checkout not present",
 )
 
 
+def latest_fluent_dir() -> Path:
+    registry = json.loads((PLUGIN_REPO / "registry.json").read_text(encoding="utf-8"))
+    entries = [
+        entry for entry in registry["plugins"]
+        if entry["id"] == "org.hpcclient.fluent"
+        and is_app_compatible(entry["requires_app"], "1.5.8")
+    ]
+    latest = max(entries, key=lambda entry: Version(entry["version"]))
+    return PLUGIN_REPO / Path(latest["manifest_path"]).parent
+
+
 def load_published_pack() -> "object":
-    manifest = json.loads((FLUENT_DIR / "manifest.json").read_text(encoding="utf-8"))
+    fluent_dir = latest_fluent_dir()
+    manifest = json.loads((fluent_dir / "manifest.json").read_text(encoding="utf-8"))
     index_rel = manifest["entrypoints"]["lint_index"]
-    index = json.loads((FLUENT_DIR / index_rel).read_text(encoding="utf-8"))
+    index = json.loads((fluent_dir / index_rel).read_text(encoding="utf-8"))
     return parse_rule_pack(
         index,
         plugin_id=manifest["id"],
         plugin_version=manifest["version"],
-        package_dir=FLUENT_DIR,
+        package_dir=fluent_dir,
     )
 
 
@@ -48,6 +62,8 @@ def rule_ids(pack, diags):
 
 
 @requires_plugin_repo
+@pytest.mark.integration
+@pytest.mark.artifact_dependent
 def test_pack_metadata_and_rules():
     pack = load_published_pack()
     assert pack.linter_id == "fluent-journal"
@@ -58,6 +74,8 @@ def test_pack_metadata_and_rules():
 
 
 @requires_plugin_repo
+@pytest.mark.integration
+@pytest.mark.artifact_dependent
 def test_clean_fixture_has_no_errors():
     pack = load_published_pack()
     text = (FIXTURES / "clean_25_2.jou").read_text(encoding="utf-8")
@@ -73,6 +91,8 @@ def test_clean_fixture_has_no_errors():
 
 
 @requires_plugin_repo
+@pytest.mark.integration
+@pytest.mark.artifact_dependent
 def test_missing_tui_version_detected():
     pack = load_published_pack()
     text = "/display set-lsd-bc\n/solve/initialize/hyb-initialization\n"
@@ -81,6 +101,8 @@ def test_missing_tui_version_detected():
 
 
 @requires_plugin_repo
+@pytest.mark.integration
+@pytest.mark.artifact_dependent
 def test_wrong_declared_version_flagged_only_for_25_2_target():
     pack = load_published_pack()
     text = '/file/set-tui-version "24.1"\n/display set-lsd-bc\n'
@@ -98,6 +120,8 @@ def test_wrong_declared_version_flagged_only_for_25_2_target():
 
 
 @requires_plugin_repo
+@pytest.mark.integration
+@pytest.mark.artifact_dependent
 def test_late_tui_version_is_informational_and_conservative():
     pack = load_published_pack()
     text = (FIXTURES / "late_tui_version.jou").read_text(encoding="utf-8")
@@ -113,6 +137,8 @@ def test_late_tui_version_is_informational_and_conservative():
 
 
 @requires_plugin_repo
+@pytest.mark.integration
+@pytest.mark.artifact_dependent
 def test_windows_path_warning_is_context_sensitive():
     pack = load_published_pack()
     text = (FIXTURES / "windows_path.jou").read_text(encoding="utf-8")
@@ -131,6 +157,8 @@ def test_windows_path_warning_is_context_sensitive():
 
 
 @requires_plugin_repo
+@pytest.mark.integration
+@pytest.mark.artifact_dependent
 def test_absolute_linux_path_portability_info():
     pack = load_published_pack()
     text = (FIXTURES / "absolute_linux_path.jou").read_text(encoding="utf-8")
@@ -141,13 +169,16 @@ def test_absolute_linux_path_portability_info():
 
 
 @requires_plugin_repo
+@pytest.mark.integration
+@pytest.mark.artifact_dependent
 def test_registry_entry_installs_via_exact_file_protocol(tmp_path: Path):
     """Full installer round-trip using the real published bytes."""
     from hpc_gui.plugins.installer import install_plugin_from_registry
     from hpc_gui.plugins.state import read_installed_state
 
     registry = json.loads((PLUGIN_REPO / "registry.json").read_text(encoding="utf-8"))
-    entry = next(p for p in registry["plugins"] if p["id"] == "org.hpcclient.fluent")
+    entries = [p for p in registry["plugins"] if p["id"] == "org.hpcclient.fluent"]
+    entry = max(entries, key=lambda item: Version(item["version"]))
 
     responses = {}
 
@@ -163,7 +194,7 @@ def test_registry_entry_installs_via_exact_file_protocol(tmp_path: Path):
     result = install_plugin_from_registry(
         entry,
         root=tmp_path,
-        app_version="1.4.0",
+        app_version="1.5.8",
         fetcher=fetch,
     )
     assert result.activated is True
@@ -171,5 +202,41 @@ def test_registry_entry_installs_via_exact_file_protocol(tmp_path: Path):
 
     packs = __import__(
         "hpc_gui.lint.rulepack", fromlist=["load_lint_packs"]
-    ).load_lint_packs(root=tmp_path, app_version="1.4.0")
+    ).load_lint_packs(root=tmp_path, app_version="1.5.8")
     assert [p.linter_id for p in packs] == ["fluent-journal"]
+    # Latest fluent may be 0.2.0 or 0.3.0 depending on sibling checkout
+    assert entry["version"] in ("0.2.0", "0.3.0")
+
+
+@requires_plugin_repo
+@pytest.mark.integration
+@pytest.mark.artifact_dependent
+def test_latest_fluent_template_renders_after_install(tmp_path: Path):
+    from hpc_gui.plugins.installer import install_plugin_from_registry
+    from hpc_gui.plugins.job_templates import load_job_templates, render_template
+
+    registry = json.loads((PLUGIN_REPO / "registry.json").read_text(encoding="utf-8"))
+    entry = max(
+        (item for item in registry["plugins"] if item["id"] == "org.hpcclient.fluent"),
+        key=lambda item: Version(item["version"]),
+    )
+
+    def fetch(url: str, max_bytes: int) -> bytes:
+        source = (PLUGIN_REPO / "registry.json") if url == OFFICIAL_REGISTRY_URL else PLUGIN_REPO / url[len(OFFICIAL_RAW_BASE):]
+        payload = source.read_bytes()
+        assert len(payload) <= max_bytes
+        return payload
+
+    install_plugin_from_registry(entry, root=tmp_path, app_version="1.5.8", fetcher=fetch)
+    template = load_job_templates(root=tmp_path, app_version="1.5.8")[0]
+    rendered = render_template(template, {
+        "partition": "standard",
+        "cpus": 8,
+        "time_limit": "02:00:00",
+        "fluent_version": "v252",
+        "journal_file": "case.jou",
+        "journal_base": "case",
+    })
+    assert "#SBATCH --partition=standard" in rendered
+    assert "fluent 3ddp -g -t8 -i case.jou" in rendered
+    assert "{{" not in rendered and "}}" not in rendered

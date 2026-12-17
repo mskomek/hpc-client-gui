@@ -118,7 +118,9 @@ paralelliği kullanabilir.
 
 ### Eklentiler
 
-Sağ üstteki **Eklentiler** düğmesiyle Eklenti Yöneticisi'ni açın. Kayıt
+Menü çubuğundaki **Eklentiler** menüsüyle (**Eklenti Gözat & Kur...**,
+**Kurulu Eklentileri Yönet...**, **Eklenti Güncellemelerini Denetle...**)
+Eklenti Yöneticisi'ni açın. Kayıt
 defteri açılışta otomatik yüklenir — durum *Eklentiler yükleniyor…*, sonra
 *Çevrimiçi*, *Önbellek* veya *Çevrimdışı* olur. **Keşfet** sekmesinden küme
 profili, iş şablonu ve lint paklerini kurun; kurmadan önce karttaki
@@ -310,14 +312,15 @@ Kurum banner/alias/modül çıktıları farklıysa bazı parse senaryolarında l
 
 ## Linux destegi
 
-Linux x86_64 sürümü GitHub Releases sayfasında AppImage, Debian `.deb` ve
-Flatpak paketleri olarak yayımlanır. Her paketin yanında SHA-256 dosyası bulunur.
+Linux x86_64 sürümü GitHub Releases sayfasında yalnızca AppImage olarak
+yayımlanır. Her paketin yanında SHA-256 dosyası bulunur. DEB ve Flatpak
+sürümleri sonlandırılmıştır.
 
 ### Gereksinimler
 
 - Desteklenen bir Linux dagitim (su an Ubuntu LTS, Fedora veya openSUSE), x86_64.
 - Python 3.14.x.
-- PySide6'nin ihtiyac duydugu Qt platform kutuphaneleri (orn. Ubuntu/Debian'da libegl1).
+- Kullandiginiz Linux dagitiminin gerektirdigi wxPython platform kutuphaneleri.
 
 ### Kaynak kodundan calistirma
 

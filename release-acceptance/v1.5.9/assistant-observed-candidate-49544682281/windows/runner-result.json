@@ -1,0 +1,35 @@
+{
+  "RunId": "8921adeb9e5e4a7fa69f4d1a9daa991d",
+  "TaskName": "CodexGuestRun_8921adeb9e5e4a7fa69f4d1a9daa991d",
+  "HostStartUtc": "2026-12-15T13:46:56.2099852Z",
+  "TaskStartUtc": "2026-12-15T13:47:07.9785743Z",
+  "PID": 6188,
+  "ProcessCreatedUtc": "2026-12-15T13:47:08.4420523Z",
+  "GuestStagePath": "C:\\Users\\home\\AppData\\Local\\CodexGuestRuns\\8921adeb9e5e4a7fa69f4d1a9daa991d",
+  "GuestArtifactsPreserved": false,
+  "Username": "test\\home",
+  "ExplorerPid": 4956,
+  "ExplorerOwner": "test\\home",
+  "ExplorerSessionId": 2,
+  "ExitCode": 0,
+  "Timeout": false,
+  "CleanupStatus": "completed",
+  "TransferTimeoutSeconds": 300,
+  "StageBytes": 76108447,
+  "TransferArchiveBytes": 45109874,
+  "HostStdoutPath": "D:\\Projeler\\.tmp\\hpc-client-gui\\v2-release-20261214\\candidate-49544682281\\8921adeb9e5e4a7fa69f4d1a9daa991d.stdout.txt",
+  "HostStderrPath": "D:\\Projeler\\.tmp\\hpc-client-gui\\v2-release-20261214\\candidate-49544682281\\8921adeb9e5e4a7fa69f4d1a9daa991d.stderr.txt",
+  "TaskResultPath": "D:\\Projeler\\.tmp\\hpc-client-gui\\v2-release-20261214\\candidate-49544682281\\8921adeb9e5e4a7fa69f4d1a9daa991d.result.json",
+  "ResultPath": "D:\\Projeler\\.tmp\\hpc-client-gui\\v2-release-20261214\\candidate-49544682281\\windows-gui-runner-result-4.json",
+  "HostExecutableSha256": "95ce2acbc6cd9d7f4a22759d39a8d40fc2a53ceeecf068ef856849f0d2076961",
+  "GuestExecutableSha256": "95ce2acbc6cd9d7f4a22759d39a8d40fc2a53ceeecf068ef856849f0d2076961",
+  "HostAdditionalFileHashes": {
+    "app\\SBOM.cdx.json": "908e2f85911ff018c623dbd22853b24e8a815717a09130c7d9275ae5eec1a607",
+    "app\\hpc-client-gui.exe": "650855bef40d439df057d4dcbd636b30f4abc5248dc004323600fb20d417ad1e"
+  },
+  "GuestAdditionalFileHashes": {
+    "app\\SBOM.cdx.json": "908e2f85911ff018c623dbd22853b24e8a815717a09130c7d9275ae5eec1a607",
+    "app\\hpc-client-gui.exe": "650855bef40d439df057d4dcbd636b30f4abc5248dc004323600fb20d417ad1e"
+  },
+  "Error": null
+}

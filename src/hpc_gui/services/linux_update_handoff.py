@@ -4,19 +4,8 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 import tempfile
-from dataclasses import dataclass
 from pathlib import Path
-
-
-@dataclass(frozen=True)
-class FlatpakContext:
-    app_id: str
-    scope: str
-    origin: str
-    update_command: tuple[str, ...] | None
-    reason: str
 
 
 def appimage_path(environ: dict[str, str] | None = None) -> Path | None:
@@ -69,20 +58,3 @@ def replace_appimage(staged: Path, destination: Path) -> Path:
             backup.replace(destination)
         raise
     return backup
-
-
-def detect_flatpak(app_id: str, runner=subprocess.run) -> FlatpakContext:
-    try:
-        result = runner(["flatpak", "info", "--show-ref", app_id], capture_output=True, text=True, timeout=3, check=False)
-    except (OSError, subprocess.TimeoutExpired):
-        return FlatpakContext(app_id, "unknown", "", None, "Flatpak is unavailable.")
-    if result.returncode != 0:
-        return FlatpakContext(app_id, "unknown", "", None, "Flatpak application is not installed.")
-    ref = (result.stdout or "").strip()
-    scope = "user" if "user" in ref else "system"
-    try:
-        origin_result = runner(["flatpak", "info", "--show-origin", app_id], capture_output=True, text=True, timeout=3, check=False)
-        origin = (origin_result.stdout or "").strip()
-    except (OSError, subprocess.TimeoutExpired):
-        origin = ""
-    return FlatpakContext(app_id, scope, origin, ("flatpak", "update", "--app", app_id), "Flatpak update is delegated to the system manager.")

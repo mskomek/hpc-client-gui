@@ -42,7 +42,7 @@ def _run(args: list[str]) -> str:
     return result.stdout[:4096].strip()
 
 
-def _deb_context(executable: Path, architecture: str) -> InstallationContext | None:
+def _retired_deb_context(executable: Path, architecture: str) -> InstallationContext | None:
     owner = _run(["dpkg-query", "-S", str(executable)])
     package = owner.split(":", 1)[0] if owner else ""
     if package != "hpc-client-gui":
@@ -56,15 +56,8 @@ def _deb_context(executable: Path, architecture: str) -> InstallationContext | N
         )
     return InstallationContext(
         "deb", "dpkg-query", executable, package, fields[1], architecture,
-        "linux-deb", "Updates are delegated to the system package manager.",
+        "linux-retired-package", "DEB updates are retired; switch manually to the Linux AppImage release.",
     )
-
-
-def _flatpak_scope(app_id: str) -> str:
-    for scope in ("user", "system"):
-        if _run(["flatpak-spawn", "--host", "flatpak", "info", f"--{scope}", app_id]):
-            return scope
-    return "unknown"
 
 
 def detect_installation() -> InstallationContext:
@@ -75,9 +68,13 @@ def detect_installation() -> InstallationContext:
     if os_key == "linux":
         if os.environ.get("FLATPAK_ID"):
             app_id = os.environ["FLATPAK_ID"]
-            scope = _flatpak_scope(app_id)
-            capability = "linux-flatpak" if app_id == "io.github.mskomek.HpcClientGui" and scope != "unknown" else "unsupported"
-            return InstallationContext("flatpak", "FLATPAK_ID", executable, app_id, "", architecture, capability, f"Updates are delegated to Flatpak; scope={scope}")
+            retired = app_id == "io.github.mskomek.HpcClientGui"
+            return InstallationContext(
+                "flatpak", "FLATPAK_ID", executable, app_id, "", architecture,
+                "linux-retired-package" if retired else "unsupported",
+                "Flatpak releases and automatic updates are retired; switch manually to the Linux AppImage release."
+                if retired else "This Flatpak application is not supported by the updater.",
+            )
         appimage = os.environ.get("APPIMAGE")
         appdir = os.environ.get("APPDIR")
         image = Path(appimage).resolve() if appimage else None
@@ -90,7 +87,7 @@ def detect_installation() -> InstallationContext:
         if runtime_matches:
             capability = "linux-appimage" if os.access(image.parent, os.W_OK) else "unsupported"
             return InstallationContext("appimage", "APPIMAGE runtime", image, "hpc-client-gui", "", architecture, capability, "AppImage installation was identified safely." if capability == "linux-appimage" else "The AppImage directory is not writable.")
-        deb = _deb_context(executable, architecture)
+        deb = _retired_deb_context(executable, architecture)
         if deb:
             return deb
         return InstallationContext("source", "no package ownership evidence", executable, "hpc-client-gui", "", architecture, "source", "Source installations require a manual update.")

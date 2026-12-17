@@ -1,8 +1,10 @@
 """A local, in-process SSH/SFTP server used only for offline integration
-tests. Binds to 127.0.0.1 on an ephemeral port with a freshly generated,
+tests. Binds to loopback by default, with an optional explicit interface for
+isolated guest acceptance tests, on an ephemeral port with a freshly generated,
 never-persisted host key and a fixed, clearly-fake test account
-(``mockuser`` / ``mockpass123``) — there is no real cluster, no real
-credential, and no network egress involved anywhere in this module.
+(``mockuser`` / ``mockpass123``). It never contacts a real cluster or makes
+outbound network connections; an explicitly configured listener can accept
+connections on an isolated test interface.
 
 Exercises the exact same wire protocol (SSH exec + SFTP subsystem) that
 ``hpc_gui.ssh.client.SSHClientWrapper`` speaks against a real host, so
@@ -22,6 +24,8 @@ import time
 from pathlib import Path
 
 import paramiko
+from support.mock_ssh_auth import MockSSHAuthMixin
+from support.mock_ssh_x11 import MockSSHX11Mixin
 
 MOCK_USERNAME = "mockuser"
 MOCK_PASSWORD = "mockpass123"  # Test-only fixture credential, not a real secret.
@@ -45,13 +49,76 @@ class _MockShell:
     def respond(self, command: str) -> tuple[int, str, str]:
         lowered = command.lower()
         if "squeue" in lowered:
-            return 0, "JOBID PARTITION NAME USER ST TIME NODES\n12345 short mockjob mockuser R 0:05 1\n", ""
+            if "--mock-shapes" in lowered:
+                return 0, (
+                    "JOBID PARTITION NAME USER ST TIME NODES NODELIST(REASON)\n"
+                    "1080_[5-1024] orfoz dataset_solver mockuser PD 0:00 1 "
+                    "(ReqNodeNotAvail, UnavailableNodes:nid[001-002])\n"
+                    "93+0 debug het_job mockuser R 0:15 2 nid[003-004]\n"
+                ), ""
+            if "|%r\"" in lowered:
+                # Published TRUBA profile command: pipe delimited, without the
+                # newer submit-time field.
+                return 0, (
+                    "6810497_[0-3%4]|orfoz|dataset_solver|mockuser|PENDING|00:00:00|1|112|Priority\n"
+                    "12345|short|mockjob|mockuser|RUNNING|00:00:05|1|1|None\n"
+                ), ""
+            if " -o " not in lowered and " --format" not in lowered:
+                return 0, (
+                    "JOBID PARTITION NAME USER ST TIME NODES NODELIST(REASON)\n"
+                    "6810497_[0-3%4] orfoz dataset_solver mockuser PENDING 0:00 1 (Priority)\n"
+                    "12345 short mockjob mockuser R 0:05 1 (None)\n"
+                ), ""
+            return 0, (
+                "12345|short|mockjob|mockuser|RUNNING|00:00:05|1|1|None|"
+                "2026-10-18T10:00:00\n"
+                "6810497_[0-3%4]|orfoz|dataset_solver|mockuser|PENDING|00:00:00|1|112|Priority|"
+                "2026-10-18T11:00:00\n"
+            ), ""
         if "sbatch" in lowered:
             return 0, "Submitted batch job 12345\n", ""
         if "scancel" in lowered:
             return 0, "", ""
         if "sacct" in lowered:
-            return 0, "JobID JobName Partition Account AllocCPUS State ExitCode\n12345 mockjob short mock 1 COMPLETED 0:0\n", ""
+            if "--mock-shapes" in lowered:
+                return 0, (
+                    "1080_[5-1024]|wide-array|orfoz|FAILED|00:01|1|4||1:0|"
+                    "2026-10-18T08:00:00|2026-10-18T08:01:00||||\n"
+                    "93+0|heterogeneous|debug|COMPLETED|00:15|2|8||0:0|"
+                    "2026-10-18T08:10:00|2026-10-18T08:25:00||||\n"
+                    "93+0.batch|batch|debug|COMPLETED|00:15|2|8||0:0|||||\n"
+                    "93+1.extern|extern|debug|CANCELLED|00:01|1|4||0:0|||||\n"
+                    "90003|cancelled|short|CANCELLED|00:01|1|1||0:0|"
+                    "2026-10-18T07:00:00|2026-10-18T07:01:00||||\n"
+                ), ""
+            if "jobidraw,jobname,state,elapsed,maxrss,alloctres,exitcode" in lowered:
+                # Published TRUBA accounting format (7 fields, no partition,
+                # node counts, paths, or submit/end timestamps).
+                return 0, (
+                    "6810497_[0-3%4]|dataset_solver|PENDING|00:00:00|0|cpu=112|0:0\n"
+                    "12345|mockjob|RUNNING|00:00:05|512M|cpu=1|0:0\n"
+                    "12344|finished|COMPLETED|00:02:00|1G|cpu=2|0:0\n"
+                    "12343|failed|FAILED|00:00:03|0|cpu=1|1:0\n"
+                ), ""
+            if "--format" not in lowered and " -o " not in lowered:
+                return 0, (
+                    "JobID JobName Partition Account AllocCPUS State ExitCode\n"
+                    "12345 mockjob short mock 1 RUNNING 0:0\n"
+                    "12344 finished short mock 2 COMPLETED 0:0\n"
+                    "12343 failed short mock 1 FAILED 1:0\n"
+                ), ""
+            return 0, (
+                "12345|mockjob|short|RUNNING|00:00:05|1|1||0:0|"
+                "2026-10-18T10:00:00||/work/mockjob|/work/mockjob.out|/work/mockjob.err\n"
+                "6810497_[0-3%4]|dataset_solver|orfoz|PENDING|00:00:00|1|112|Priority|0:0|"
+                "2026-10-18T11:00:00||/work/dataset_solver|/work/dataset_solver.out|/work/dataset_solver.err\n"
+                "12344|finished|short|COMPLETED|00:02:00|1|2||0:0|"
+                "2026-10-18T09:00:00|2026-10-18T09:02:00|/work/finished|"
+                "/work/finished.out|/work/finished.err\n"
+                "12343|failed|short|FAILED|00:00:03|1|1||1:0|"
+                "2026-10-18T08:00:00|2026-10-18T08:00:03|/work/failed|"
+                "/work/failed.out|/work/failed.err\n"
+            ), ""
         if "scontrol show job" in lowered or "scontrol" in lowered:
             return 0, "JobId=12345 JobName=mockjob JobState=RUNNING\n", ""
         if lowered.strip() == "command -v sha256sum":
@@ -130,25 +197,22 @@ class _MockShell:
         return 1, "", f"mock server: unrecognized command: {command}"
 
 
-class _ServerInterface(paramiko.ServerInterface):
-    def __init__(self, shell: _MockShell, username: str, password: str, pty_sizes, resize_sizes) -> None:
+class _ServerInterface(MockSSHX11Mixin, MockSSHAuthMixin, paramiko.ServerInterface):
+    def __init__(self, shell: _MockShell, username: str, password: str, pty_sizes,
+                 resize_sizes, shell_input_chunks, authorized_public_key=None,
+                 keyboard_interactive_response=None) -> None:
         self.event = threading.Event()
         self.shell = shell
         self.username = username
         self.password = password
         self.pty_sizes = pty_sizes
         self.resize_sizes = resize_sizes
+        self.shell_input_chunks = shell_input_chunks
+        self.configure_auth(authorized_public_key, keyboard_interactive_response)
+        self.configure_x11()
 
     def check_channel_request(self, kind: str, chanid: int) -> int:
         return paramiko.OPEN_SUCCEEDED if kind == "session" else paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
-
-    def check_auth_password(self, username: str, password: str) -> int:
-        if username == self.username and password == self.password:
-            return paramiko.AUTH_SUCCESSFUL
-        return paramiko.AUTH_FAILED
-
-    def get_allowed_auths(self, username: str) -> str:
-        return "password"
 
     def check_channel_exec_request(self, channel: paramiko.Channel, command: bytes) -> bool:
         cmd = command.decode("utf-8", errors="replace")
@@ -206,7 +270,14 @@ class _ServerInterface(paramiko.ServerInterface):
                 return
             if not data:
                 return
-            buffer += data
+            self.shell_input_chunks.append(data)
+            # A real PTY line discipline presents the terminal's Enter/CR
+            # input as a line terminator to the shell.  Paramiko delivers the
+            # raw byte to this disposable server, so normalize it here before
+            # applying the shell command framing.  Without this, the exact
+            # packaged WebView path can send input successfully while the
+            # fixture never executes the command or produces readback.
+            buffer += data.replace(b"\r", b"\n")
             while b"\n" in buffer:
                 raw, buffer = buffer.split(b"\n", 1)
                 command = raw.decode("utf-8", errors="replace").strip()
@@ -313,32 +384,59 @@ class MockSSHServer:
         username: str = MOCK_USERNAME,
         password: str = MOCK_PASSWORD,
         port: int = 0,
+        listen_host: str = "127.0.0.1",
+        authorized_public_key=None,
+        keyboard_interactive_response: str | None = None,
+        x11_refuse: bool = False,
     ) -> None:
         self.root_dir = root_dir
         self.username = username
         self.password = password
         self.listen_port = int(port)
+        self.listen_host = str(listen_host)
+        self.authorized_public_key = authorized_public_key
+        self.keyboard_interactive_response = keyboard_interactive_response
+        self.x11_refuse = x11_refuse
+        self.server_transport: paramiko.Transport | None = None
+        self.server_interface: _ServerInterface | None = None
         self._host_key = paramiko.RSAKey.generate(2048)
         self._sock: socket.socket | None = None
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
+        self._ready = threading.Event()
         self.port = 0
         self.pty_sizes: list[tuple[int, int, int, int, str]] = []
         self.resize_sizes: list[tuple[int, int, int, int]] = []
+        self.shell_input_chunks: list[bytes] = []
 
     def __enter__(self) -> "MockSSHServer":
         _StubSFTPServer.ROOT = self.root_dir
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self._sock.bind(("127.0.0.1", self.listen_port))
+        self._sock.bind((self.listen_host, self.listen_port))
         self._sock.listen(5)
         self.port = self._sock.getsockname()[1]
         self._thread = threading.Thread(target=self._serve_forever, daemon=True)
         self._thread.start()
+        try:
+            self._wait_for_readiness()
+        except BaseException:
+            self.__exit__()
+            raise
         return self
+
+    def _wait_for_readiness(self, timeout_s: float = 5.0) -> None:
+        """Wait for the listener thread without opening a fake SSH connection."""
+        if not self._ready.wait(timeout_s):
+            raise RuntimeError(f"mock SSH server not ready on {self.listen_host}:{self.port}")
+        if self._thread is None or not self._thread.is_alive():
+            raise RuntimeError(f"mock SSH server thread exited on {self.listen_host}:{self.port}")
 
     def _serve_forever(self) -> None:
         self._sock.settimeout(0.5)
+        # bind/listen already succeeded; publish readiness from the serving
+        # thread so callers never need a raw connect-and-close banner probe.
+        self._ready.set()
         while not self._stop.is_set():
             try:
                 client_sock, _addr = self._sock.accept()
@@ -358,13 +456,23 @@ class MockSSHServer:
             self.password,
             self.pty_sizes,
             self.resize_sizes,
+            self.shell_input_chunks,
+            self.authorized_public_key,
+            self.keyboard_interactive_response,
         )
         try:
+            server.x11_refuse = self.x11_refuse
             transport.start_server(server=server)
+            self.server_interface = server
+            self.server_transport = transport
             channel = transport.accept(20)
             if channel is None:
                 return
-            server.event.wait(20)
+            # Keep the accepted SSH transport alive for the lifetime of its
+            # client. A fixed event timeout silently dropped long-running SFTP
+            # transfers even though the client was still connected.
+            while transport.is_active() and not self._stop.wait(0.1):
+                pass
         except Exception:
             pass
         finally:
@@ -379,4 +487,11 @@ class MockSSHServer:
             try:
                 self._sock.close()
             except OSError:
+                pass
+        # Bounded join so a prior serial run's serve thread cannot linger
+        # indefinitely; daemon thread still never blocks interpreter exit.
+        if self._thread is not None:
+            try:
+                self._thread.join(timeout=2.0)
+            except Exception:
                 pass

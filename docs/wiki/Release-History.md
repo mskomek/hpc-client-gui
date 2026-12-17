@@ -8,7 +8,7 @@ The changelog is canonical and lives in the repository:
 
 Published artifacts and their release notes are on the
 [releases page](https://github.com/mskomek/hpc-client-gui/releases). The
-current version is **1.5.8**.
+current version is **2.0.0**.
 
 This page deliberately does not restate the changelog. A second copy of release
 history drifts from the first, and the copy people happen to read is then
@@ -19,9 +19,9 @@ wrong. Follow the links above.
 - **v1.2.0** changed the license from MIT to PolyForm Noncommercial 1.0.0. The
   MIT grant is not revoked for copies of earlier releases that were already
   distributed. See [[Licensing and Commercial Use|Licensing-and-Commercial-Use]].
-- Linux artifacts — AppImage and `.deb` — are published alongside the Windows
-  ZIP as of the current release line. See
-  [[Installation on Linux|Installation-Linux]].
+- Earlier Linux release lines included AppImage and `.deb` artifacts. V2
+  publishes only AppImage; Linux distribution compatibility checks remain in
+  scope. See [[Installation on Linux|Installation-Linux]].
 
 ## In-application changelog
 
