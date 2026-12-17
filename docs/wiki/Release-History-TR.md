@@ -8,7 +8,7 @@ Değişiklik günlüğü kanoniktir ve depoda bulunur:
 
 Yayımlanmış çıktılar ve sürüm notları
 [sürümler sayfasındadır](https://github.com/mskomek/hpc-client-gui/releases).
-Geçerli sürüm **2.0.0**.
+Geçerli sürüm **2.0.1**.
 
 Bu sayfa değişiklik günlüğünü bilinçli olarak tekrarlamaz. Sürüm geçmişinin
 ikinci bir kopyası ilkinden sapar ve insanların okuduğu kopya yanlış olur.
