@@ -1,0 +1,23 @@
+HPC Client GUI 2.0.1 Linux re-run, M05
+
+Navigation and selection
+- Local pane Back from /home/test/acctest/dl returned to /home/test/acctest; Forward returned to /home/test/acctest/dl; Back returned to /home/test/acctest. No error appeared.
+- Scrolled remote pane to its bottom. Selected local upload-a.txt then Ctrl-clicked upload-b.txt; both rows were selected. Upload selected produced a two-file/two-step plan.
+- Right-click on the selected entries opened the context menu (Open, Edit, Upload, Rename, Delete, Copy, Move, etc.). Right-click on the unselected local sample.jou row also opened the context menu.
+
+Conflict Skip / Overwrite
+- In the two-file upload, remote upload-a.txt already existed at 32 bytes with mtime 2026-12-17 19:05:57.359120927 +0300. The conflict dialog offered Overwrite and Skip and showed same-size source/target. Chose Skip.
+- Remote upload-b.txt already existed at 32 bytes with mtime 2026-12-17 19:09:22.848132350 +0300. Chose Skip when its conflict dialog appeared. Both remote sizes and mtimes remained unchanged after Skip. The app's Completed tab count rose from 3 to 5 for the two resolved/skipped entries.
+- For overwrite, temporarily changed local upload-b.txt to a distinct 50-byte LF-terminated marker. Conflict dialog showed local 50 B (larger), newer local mtime, and remote 32 B. Chose Overwrite. App Completed count became 6; local pane refreshed to 50 B.
+- SSH after overwrite: remote upload-b.txt was 50 bytes, mtime 2026-12-17 19:11:03.014061728 +0300; SHA-256 cb8608c96aa7917397abf269240dfafa148f2f7a180c3593f64ebd8cee4685c4. This confirms replacement. Restored local upload-b.txt to its original 32-byte fixture afterward.
+
+Drag-and-drop
+- Local to remote: selected upload-b.txt, pressed and held, crossed the threshold in 2 px steps, then used 22 small stepped moves (~0.08 s each) to blank space below the last remote row and hovered ~0.8 s. Mid-drag screenshot showed the file drag icon. Drop opened the upload-plan confirmation; Start transfer completed, Completed count rose from 2 to 3 at that stage. SSH confirmed remote upload-b.txt appeared at 32 bytes before the later conflict/overwrite check. One carefully executed variation succeeded, so no further local-to-remote variations were needed.
+- Remote to local: selected remote sample.jou, crossed the threshold in 2 px steps, then used 20 stepped moves (~0.08 s each) to blank space below the local rows and hovered ~0.8 s. Mid-drag screenshot showed the file drag icon. After release, sample.jou appeared locally at 205 bytes and Completed increased from 6 to 7. One carefully executed variation succeeded, so no further remote-to-local variations were needed.
+- Divider: hover was checked at the sash between the file panes and transfer area; xdotool reported the intended screen coordinates. Variation 1 grabbed y=570 and moved downward in small steps >80 px; after release the divider stayed at its original position. Variation 2 grabbed y=568 and moved upward 86 px in 18 steps (~0.08 s); screenshot showed the sash moving, and after release the panes resized with the sash at about y=482. Variation 3 dragged the sash downward 86 px in 16 steps to restore its original position near y=568. Divider resizing and restoration both worked.
+
+Cleanup after evidence capture
+- Removed only files created by these scenarios: remote /home/accept/acctest-linux/upload-a.txt and upload-b.txt; local /home/test/acctest/sample.jou and /home/test/acctest/dl/upload-a.txt. Local upload-b.txt was restored to its initial 32-byte contents. Remote listing returned to its reset baseline; local dl is empty.
+
+Result: PASS
+Evidence: M05-local-back.png, M05-local-forward.png, M05-local-root.png, M05-remote-list-bottom.png, M05-local-upload-b-selected.png, M05-drag-local-v1-mid.png, M05-drag-local-v1-target.png, M05-drag-local-v1-result.png, M05-drag-local-v1-completed.png, M05-upload-b-ssh.png, M05-multiselect.png, M05-multi-upload-plan.png, M05-conflict-prompt.png, M05-conflict-skip.png, M05-conflict-skip-b.png, M05-skip-verification.png, M05-overwrite-local-changed.png, M05-overwrite-source-selected.png, M05-overwrite-plan.png, M05-overwrite-conflict.png, M05-overwrite-done.png, M05-overwrite-verified.png, M05-remote-sample-visible.png, M05-remote-sample-selected.png, M05-drag-remote-v1-mid.png, M05-drag-remote-v1-target.png, M05-drag-remote-v1-result.png, M05-divider-zoom.png, M05-divider-hover.png, M05-divider-v1-mid.png, M05-divider-v1-target.png, M05-divider-v1-result.png, M05-divider-v2-mid.png, M05-divider-v2-target.png, M05-divider-v2-result.png, M05-divider-v3-mid.png, M05-divider-restored.png, M05-context-selected.png, M05-context-unselected.png, M05-final.png, M05-cleanup.png.

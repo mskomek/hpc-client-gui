@@ -1,0 +1,3 @@
+﻿M04 — PASS
+upload-a.txt Binary türüyle /home/accept/acctest-windows konumuna yüklendi, C:\Users\home\acctest\dl konumuna indirildi. Yerel özgün ve indirilen SHA-256: B49287F4CE25712D676C2E9C666DA3DD17339243511B01A7ED2060AD3C221D82. Uzak hash aynı (küçük harf gösterimi). Üçü de 33 B. Auto CRLF dönüştürebildiği için kabul edilen üçlü hash eşitliği Binary ile kontrol edildi.
+Kanıt: M04-files.png, M04-upload-plan.png, M04-uploaded.png, M04-binary-plan.png, M04-binary-conflict.png, M04-binary-downloaded.png, M04-download-folder.png.

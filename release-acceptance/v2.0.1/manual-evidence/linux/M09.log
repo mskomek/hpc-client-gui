@@ -1,0 +1,6 @@
+M09 — PASS — Close during transfer and relaunch
+- Started downloading remote big.bin (400.0 MB) to local /home/test/acctest/dl. At the captured progress screen: 64.0 MB / 400.0 MB, 34.4 MB/s, remaining 0:09.
+- Closed the app with its window close control while transfer was active. GUI returned to desktop; `pgrep -af '^/tmp/.mount_hpc'` returned no application process.
+- Local inspection found no final big.bin, but did find known partial file /home/test/acctest/dl/big.bin.part, 318,767,104 bytes. upload-a.txt remained in dl/.
+- Relaunched AppImage successfully; welcome dialog appeared and main window loaded after closing it.
+- Evidence: M09-download-starting.png, M09-close-mid-transfer.png, M09-relaunch.png, M09-relaunch-ready.png.

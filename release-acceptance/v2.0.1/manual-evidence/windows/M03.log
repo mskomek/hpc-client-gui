@@ -1,0 +1,3 @@
+﻿M03 — PASS
+Terminal pwd: /home/accept. hostname: test-Virtual-Machine. sleep 30 satırı Enter öncesi kaydedildi; Ctrl+C sonrası prompt döndü. stty size A− öncesi 30 148, sonrası 29 139. Ctrl+Shift+C ile seçilen metin Find alanına yapıştırıldı ve 29 139 göründü.
+Kanıt: M03-pwd.png, M03-hostname.png, M03-sleep-typed.png, M03-interrupt-stty-before.png, M03-stty-after.png, M03-copy.png.

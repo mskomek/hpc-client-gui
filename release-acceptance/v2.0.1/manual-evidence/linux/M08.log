@@ -1,0 +1,8 @@
+M08 — PASS — Remote edit/save/reopen
+- Opened remote /home/accept/acctest-linux/edit.txt in Script Editor; initial content was `edit me`.
+- Appended `acceptance append`, saved (dirty marker cleared), closed the editor, and reopened the same file.
+- SSH `cat -A` afterward showed:
+  edit me$
+  acceptance append
+  The appended line has no trailing newline (no final `$` marker).
+- Evidence: M08-editor-open.png, M08-editor-appended.png, M08-editor-saved.png, M08-editor-closed.png, M08-editor-reopened.png.

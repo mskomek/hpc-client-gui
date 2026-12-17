@@ -1,0 +1,7 @@
+M10 — PASS — Settings persistence and repeat session
+- Opened Menu -> Settings. Jobs & Outputs refresh interval was 15 seconds. Used the plus spin button three times to set 18 seconds, scrolled to the bottom, clicked Apply, dismissed the information dialog, then Close.
+- Quit normally and relaunched. Reopened Settings; value remained 18 seconds.
+- Reconnected with profile accept-lab; one login-keyring prompt appeared in this app run and was canceled. Terminal worked: `pwd` returned /home/accept.
+- Files pane opened at /home/accept; navigated to /home/accept/acctest-linux and reopened edit.txt. Editor showed `edit me` and `acceptance append`.
+- Disconnected and quit normally.
+- Evidence: M10-settings-open.png, M10-interval-changed.png, M10-settings-bottom2.png, M10-settings-apply.png, M10-settings-applied.png, M10-relaunch.png, M10-persisted-settings.png, M10-reconnect.png, M10-terminal-pwd.png, M10-remote-folder.png, M10-edit-reopened.png, M10-disconnected.png, M10-final-quit.png.

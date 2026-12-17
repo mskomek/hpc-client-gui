@@ -1,0 +1,27 @@
+HPC Client GUI 2.0.1 Linux re-run, M04
+
+Setup checks before app launch
+- Fixture: /home/test/acctest/upload-a.txt
+- `cat -A` output: `upload-a acceptance test file 1$` (one LF-terminated line).
+- `wc -c`: 32 bytes.
+- AppImage SHA-256: fdac45262cf0918c8bcebe2adbaaeadff4fa48a365440e1d7a6c503d33ef702a (matches supplied hash).
+- Remote reset: `sudo -u accept bash /home/accept/reset-acctest.sh linux` completed; listing showed baseline contents and `edit me$`.
+- Local /home/test/acctest/dl was emptied before starting.
+
+Execution and observations
+- Launched the supplied AppImage with no environment overrides. Saved profile `accept-lab` connected to the lab host.
+- One GNOME login-keyring authentication prompt appeared; Cancel was pressed. No second prompt appeared during this app run.
+- Files tab showed transfer type Auto / effective Auto. Local pane navigated to /home/test/acctest; remote pane to /home/accept/acctest-linux.
+- Selected upload-a.txt and used Upload selected. Confirm upload plan showed 1 file; Start transfer completed. Completed count became 1.
+- Refreshed/scrolled remote listing; upload-a.txt appeared as 32 B.
+- Selected remote upload-a.txt and downloaded to /home/test/acctest/dl using the folder chooser. Completed count became 2; upload-a.txt appeared in the local dl pane as 32 B.
+
+Content verification
+- Original local SHA-256: 5ed42b5cefd6b54fe2bc45e6407d538f325ea13a0a6f0e4d95e8fd247eddb3c2
+- Remote SHA-256:        5ed42b5cefd6b54fe2bc45e6407d538f325ea13a0a6f0e4d95e8fd247eddb3c2
+- Download SHA-256:      5ed42b5cefd6b54fe2bc45e6407d538f325ea13a0a6f0e4d95e8fd247eddb3c2
+- All three files were 32 bytes. Transfer mode Auto treated the .txt as text; LF fixture remained byte-identical on the Linux remote and download.
+- Cleanup after evidence capture removed only M04/M05-created files: remote upload-a.txt, local dl/upload-a.txt. Local dl is empty.
+
+Result: PASS
+Evidence: M04-launch.png, M04-started.png, M04-welcome-closed.png, M04-profile-selected.png, M04-connected.png, M04-keyring-cancel.png, M04-files-open.png, M04-local-directory.png, M04-remote-directory.png, M04-upload-selected.png, M04-upload-complete.png, M04-upload-finished.png, M04-remote-verified.png, M04-remote-refreshed.png, M04-remote-scroll.png, M04-download-selected.png, M04-download-plan.png, M04-download-folder-choice.png, M04-download-cancel-folder.png, M04-download-home.png, M04-chooser-acctest.png, M04-chooser-dl.png, M04-download-finished.png, M04-local-download-visible.png, M04-hashes.png.

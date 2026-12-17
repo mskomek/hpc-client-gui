@@ -1,0 +1,3 @@
+﻿M09 — PASS
+Remote big.bin (400 MB) C:\Users\home\acctest\dl konumuna inerken ekranda 104.0 MB / 400.0 MB, 12.1 MB/s ve yaklaşık 0:24 kaldı bilgisi varken Exit yapıldı. Get-Process hpc-client-gui döndürmedi. dl'de final big.bin yoktu; big.bin.part 208103808 B kaldı (bilinen artık). App relaunch başarılı.
+Kanıt: M09-download-plan.png, M09-folder-selected.png, M09-exit-menu.png, M09-exiting.png, M09-relaunch.png, M09-relaunch-ready.png, M09-welcome-closed.png.

@@ -1,0 +1,3 @@
+﻿M02 — PASS
+accept-lab ile bağlantı kuruldu, Disconnect ve yeniden Connect yapıldı. Files uzak paneli /home/accept dizininde açıldı; .cache ve acctest-windows gibi liste girdileri vardı, boş / değildi.
+Kanıt: M02-connection-tab.png, M02-disconnected.png, M02-reconnected.png, M02-home-listing.png.
