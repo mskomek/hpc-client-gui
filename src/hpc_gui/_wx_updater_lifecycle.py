@@ -73,6 +73,21 @@ class _UpdateDialogLifecycleMixin:
         except Exception:
             pass
 
+    def _finish(self, code):
+        """End the dialog from a button whether or not it is running modally.
+
+        wx asserts when EndModal() is called on a dialog that is not in a modal
+        loop (for example a second click after the loop ended), so a modeless
+        dialog is hidden instead.
+        """
+        try:
+            if self.dlg.IsModal():
+                self.dlg.EndModal(code)
+            else:
+                self.dlg.Hide()
+        except Exception:
+            pass
+
     def ShowModal(self):
         return self.dlg.ShowModal()
 

@@ -244,7 +244,7 @@ class _UpdateAvailableViewsMixin:
                 dl_btn.SetDefault()
             except Exception:
                 pass
-            exit_btn.Bind(wx.EVT_BUTTON, lambda e: self.dlg.EndModal(wx.ID_CANCEL))
+            exit_btn.Bind(wx.EVT_BUTTON, lambda e: self._finish(wx.ID_CANCEL))
             dl_btn.Bind(wx.EVT_BUTTON, lambda e: self._start_download())
             self.footer_sizer.AddStretchSpacer(1)
             self.footer_sizer.Add(exit_btn, 0, wx.RIGHT, 8)
@@ -261,7 +261,7 @@ class _UpdateAvailableViewsMixin:
                 dl_btn.SetDefault()
             except Exception:
                 pass
-            later.Bind(wx.EVT_BUTTON, lambda e: self.dlg.EndModal(wx.ID_CANCEL))
+            later.Bind(wx.EVT_BUTTON, lambda e: self._finish(wx.ID_CANCEL))
             dl_btn.Bind(wx.EVT_BUTTON, lambda e: self._start_download())
             self.footer_sizer.AddStretchSpacer(1)
             self.footer_sizer.Add(later, 0, wx.RIGHT, 8)
@@ -312,7 +312,7 @@ class _UpdateAvailableViewsMixin:
             pass
         self.content_sizer.Add(msg, 1, wx.EXPAND | wx.ALL, 16)
         close = wx.Button(self.panel, label=t("common.close"))
-        close.Bind(wx.EVT_BUTTON, lambda e: self.dlg.EndModal(wx.ID_OK))
+        close.Bind(wx.EVT_BUTTON, lambda e: self._finish(wx.ID_OK))
         try:
             close.SetDefault()
         except Exception:

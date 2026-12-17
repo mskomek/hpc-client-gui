@@ -141,7 +141,7 @@ class _UpdateProgressViewsMixin:
             install.SetDefault()
         except Exception:
             pass
-        later.Bind(wx.EVT_BUTTON, lambda e: self.dlg.EndModal(wx.ID_CANCEL))
+        later.Bind(wx.EVT_BUTTON, lambda e: self._finish(wx.ID_CANCEL))
         install.Bind(wx.EVT_BUTTON, lambda e: self._start_install())
         self.footer_sizer.AddStretchSpacer(1)
         self.footer_sizer.Add(later, 0, wx.RIGHT, 8)
@@ -218,7 +218,7 @@ class _UpdateProgressViewsMixin:
             retry.SetFont(fnt)
         except Exception:
             pass
-        close.Bind(wx.EVT_BUTTON, lambda e: self.dlg.EndModal(wx.ID_CANCEL))
+        close.Bind(wx.EVT_BUTTON, lambda e: self._finish(wx.ID_CANCEL))
         retry.Bind(wx.EVT_BUTTON, lambda e: self._retry())
         self.footer_sizer.AddStretchSpacer(1)
         self.footer_sizer.Add(close, 0, wx.RIGHT, 8)
@@ -239,7 +239,7 @@ class _UpdateProgressViewsMixin:
         self.content_sizer.AddStretchSpacer(1)
         close = wx.Button(self.panel, label=t("common.close"))
         retry = wx.Button(self.panel, label=t("common.retry"))
-        close.Bind(wx.EVT_BUTTON, lambda e: self.dlg.EndModal(wx.ID_CANCEL))
+        close.Bind(wx.EVT_BUTTON, lambda e: self._finish(wx.ID_CANCEL))
         retry.Bind(wx.EVT_BUTTON, lambda e: self._retry())
         self.footer_sizer.AddStretchSpacer(1)
         self.footer_sizer.Add(close, 0, wx.RIGHT, 8)
