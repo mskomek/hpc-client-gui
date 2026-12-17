@@ -253,6 +253,14 @@ def test_vcxsrv_required_on_windows_bundle(tmp_path):  # REQ-X11P4-VCXSRV-WINDOW
     assert evidence["checks"]["vcxsrv_bundle"] == "PASS"
 
 
+def test_stray_top_level_vcxsrv_fails_on_windows(tmp_path):
+    bundle = make_bundle(tmp_path, with_vcxsrv=True)
+    (bundle / "_internal" / "vcxsrv.exe").write_bytes(b"vcxsrv")
+    evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform="windows")
+    assert evidence["checks"]["vcxsrv_bundle"] == "FAIL"
+    assert "stray" in evidence["details"]["vcxsrv_bundle"]
+
+
 def test_vcxsrv_absent_passes_on_linux_and_macos(tmp_path):  # REQ-X11P4-VCXSRV-NONWINDOWS
     for plat in ("linux", "macos"):
         root = tmp_path / plat

@@ -157,6 +157,15 @@ a.datas = [entry for entry in a.datas if _keep_entry(entry)]
 a.binaries = [entry for entry in a.binaries if _keep_entry(entry)]
 _report_savings("post-analysis", _excluded)
 
+# VcXsrv's DLLs (for example swrast_dri.dll) import from vcxsrv.exe, so
+# PyInstaller's dependency analysis copies a second vcxsrv.exe to the top of
+# _internal. The real one lives in third_party/vcxsrv with its data files;
+# drop the stray top-level copy.
+_stray_vcxsrv = [entry for entry in a.binaries if entry[0].replace("\\", "/").lower() == "vcxsrv.exe"]
+a.binaries = [entry for entry in a.binaries if entry not in _stray_vcxsrv]
+if _stray_vcxsrv:
+    print("[spec] dropped stray top-level vcxsrv.exe collected by dependency analysis")
+
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
 if ONEFILE:

@@ -311,8 +311,17 @@ def check_bundle(bundle_dir: Path, *, source_root: Path = ROOT, exe_name: str = 
     if checks["bundle_layout"] == "PASS":
         vcxsrv_exe = internal / "third_party" / "vcxsrv" / "vcxsrv.exe"
         if target_platform == "windows":
-            if vcxsrv_exe.is_file():
+            stray_copies = sorted(
+                str(p.relative_to(bundle))
+                for p in bundle.rglob("vcxsrv.exe")
+                if p.is_file() and p != vcxsrv_exe
+            )
+            if vcxsrv_exe.is_file() and not stray_copies:
                 checks["vcxsrv_bundle"] = "PASS"
+            elif stray_copies:
+                details["vcxsrv_bundle"] = (
+                    f"stray vcxsrv.exe outside third_party/vcxsrv: {', '.join(stray_copies)}"
+                )
             else:
                 details["vcxsrv_bundle"] = (
                     "missing: _internal/third_party/vcxsrv/vcxsrv.exe"
