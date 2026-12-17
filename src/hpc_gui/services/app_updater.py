@@ -18,7 +18,9 @@ from hpc_gui.core.paths import app_data_dir, is_frozen_exe
 from hpc_gui.core.platform import current_os, release_platform_key
 from hpc_gui.services.installation_context import detect_installation
 from hpc_gui.services._app_updater_script import (
+    _WINDOWS_HELPER_KEYS,  # noqa: F401 - re-exported for callers and tests
     _powershell_literal,
+    _windows_helper_text,
     build_update_script as _build_update_script,
 )
 from hpc_gui.services.update_verification import (
@@ -348,45 +350,6 @@ def build_update_script(
         _literal=_powershell_literal,
         _release_exe_name=RELEASE_EXE_NAME,
     )
-
-
-# Update-window text keys (``updates.*``) for the Windows install helper.
-_WINDOWS_HELPER_KEYS = {
-    "window_title": "helper_title",
-    "title": "installing_title",
-    "version_change": "helper_version_change",
-    "version_only": "helper_version_only",
-    "restart_note": "helper_restart_note",
-    "preparing": "helper_preparing",
-    "waiting": "helper_waiting",
-    "extracting": "helper_extracting_count",
-    "backing_up": "helper_backing_up",
-    "installing": "helper_installing_count",
-    "verifying": "helper_verifying_installation",
-    "starting": "helper_starting",
-    "cleaning": "helper_cleaning_up",
-    "complete": "helper_complete",
-    "restoring": "helper_failed_restoring",
-    "failed_title": "helper_failed",
-    "failed_message": "helper_rollback_message",
-}
-
-
-def _windows_helper_text() -> dict[str, str]:
-    """Translated update-window text in the application's language."""
-    try:
-        from hpc_gui.core.i18n import tr
-    except Exception:
-        return {}
-    text: dict[str, str] = {}
-    for name, key in _WINDOWS_HELPER_KEYS.items():
-        try:
-            value = tr(f"updates.{key}", "")
-        except Exception:
-            value = ""
-        if value:
-            text[name] = value
-    return text
 
 
 def _launch_packaged_helper(package_path: Path, new_version: str, strategy: str) -> None:
