@@ -486,3 +486,15 @@ def test_workflows_produce_and_download_run_pinned_acceptance_artifact():
     assert "actions/runs/${ACCEPTANCE_RUN_ID}/jobs" in release
     assert "if: ${{ always() && inputs.workflow_mode == 'candidate' }}" in release
     assert "inputs.workflow_mode == 'candidate' && needs.validate-release-version.result == 'success'" in release
+
+
+def test_acceptance_downloads_stay_outside_the_source_checkout():
+    """Downloaded candidate files must not count as uncommitted package inputs."""
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    producer = release.split("  submit-final-v2-acceptance:", 1)[1].split("  release-gate:", 1)[0]
+    checkout = producer.split("actions/checkout@", 1)[1].split("- uses:", 1)[0]
+    assert "path: source" in checkout
+    assert "python source/scripts/prepare_release_acceptance_artifact.py" in producer
+    for download_path in ("candidate-metadata", "candidate-packages/", "manual-evidence"):
+        assert f"path: {download_path}" in producer
+        assert f"path: source/{download_path}" not in producer
