@@ -498,3 +498,23 @@ def test_acceptance_downloads_stay_outside_the_source_checkout():
     for download_path in ("candidate-metadata", "candidate-packages/", "manual-evidence"):
         assert f"path: {download_path}" in producer
         assert f"path: source/{download_path}" not in producer
+
+
+def test_gate_and_publish_use_the_accepted_candidate_bytes():
+    """Builds are not byte-reproducible: publish the exact accepted candidate."""
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    gate = release.split("  release-gate:", 1)[1].split("  publish-release:", 1)[0]
+    publish = release.split("  publish-release:", 1)[1]
+    pinned = "run-id: ${{ inputs.candidate_run_id || github.run_id }}"
+    manifest_step = gate.split("Download the accepted candidate's release package manifest", 1)[1]
+    assert pinned in manifest_step.split("- name:", 1)[0]
+    for step in (
+        "Download Windows artifacts",
+        "Download Linux artifacts",
+        "Download Mac arm64 artifacts for the selected mode",
+        "Download Mac x86_64 artifacts for the selected mode",
+        "Download release metadata",
+    ):
+        block = publish.split(f"- name: {step}", 1)[1].split("- name:", 1)[0]
+        assert pinned in block, step
+    assert "actions: read" in publish.split("permissions:", 1)[1].split("steps:", 1)[0]
