@@ -1,0 +1,1 @@
+PASS — Opened remote /home/accept/acctest-linux/edit.txt in Script Editor; appended acceptance edit c6 and saved; Ctrl+W closed edit.txt tab; reopened and verified. SSH cat -A: edit me$ then blank line then acceptance edit c6 (no trailing newline on final line). Evidence M08-editor-open.png, M08-edited-dirty.png, M08-saved.png, M08-editor-closed.png, M08-reopened.png.

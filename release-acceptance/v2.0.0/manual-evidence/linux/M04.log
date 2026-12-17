@@ -1,0 +1,1 @@
+PASS — GUI uploaded /home/test/acctest/upload-a.txt to /home/accept/acctest-linux then downloaded it into local dl/. Original and download SHA-256 both b93f69d21abdf1482aab06aaf509d4ea463e57e244ec56a7e16a5beaf79edaec. Remote size 36 B and same SHA. Auto transfer; Completed count 2. Evidence M04-upload-plan.png, M04-upload-completed.png, M04-downloaded-list.png.

@@ -1,0 +1,3 @@
+
+# Manual acceptance evidence is hash-bound: store bytes exactly as recorded.
+release-acceptance/** -text

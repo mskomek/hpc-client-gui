@@ -1,0 +1,1 @@
+PASS — accept-lab connected to accept@192.168.77.10; live session shown. Explicit Disconnect then reconnect succeeded. Files after reconnect opened /home/accept and showed .cache, .local, .ssh. One keyring prompt in final run, canceled; no second prompt. Evidence M02-live-connection.png, M02-disconnected.png, M02-reconnect-final-prompt.png, M02-files-after-reconnect-final.png.
