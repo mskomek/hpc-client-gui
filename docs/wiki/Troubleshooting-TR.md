@@ -30,7 +30,7 @@ yeniden girmeniz gerekir.
 klasörü yolu boşluk içerdiğinde düzeltir. 2.0.1 sürümüne güncelleyin.
 
 **X11 penceresi yaklaşık beş saniye sonra kapanıyor.** Bu, 2.0.0 ve 2.0.1
-sürümlerindeki bilinen bir hatadır; bkz. [X11 Yönlendirme](X11-Forwarding-TR#200-ve-201deki-bilinen-sorun).
+sürümlerindeki bilinen bir hatadır; bkz. [[X11 Yönlendirme|X11-Forwarding-TR]], “2.0.0 ve 2.0.1'deki bilinen sorun” bölümü.
 
 ## Bağlantı başarısız
 

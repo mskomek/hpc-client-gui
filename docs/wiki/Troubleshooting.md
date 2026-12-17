@@ -30,7 +30,7 @@ you will need to re-enter your profiles.
 the application folder path contains spaces. Update to 2.0.1.
 
 **An X11 window closes after about five seconds.** This is a known defect of
-versions 2.0.0 and 2.0.1; see [X11 Forwarding](X11-Forwarding#known-issue-in-200-and-201).
+versions 2.0.0 and 2.0.1; see [[X11 Forwarding|X11-Forwarding]], section “Known issue in 2.0.0 and 2.0.1”.
 
 ## Connection fails
 

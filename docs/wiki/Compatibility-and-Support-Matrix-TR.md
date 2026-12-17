@@ -14,6 +14,11 @@ Geçerli sürüm: **2.0.1**, 17.12.2026 tarihinde yayımlandı.
 | Linux x86_64 | `hpc-client-gui-2.0.1-x86_64.AppImage` | Yayımlanan tek Linux paketi; ARM64 dosyası yoktur. |
 | Kaynak kurulumu | `pip install -e .` | Python 3.14.x ve proje bağımlılıkları gerekir. |
 
+Linux'ta kaynaktan kullanım x86_64 üzerinde Ubuntu LTS, Fedora ve openSUSE için
+belgelenmiştir. Release iş akışı AppImage CLI smoke testini Ubuntu 24.04, Fedora
+43 ve openSUSE Leap 16.0 üzerinde çalıştırır. Yayımlanan paket biçimi değişse de
+Linux dağıtım uyumluluk kontrolleri test kapsamındadır.
+
 Linux `.deb` ve Flatpak sürüm paketleri kaldırılmıştır. Sürüm checksum'ları için
 [[İndirme ve Doğrulama|Downloads-and-Verification-TR]] sayfasına bakın.
 

@@ -3,7 +3,8 @@
 > English: [[Installation-Linux]]
 
 Linux sürümleri **x86_64** hedefler ve yalnızca AppImage olarak yayımlanır.
-ARM64 derlemesi yoktur.
+ARM64 derlemesi yoktur. Uygulama bir wxPython (wxWidgets) masaüstü programıdır;
+Qt (PySide6) platform kitaplıkları gerekmez.
 
 ## Çıktı dosya adları
 

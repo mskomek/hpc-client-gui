@@ -3,7 +3,8 @@
 > Türkçe: [[Installation-Linux-TR]]
 
 Linux releases target **x86_64** and are published only as an AppImage. There is
-no ARM64 build.
+no ARM64 build. The application is a wxPython (wxWidgets) desktop program; Qt
+(PySide6) platform libraries are not required.
 
 ## Artifact names
 

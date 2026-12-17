@@ -2,7 +2,7 @@
 
 > Türkçe: [[Compatibility-and-Support-Matrix-TR]]
 
-Current release: **2.0.1**, published 2026-12-17.
+Current version: **2.0.1**, published 2026-12-17.
 
 ## Platforms and packages
 
@@ -13,6 +13,11 @@ Current release: **2.0.1**, published 2026-12-17.
 | macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | Unsigned and not notarized; follow the Gatekeeper steps. |
 | Linux x86_64 | `hpc-client-gui-2.0.1-x86_64.AppImage` | The only published Linux package; no ARM64 artifact. |
 | Source install | `pip install -e .` | Python 3.14.x and project dependencies required. |
+
+Linux from-source use is documented for Ubuntu LTS, Fedora, and openSUSE on
+x86_64. The release workflow runs the AppImage CLI smoke test on Ubuntu 24.04,
+Fedora 43, and openSUSE Leap 16.0. Linux distribution compatibility checks
+remain in the test scope when the published package format changes.
 
 Linux `.deb` and Flatpak release packages are retired. See
 [[Downloads and Verification|Downloads-and-Verification]] for release checksums.
