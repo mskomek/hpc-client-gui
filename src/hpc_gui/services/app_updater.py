@@ -343,9 +343,50 @@ def build_update_script(
         current_exe=current_exe,
         new_version=new_version,
         process_id=process_id,
+        current_version=__version__,
+        text=_windows_helper_text(),
         _literal=_powershell_literal,
         _release_exe_name=RELEASE_EXE_NAME,
     )
+
+
+# Update-window text keys (``updates.*``) for the Windows install helper.
+_WINDOWS_HELPER_KEYS = {
+    "window_title": "helper_title",
+    "title": "installing_title",
+    "version_change": "helper_version_change",
+    "version_only": "helper_version_only",
+    "restart_note": "helper_restart_note",
+    "preparing": "helper_preparing",
+    "waiting": "helper_waiting",
+    "extracting": "helper_extracting_count",
+    "backing_up": "helper_backing_up",
+    "installing": "helper_installing_count",
+    "verifying": "helper_verifying_installation",
+    "starting": "helper_starting",
+    "cleaning": "helper_cleaning_up",
+    "complete": "helper_complete",
+    "restoring": "helper_failed_restoring",
+    "failed_title": "helper_failed",
+    "failed_message": "helper_rollback_message",
+}
+
+
+def _windows_helper_text() -> dict[str, str]:
+    """Translated update-window text in the application's language."""
+    try:
+        from hpc_gui.core.i18n import tr
+    except Exception:
+        return {}
+    text: dict[str, str] = {}
+    for name, key in _WINDOWS_HELPER_KEYS.items():
+        try:
+            value = tr(f"updates.{key}", "")
+        except Exception:
+            value = ""
+        if value:
+            text[name] = value
+    return text
 
 
 def _launch_packaged_helper(package_path: Path, new_version: str, strategy: str) -> None:

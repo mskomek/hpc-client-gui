@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.0.1
+
+### Fixes
+- The packaged Windows app no longer reopens itself over and over when it is installed in a folder whose path contains spaces (for example `New folder (2) - Copy`). The X server's keyboard-map step now runs hidden as intended.
+
+### Update experience
+- The Windows update window shows the app name and icon, the version change, readable steps with file counts and the progress percentage, and a note that the app restarts by itself. Its text follows the application language (Turkish or English).
+
 ## v2.0.0
 
 ### Jobs and outputs

@@ -2,11 +2,11 @@
 
 > Türkçe: [[Compatibility-and-Support-Matrix-TR]]
 
-Current version: **2.0.0** (`pyproject.toml`).
+Current version: **2.0.1**
 
-The 2.0.0 package candidate and release acceptance are pending. See
-[`V2_RELEASE_STATUS_2.0.0.md`](../v2/V2_RELEASE_STATUS_2.0.0.md) for the
-candidate and acceptance status.
+The version comes from `pyproject.toml`. v2.0.0 was released on
+2026-12-17; see [`V2_RELEASE_STATUS_2.0.0.md`](../v2/V2_RELEASE_STATUS_2.0.0.md)
+for its acceptance record.
 
 ## Platforms and packaging
 
