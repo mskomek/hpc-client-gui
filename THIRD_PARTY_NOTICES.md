@@ -22,6 +22,7 @@ in V2 production packages.
 | paramiko | LGPL-2.1+ | SSHv2 protocol implementation |
 | cryptography | Apache-2.0 / BSD | Cryptographic primitives used by paramiko |
 | VcXsrv | GPL-3.0-or-later | Windows package only; unmodified upstream binaries (a subset: the installer, uninstaller and unused tools are removed) run as a separate program (not linked) |
+| PuTTY plink | MIT | Windows GUI package only; standalone upstream executable, run as a separate program |
 
 `cryptography`'s license texts (Apache-2.0, with additional terms under the
 BSD 3-Clause License) ship inside the packaged application's `_internal`
@@ -78,6 +79,16 @@ the date you received this package.
 - `third_party_licenses/vcxsrv-components-NOTICES.txt` — verbatim notices of
   the components VcXsrv bundles, copied from upstream tag `21.1.16.1`
   (commit `b1c7712a2584b263f44fa24e8c493f4f59c472ea`).
+
+## PuTTY plink (Windows GUI package only)
+
+The package includes the standalone PuTTY `plink.exe` from upstream release
+0.85, verified against the official `sha256sums` manifest:
+
+- URL: `https://the.earth.li/~sgtatham/putty/0.85/w64/plink.exe`
+- SHA-256: `969f36879d5716aa1a9811f43a6a6510e8f08372dbeb9695b810b9c776f39c75`
+- License: MIT; full upstream text is in `third_party_licenses/putty-MIT.txt`.
+- `plink.exe` is launched as a separate process and is not linked into HPC Client GUI.
 
 ## License texts
 

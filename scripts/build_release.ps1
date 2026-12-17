@@ -107,8 +107,23 @@ if (-not (Test-Path -LiteralPath (Join-Path $Root "third_party/vcxsrv/vcxsrv.exe
     throw "VcXsrv bundle missing after fetch: third_party/vcxsrv/vcxsrv.exe not found."
 }
 
+$plinkPreviousErrorActionPreference = $ErrorActionPreference
+$plinkArguments = @("-NoProfile", "-File", "scripts/fetch_plink.ps1")
+if ($Offline) { $plinkArguments += "-Offline" }
+try {
+    $ErrorActionPreference = "Continue"
+    powershell @plinkArguments 2>&1
+    $plinkExitCode = $LASTEXITCODE
+}
+finally {
+    $ErrorActionPreference = $plinkPreviousErrorActionPreference
+}
+if ($plinkExitCode -ne 0) { throw "PuTTY plink fetch failed with exit code $plinkExitCode." }
+
 $previousHpcRequireVcxsrv = $env:HPC_REQUIRE_VCXSRV
+$previousHpcRequirePlink = $env:HPC_REQUIRE_PLINK
 $env:HPC_REQUIRE_VCXSRV = "1"
+$env:HPC_REQUIRE_PLINK = "1"
 $guiPreviousErrorActionPreference = $ErrorActionPreference
 try {
     $ErrorActionPreference = "Continue"
@@ -123,8 +138,16 @@ finally {
     else {
         $env:HPC_REQUIRE_VCXSRV = $previousHpcRequireVcxsrv
     }
+    if ($null -eq $previousHpcRequirePlink) {
+        Remove-Item Env:HPC_REQUIRE_PLINK -ErrorAction SilentlyContinue
+    }
+    else {
+        $env:HPC_REQUIRE_PLINK = $previousHpcRequirePlink
+    }
 }
 if ($guiPyInstallerExitCode -ne 0) { throw "Windows GUI build failed with exit code $guiPyInstallerExitCode." }
+python scripts/wx_package_content.py --bundle-dir dist/hpc-client-gui --output build/audit/w16-package-content-windows.json
+if ($LASTEXITCODE -ne 0) { throw "Windows GUI package-content gate failed." }
 $cliPreviousErrorActionPreference = $ErrorActionPreference
 try {
     $ErrorActionPreference = "Continue"

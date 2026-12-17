@@ -15,10 +15,16 @@ try:
     from scripts.vcxsrv_pin import SHA256 as VCXSRV_SHA256
     from scripts.vcxsrv_pin import SOURCE_URL as VCXSRV_SOURCE_URL
     from scripts.vcxsrv_pin import VERSION as VCXSRV_VERSION
+    from scripts.putty_pin import SHA256 as PUTTY_SHA256
+    from scripts.putty_pin import VERSION as PUTTY_VERSION
+    from scripts.putty_pin import SOURCE_URL as PUTTY_SOURCE_URL
 except ImportError:  # script run as scripts/generate_sbom.py
     from vcxsrv_pin import SHA256 as VCXSRV_SHA256
     from vcxsrv_pin import SOURCE_URL as VCXSRV_SOURCE_URL
     from vcxsrv_pin import VERSION as VCXSRV_VERSION
+    from putty_pin import SHA256 as PUTTY_SHA256
+    from putty_pin import VERSION as PUTTY_VERSION
+    from putty_pin import SOURCE_URL as PUTTY_SOURCE_URL
 
 
 def vcxsrv_component() -> dict:
@@ -30,6 +36,18 @@ def vcxsrv_component() -> dict:
         "licenses": [{"license": {"id": "GPL-3.0-or-later"}}],
         "externalReferences": [{"type": "vcs", "url": VCXSRV_SOURCE_URL}],
         "hashes": [{"alg": "SHA-256", "content": VCXSRV_SHA256}],
+    }
+
+
+def putty_component() -> dict:
+    """CycloneDX component for the Windows-only PuTTY plink executable."""
+    return {
+        "type": "application",
+        "name": "PuTTY plink",
+        "version": PUTTY_VERSION,
+        "licenses": [{"license": {"id": "MIT"}}],
+        "externalReferences": [{"type": "distribution", "url": PUTTY_SOURCE_URL}],
+        "hashes": [{"alg": "SHA-256", "content": PUTTY_SHA256}],
     }
 
 
@@ -68,6 +86,7 @@ def write_sbom(lock: Path, output: Path, application_version: str) -> None:
         for name, version in read_lock(lock)
     ]
     components.append(vcxsrv_component())
+    components.append(putty_component())
     document = {
         "bomFormat": "CycloneDX",
         "specVersion": "1.5",

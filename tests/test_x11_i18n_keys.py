@@ -44,7 +44,7 @@ def test_new_x11_key_sets_are_equal():
         assert en_fields == tr_fields, key
 
 
-def test_stale_tips_no_longer_mention_plink_or_download():
+def test_stale_tips_mention_plink_only_as_bundled():
     en = _flatten(_load("en"))
     tr = _flatten(_load("tr"))
     for key in (
@@ -55,7 +55,10 @@ def test_stale_tips_no_longer_mention_plink_or_download():
     ):
         for catalog in (en, tr):
             text = catalog[key].lower()
-            assert "plink" not in text, key
+            # plink may be named only as a bundled helper, never as a download.
+            if "plink" in text:
+                assert any(w in text for w in ("bundle", "built-in", "paket", "içer", "yerleşik")), key
+            assert "download" not in text and "indir" not in text, key
             assert "qprocess" not in text, key
         assert "built-in" in en[key].lower() or "built in" in en[key].lower(), key
         assert "yerle" in tr[key].lower(), key
@@ -78,7 +81,11 @@ def test_stale_labels_and_vcxsrv_tips_rewritten():
             if not key.startswith("x11setup."):
                 continue
             lowered = text.lower()
-            assert "plink" not in lowered, key
+            if "plink" in lowered and key == "x11setup.windows_auto_note":
+                # The note states that release packages include plink.
+                assert "include" in lowered or "içer" in lowered or "paket" in lowered, key
+            elif "plink" in lowered:
+                assert key.startswith("x11setup.windows_missing"), key
             assert "qprocess" not in lowered, key
 
 

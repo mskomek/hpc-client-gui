@@ -19,6 +19,7 @@ if not ENTRY_SCRIPT.is_file():
     raise SystemExit(f"[spec] ENTRY_SCRIPT not found: {ENTRY_SCRIPT}")
 
 datas = []
+# The CLI has no graphical forwarding path; those helpers belong to the GUI.
 if I18N_DIR.exists():
     datas.append((str(I18N_DIR), "hpc_gui/i18n"))
 if DOCS_DIR.exists():

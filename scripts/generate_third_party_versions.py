@@ -10,8 +10,10 @@ from pathlib import Path
 
 try:
     from scripts.vcxsrv_pin import VERSION as VCXSRV_VERSION
+    from scripts.putty_pin import VERSION as PUTTY_VERSION
 except ImportError:  # script run as scripts/generate_third_party_versions.py
     from vcxsrv_pin import VERSION as VCXSRV_VERSION
+    from putty_pin import VERSION as PUTTY_VERSION
 
 PACKAGES = (
     ("wxPython", "wxPython"),
@@ -34,6 +36,7 @@ def collect(version: str) -> list[tuple[str, str]]:
     values = [("HPC Client GUI", version), ("Python", sys.version.split()[0])]
     values.extend((name, package_version(distribution)) for name, distribution in PACKAGES)
     values.append(("VcXsrv (Windows only)", VCXSRV_VERSION))
+    values.append(("PuTTY plink (Windows only)", PUTTY_VERSION))
     return values
 
 

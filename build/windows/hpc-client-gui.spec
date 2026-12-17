@@ -74,6 +74,18 @@ elif os.environ.get("HPC_REQUIRE_VCXSRV") == "1":
 else:
     print("[spec] warning: this build has no embedded X server (third_party/vcxsrv/vcxsrv.exe not found).")
 
+PUTTY_DIR = REPO_ROOT / "third_party" / "putty"
+PLINK_EXE = PUTTY_DIR / "plink.exe"
+if PLINK_EXE.is_file():
+    datas.append((str(PUTTY_DIR), "third_party/putty"))
+elif os.environ.get("HPC_REQUIRE_PLINK") == "1":
+    raise SystemExit(
+        "[spec] PuTTY plink bundle missing: third_party/putty/plink.exe not found. "
+        "Run scripts/fetch_plink.ps1 before the release GUI build."
+    )
+else:
+    print("[spec] warning: this build has no bundled PuTTY plink.exe.")
+
 # W56 RUNTIME-DEPENDENCY-001 re-audit (V2 runtime decision
 # docs/decisions/V2_RUNTIME_DECISION.md): wx is the V2 production runtime and
 # Qt/PySide6 is legacy-only, not shipped in the V2 production package. The

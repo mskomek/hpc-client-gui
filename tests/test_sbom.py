@@ -21,7 +21,8 @@ class SbomTests(unittest.TestCase):
             data = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual([item["name"] for item in data["components"][:2]], ["Alpha_Pkg", "zeta"])
             self.assertEqual(data["components"][0]["purl"], "pkg:pypi/alpha-pkg@1.0")
-            self.assertEqual(data["components"][-1]["name"], "VcXsrv")
+            self.assertEqual(data["components"][-2]["name"], "VcXsrv")
+            self.assertEqual(data["components"][-1]["name"], "PuTTY plink")
 
     def test_sbom_includes_vcxsrv_component(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -48,6 +49,22 @@ class SbomTests(unittest.TestCase):
                     == "DF7FED8F49665D0592528AB6BE9D07111EA73C6848283D128B77690E05B8F90B"
                     for entry in vcxsrv["hashes"]
                 )
+            )
+
+    def test_sbom_includes_pinned_putty_component(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            lock = root / "requirements.lock"
+            output = root / "SBOM.cdx.json"
+            lock.write_text("zeta==2.0\n", encoding="utf-8")
+            write_sbom(lock, output, "1.2.7")
+            data = json.loads(output.read_text(encoding="utf-8"))
+            putty = {item["name"]: item for item in data["components"]}["PuTTY plink"]
+            self.assertEqual(putty["version"], "0.85")
+            self.assertEqual(putty["licenses"], [{"license": {"id": "MIT"}}])
+            self.assertEqual(
+                putty["hashes"],
+                [{"alg": "SHA-256", "content": "969f36879d5716aa1a9811f43a6a6510e8f08372dbeb9695b810b9c776f39c75"}],
             )
 
     @pytest.mark.unit

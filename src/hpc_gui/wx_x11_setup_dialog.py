@@ -264,7 +264,10 @@ class WxX11SetupDialog:
         try:
             # Button visibility changed with the platform/state: refit so no
             # gap is left behind and wrapped text follows the dialog width.
-            self.btn_open.Show(download_url_for_platform(self._platform) is not None)
+            needs_download = download_url_for_platform(self._platform) is not None
+            if self._platform == "windows" and state.get("available"):
+                needs_download = False
+            self.btn_open.Show(needs_download)
             self._rewrap()
             self.dlg.Layout()
             self.dlg.Fit()

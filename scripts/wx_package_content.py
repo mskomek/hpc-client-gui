@@ -58,6 +58,7 @@ KNOWN_LICENSE_NAMES = (
 #: VcXsrv component notices required only in Windows bundles.
 WINDOWS_ONLY_LICENSE_NAMES = (
     "third_party_licenses/vcxsrv-components-NOTICES.txt",
+    "third_party_licenses/putty-MIT.txt",
 )
 
 #: i18n namespaces the settings/updater/provider surfaces need at runtime.
@@ -82,6 +83,7 @@ CHECKS = (
     "updater_trust",
     "provider_templates",
     "vcxsrv_bundle",
+    "plink_bundle",
 )
 
 
@@ -238,7 +240,9 @@ def check_bundle(bundle_dir: Path, *, source_root: Path = ROOT, exe_name: str = 
                 problems.append(f"license {name}")
         if target_platform == "windows":
             for name in WINDOWS_ONLY_LICENSE_NAMES:
-                if (source_root / name).is_file() and not (internal / name).is_file():
+                if not (source_root / name).is_file():
+                    problems.append(f"source license {name}")
+                elif not (internal / name).is_file():
                     problems.append(f"license {name}")
         if problems:
             details["docs_and_licenses"] = f"missing: {', '.join(problems)}"
@@ -328,6 +332,30 @@ def check_bundle(bundle_dir: Path, *, source_root: Path = ROOT, exe_name: str = 
                 checks["vcxsrv_bundle"] = "PASS"
     else:
         details["vcxsrv_bundle"] = "skipped: bundle layout failed"
+
+    # PuTTY plink is part of the Windows GUI X11 path only.
+    if checks["bundle_layout"] == "PASS":
+        plink_exe = internal / "third_party" / "putty" / "plink.exe"
+        if target_platform == "windows":
+            if plink_exe.is_file():
+                checks["plink_bundle"] = "PASS"
+            else:
+                details["plink_bundle"] = "missing: _internal/third_party/putty/plink.exe"
+        else:
+            stray_plink = sorted(
+                str(p.relative_to(bundle))
+                for p in bundle.rglob("plink.exe")
+                if p.is_file()
+            )
+            if stray_plink:
+                details["plink_bundle"] = (
+                    f"unexpected PuTTY plink payload on {target_platform}: "
+                    f"{', '.join(stray_plink)}"
+                )
+            else:
+                checks["plink_bundle"] = "PASS"
+    else:
+        details["plink_bundle"] = "skipped: bundle layout failed"
 
     result = "PASS" if all(value == "PASS" for value in checks.values()) else "FAIL"
     commit = current_commit() or "unknown"
