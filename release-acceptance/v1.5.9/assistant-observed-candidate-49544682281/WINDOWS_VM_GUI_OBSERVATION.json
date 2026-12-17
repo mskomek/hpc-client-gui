@@ -1,0 +1,222 @@
+{
+  "schema": "hpc-client-gui.assistant-observed-vm-gui/1",
+  "classification": "assistant-observed",
+  "record_type": "bounded-packaged-gui-smoke",
+  "result": "PASS_WITH_LIMITATIONS",
+  "manual_acceptance_record": false,
+  "official_M01_M10_mapping": false,
+  "release_version": "1.5.9",
+  "candidate_commit": "c0d84db4284ec3fcb97ee618fd21eb5d7d4f3482",
+  "candidate_release_run_id": "49544682281",
+  "package_input_fingerprint": "d818488880929c654269941484ed6124f3b1d6b943efcbdc79ecf4c5e2f23591",
+  "tested_at_utc": "2026-12-15T13:47:07.9785743Z",
+  "package": {
+    "platform": "windows",
+    "filename": "hpc-client-gui_windows_onedir.zip",
+    "sha256": "4b41b3a81a000ff28b91e04355225be3a3a1571788adb0625ce0be9bbc5946ce",
+    "executable_sha256": "650855bef40d439df057d4dcbd636b30f4abc5248dc004323600fb20d417ad1e",
+    "sbom_sha256": "908e2f85911ff018c623dbd22853b24e8a815717a09130c7d9275ae5eec1a607"
+  },
+  "manifest_sha256": "ceb48bbaf03d14212a11b91e1666082eca5cc34b7f99b99bec0b47d49a30d1b6",
+  "execution": {
+    "vm": "Windows11",
+    "guest_identity": "test\\home",
+    "explorer_session_id": 2,
+    "runner": "C:\\Users\\mskomek\\.hyperv-tools\\Invoke-Windows11Interactive.ps1",
+    "runner_id": "8921adeb9e5e4a7fa69f4d1a9daa991d",
+    "started_utc": "2026-12-15T13:46:56.2099852Z",
+    "task_started_utc": "2026-12-15T13:47:07.9785743Z",
+    "completed_utc": "2026-12-15T13:53:52.2921446Z",
+    "exit_code": 0,
+    "timeout": false,
+    "cleanup_status": "completed",
+    "host_guest_executable_and_sbom_hashes_match": true,
+    "isolated_profile": true,
+    "isolated_profile_removed": true,
+    "runner_executable_sha256_note": "The canonical runner reports powershell.exe as its execution executable; the tested packaged GUI executable hash is recorded separately under package.executable_sha256.",
+    "evidence_refs": [
+      {
+        "path": "windows/runner-result.json",
+        "sha256": "865b12e3141496ee8b910aee1674ddc9b083bc55af3e641b501dc14044eb8a48"
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "W01",
+      "title": "Startup and version",
+      "status": "PASS",
+      "observed": "Packaged application opened; title showed HPC Client GUI 1.5.9.",
+      "evidence_refs": [
+        {
+          "path": "windows/w00_poststartup.png",
+          "sha256": "32c380111c52da96fd766bc1b24ad2dbea2a4ebe48312ff9dacaddc18b91e4ed"
+        },
+        {
+          "path": "windows/w00_poststartup.uia.json",
+          "sha256": "0b81f93abeaf9760e83f9c2e569a93a29d453f41faf818843fa1bc63653bcd72"
+        }
+      ],
+      "evidence_sha256": "d7a362c6632efce851703663ce70185fe99d1fec95c93d544d51f11bee340c49"
+    },
+    {
+      "id": "W02",
+      "title": "Connection form and cancel",
+      "status": "PASS",
+      "observed": "Blank Add Connection form opened and was cancelled; no values were entered or saved.",
+      "evidence_refs": [
+        {
+          "path": "windows/w04_add_connection.png",
+          "sha256": "0fc43ed29e644288eaa7153b207bdd01b192d8dc50d57a76e0afd65bd19e3514"
+        },
+        {
+          "path": "windows/w04_add_connection.uia.json",
+          "sha256": "79c6fa8fa4228ed7c70ddb2d5431fa7e1dfa83ffb779e0fabfa28d9f0534de95"
+        },
+        {
+          "path": "windows/w05_cancel_connection.png",
+          "sha256": "2e8e71859160b991717d345e0ad12b324fc03fbc86d0a4e579d93f9824113df8"
+        },
+        {
+          "path": "windows/w05_cancel_connection.uia.json",
+          "sha256": "51103320f9d64916f480c9cacdfc2c01ffa299ea71c766c8334fde2ec24a7cc9"
+        }
+      ],
+      "evidence_sha256": "a01bde35c7a094b9a3cf91f4eccf392594b97123a301eba6462c0b0f975f7fb2"
+    },
+    {
+      "id": "W03",
+      "title": "Disconnected navigation",
+      "status": "PASS",
+      "observed": "Terminal, Jobs & Outputs, Directories, and Files views were reached while disconnected; no remote actions were used.",
+      "evidence_refs": [
+        {
+          "path": "windows/w06_terminal.png",
+          "sha256": "d35f4b40325351e7a2421561cba485d756528f261f5fb4a0016e7cf109799ffe"
+        },
+        {
+          "path": "windows/w07_jobs.png",
+          "sha256": "2815a83a46eba883048d3d5827a60398d910f5fd9dd9e83d0eb8c799bb28719c"
+        },
+        {
+          "path": "windows/w08_directories.png",
+          "sha256": "524231923ab3afcde088614d2f925085fcddb9ec00b1d252b25fadad83cd846c"
+        },
+        {
+          "path": "windows/w09_files.png",
+          "sha256": "47244389b782da8380302f71a223080343ca8bc6b109862d4cb8c0ed2d3b9993"
+        }
+      ],
+      "evidence_sha256": "32f0b28852f935fb384b7681e974a316c07487168c3a9f4055c2bafd34396ef4"
+    },
+    {
+      "id": "W04",
+      "title": "Harmless editor lint",
+      "status": "PASS",
+      "observed": "The harmless echo ok line passed lint; it was not saved or submitted.",
+      "evidence_refs": [
+        {
+          "path": "windows/w10_script_editor.png",
+          "sha256": "24986aff9c41e75f1f6fe8ea041768806d962edfcfdcf32c39c6ff4524184063"
+        },
+        {
+          "path": "windows/w11_echo_line.png",
+          "sha256": "7f1075ee1034d816362b9b0e6ce3865d1df414fc1b5091adb7cac2e3eae354d0"
+        },
+        {
+          "path": "windows/w12_lint_results.png",
+          "sha256": "636dd9d4fe1d9f3e3fa3e3e11afbec15b36fa1f73ad9e1a77ac177c8312f2ad1"
+        },
+        {
+          "path": "windows/w13_lint_ok.png",
+          "sha256": "5e457df713c3920aab12bbf88caada8340cabc5704d2b586ebd207fb671b677e"
+        }
+      ],
+      "evidence_sha256": "a537d4e3230706f85a1740715fb416ead808de363d18b01536827aab8a21d167"
+    },
+    {
+      "id": "W05",
+      "title": "Plugin Manager read-only",
+      "status": "PASS",
+      "observed": "Installed list showed no plugins; no installation or update was performed.",
+      "evidence_refs": [
+        {
+          "path": "windows/w15_plugin_manager.png",
+          "sha256": "497b6e763ba9b8cb5395a89c422cec233b7e71970b86edfb13fe840a104e8906"
+        },
+        {
+          "path": "windows/w15_plugin_manager.uia.json",
+          "sha256": "2a7801b5af16be94592e75727f15997a9eb5f1533be12afc8d8f90cbfdae2c75"
+        }
+      ],
+      "evidence_sha256": "fafc8b513ad9dfc09c39e98f5588ff26f31864f13315b16f0cf7715d0a0d180a"
+    },
+    {
+      "id": "W06",
+      "title": "Settings and logs read-only",
+      "status": "PASS",
+      "observed": "Settings were reviewed without changes; logs showed fresh isolated-profile startup metadata.",
+      "evidence_refs": [
+        {
+          "path": "windows/w18_settings.png",
+          "sha256": "6b45e6e152862e6a69fa6f4f38c5ec2db2f8b7c02869e0ff67d4ec5db6b84447"
+        },
+        {
+          "path": "windows/w20_logs.png",
+          "sha256": "9801e417330e8d0ed4627a663f56b4f12cc07532aa3c68337cb9700269c49fd9"
+        },
+        {
+          "path": "windows/isolated-app.log",
+          "sha256": "d97dfb576f8eefa81e2f4acc80722cf729109f8660a3475302e8d57bcc4c1c16"
+        }
+      ],
+      "evidence_sha256": "5343104d37ba9f73d048355c27b29152b87a9c4a044b37ed243c8b76ab6eee19"
+    },
+    {
+      "id": "W07",
+      "title": "Language switch and shutdown",
+      "status": "PASS",
+      "observed": "Language was switched English/Turkish; unsaved-editor prompt was answered No; application exited with code 0.",
+      "evidence_refs": [
+        {
+          "path": "windows/w22_language_tr.png",
+          "sha256": "796cbb75e9495089206bc10ca96f7f9ce023a4bb1ba165c6af0d705daa600fc5"
+        },
+        {
+          "path": "windows/w24_language_en.png",
+          "sha256": "fe165da40e563279c61acc2b48a449c7f8713caaf95f854a07fa957eba7f19e2"
+        },
+        {
+          "path": "windows/w26_language_tr_final.png",
+          "sha256": "796cbb75e9495089206bc10ca96f7f9ce023a4bb1ba165c6af0d705daa600fc5"
+        },
+        {
+          "path": "windows/w27_close_prompt.png",
+          "sha256": "41b411b9913178f1ebe3eef1293d90fbc0e32b92c40099eedb13ce3932663ba5"
+        },
+        {
+          "path": "windows/w28_discard_no.png",
+          "sha256": "7c5a3b1bb7acd5d5247363d35765e9a566eb328f485ff089a1271aa7dd07d083"
+        }
+      ],
+      "evidence_sha256": "db9968ea6899ec89cced48bc93a40b3e4415f297c684be52f59456fa5d7d7a97"
+    }
+  ],
+  "limitations": [
+    "Assistant-observed bounded smoke only; it does not constitute human manual acceptance.",
+    "W01-W07 are local observation labels and do not map to the required manual scenarios M01-M10.",
+    "No HPC endpoint connection, remote command, transfer, job submission, plugin install/update, editor save, or editor send was attempted."
+  ],
+  "safety_and_cleanup": {
+    "remote_connection_attempted": false,
+    "credentials_entered": false,
+    "remote_commands_run": false,
+    "files_transferred": false,
+    "jobs_submitted_or_cancelled": false,
+    "plugins_installed_or_updated": false,
+    "editor_saved_or_sent": false,
+    "close_prompt_response": "No",
+    "application_exited": true,
+    "isolated_profile_removed": true
+  }
+}

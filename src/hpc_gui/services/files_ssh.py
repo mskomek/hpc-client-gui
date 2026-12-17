@@ -1,13 +1,16 @@
 from __future__ import annotations
 
-import contextlib
-import errno
 import os
-import re
+import posixpath
+import shlex
 import stat as pystat
+import inspect
 from typing import Iterator, List, Tuple
+from uuid import uuid4
 
-from hpc_gui.services.files_base import FilesBackend, RemoteEntry
+from hpc_gui.services.files_base import RESUME_DEST_LARGER, FilesBackend, RemoteEntry
+from hpc_gui.services.files_ssh_support import _raise_on_failed_run, _translate_remote_errors
+from hpc_gui.services.files_ssh_text import SSHTextMixin
 
 _SFTP_CHUNK_SIZE = 8 * 1024 * 1024
 _SFTP_PREFETCH_REQUESTS = 64
@@ -31,50 +34,7 @@ def _enable_sftp_pipelining(stream) -> None:
 from hpc_gui.ssh.client import SSHClientWrapper
 
 
-@contextlib.contextmanager
-def _translate_remote_errors(remote_path: str):
-    """Re-raise a typed FileNotFoundError/PermissionError with `remote_path`
-    attached as `.filename`, so callers always get a path-bearing message
-    instead of paramiko's bare `[Errno N] ...` text."""
-    try:
-        yield
-    except (FileNotFoundError, PermissionError) as exc:
-        raise type(exc)(exc.errno, exc.strerror or str(exc), remote_path) from exc
-
-
-_QUOTED_PATH_RE = re.compile(r"'([^']+)'")
-
-
-def _raise_on_failed_run(code: int, err: str, operation: str, path: str | None = None) -> None:
-    """Translate a remote shell result into a typed failure.
-
-    A socket timeout in ``SSHClientWrapper.run`` surfaces as exit code 124;
-    surface that as ``TimeoutError`` so the CLI can route it to ``TIMEOUT``.
-
-    When `path` is given, classify a non-zero, non-timeout failure as
-    ``FileNotFoundError``/``PermissionError`` by matching well-known GNU
-    coreutils stderr wording, attaching whichever path the stderr text
-    quotes (falling back to `path` itself when the text quotes nothing) as
-    ``.filename`` so the CLI can render a path-bearing message. Omitting
-    `path` preserves today's plain ``RuntimeError`` behavior exactly.
-    """
-    if code == 124:
-        raise TimeoutError(f"{operation} timed out")
-    if code == 0:
-        return
-    text = err.strip() or f"{operation} failed (exit={code})"
-    if path is not None:
-        lowered = text.lower()
-        match = _QUOTED_PATH_RE.search(text)
-        reported_path = match.group(1) if match else path
-        if "no such file or directory" in lowered:
-            raise FileNotFoundError(errno.ENOENT, text, reported_path)
-        if "permission denied" in lowered:
-            raise PermissionError(errno.EACCES, text, reported_path)
-    raise RuntimeError(text)
-
-
-class SSHFilesBackend(FilesBackend):
+class SSHFilesBackend(SSHTextMixin, FilesBackend):
     supports_progressive_listing = True
     def __init__(self, ssh: SSHClientWrapper):
         if not ssh.sftp:
@@ -98,6 +58,27 @@ class SSHFilesBackend(FilesBackend):
     def supports_parallel_transfers(self) -> bool:
         """Whether this connection can create an SFTP channel per transfer."""
         return self._supports_parallel_transfers
+
+    def _open_item_sftp(self, transfer_context=None):
+        opener = self.ssh.open_transfer_sftp
+        try:
+            accepts_context = "transfer_context" in inspect.signature(opener).parameters
+        except (TypeError, ValueError):
+            accepts_context = False
+        return opener(transfer_context=transfer_context) if accepts_context else opener()
+
+    @staticmethod
+    def _close_item_sftp(sftp, transfer_context=None) -> None:
+        channel = None
+        try:
+            channel = sftp.get_channel()
+        except Exception:
+            pass
+        try:
+            sftp.close()
+        finally:
+            if transfer_context is not None and channel is not None:
+                transfer_context.release_handle(channel)
 
     def listdir(self, remote_dir: str) -> List[str]:
         with _translate_remote_errors(remote_dir):
@@ -158,19 +139,6 @@ class SSHFilesBackend(FilesBackend):
                 listing_sftp.close()
         entries.sort(key=lambda e: (not e.is_dir, e.name.lower()))
         return entries
-    def read_text(self, remote_path: str) -> str:
-        sftp = self.ssh.open_transfer_sftp()
-        try:
-            with sftp.open(remote_path, "rb") as f:
-                data = f.read()
-            return data.decode("utf-8", errors="replace")
-        finally:
-            sftp.close()
-
-    def write_text(self, remote_path: str, text: str) -> None:
-        with self.ssh.sftp.open(remote_path, "wb") as f:
-            f.write(text.encode("utf-8"))
-
     def stat(self, remote_path: str) -> Tuple[int, int]:
         with _translate_remote_errors(remote_path):
             st = self.ssh.sftp.stat(remote_path)
@@ -194,16 +162,39 @@ class SSHFilesBackend(FilesBackend):
             mode=mode,
         )
 
-    def download(self, remote_path: str, local_path: str, progress_cb=None) -> None:
+    def lstat_entry(self, remote_path: str) -> RemoteEntry:
+        """Return remote metadata without following the final symlink."""
+        with _translate_remote_errors(remote_path):
+            st = self.ssh.sftp.lstat(remote_path)
+        mode = int(getattr(st, "st_mode", 0) or 0)
+        return RemoteEntry(
+            name=os.path.basename(remote_path.rstrip("/")) or "/",
+            path=remote_path,
+            is_dir=pystat.S_ISDIR(mode),
+            size=int(getattr(st, "st_size", 0) or 0),
+            mtime=int(getattr(st, "st_mtime", 0) or 0),
+            mode=mode,
+        )
+
+    def download(self, remote_path: str, local_path: str, progress_cb=None, *, transfer_context=None) -> None:
+        self._download(remote_path, local_path, progress_cb, resume=False, transfer_context=transfer_context)
+
+    def resume_download(self, remote_path: str, local_path: str, progress_cb=None, *, transfer_context=None) -> None:
+        self._download(remote_path, local_path, progress_cb, resume=True, transfer_context=transfer_context)
+
+    def _download(self, remote_path: str, local_path: str, progress_cb=None, *, resume: bool, transfer_context=None) -> None:
         """Download a remote file.
 
-        Resume behavior:
-        - If local_path exists and is smaller than the remote size, resume from local size.
-        - If sizes match, do nothing.
-        - Otherwise, overwrite.
+        ``resume=False`` always replaces the local file from byte zero.
+        ``resume=True`` continues from the existing local size when the local file
+        is a strict prefix of the remote file, completes as a no-op when the sizes
+        already match, and is rejected when the local file is larger than the
+        remote one.
         """
-        sftp = self.ssh.open_transfer_sftp()
+        sftp = self._open_item_sftp(transfer_context)
         try:
+            if transfer_context is not None:
+                transfer_context.set_phase("transferring")
             with _translate_remote_errors(remote_path):
                 remote_size = int(getattr(sftp.stat(remote_path), "st_size", 0) or 0)
             local_size = 0
@@ -212,60 +203,76 @@ class SSHFilesBackend(FilesBackend):
             except Exception:
                 local_size = 0
 
-            if local_size == remote_size and remote_size > 0:
-                if progress_cb is not None:
-                    progress_cb(remote_size, remote_size)
-                return
+            if resume:
+                if local_size == remote_size and remote_size > 0:
+                    if progress_cb is not None:
+                        progress_cb(remote_size, remote_size)
+                    return
+                if local_size > remote_size:
+                    raise ValueError(RESUME_DEST_LARGER.format(path=local_path))
 
             # Resume only when local is a strict prefix of remote.
-            if 0 < local_size < remote_size:
+            if resume and 0 < local_size < remote_size:
                 if progress_cb is not None:
                     progress_cb(local_size, remote_size)
+                os.makedirs(os.path.dirname(local_path) or ".", exist_ok=True)
+                with _translate_remote_errors(remote_path):
+                    with sftp.open(remote_path, "rb") as rf:
+                        rf.seek(local_size)
+                        _enable_sftp_read_ahead(rf, remote_size)
+                        with open(local_path, "ab") as lf:
+                            while True:
+                                chunk = rf.read(_SFTP_CHUNK_SIZE)
+                                if not chunk:
+                                    break
+                                lf.write(chunk)
+                                local_size += len(chunk)
+                                if progress_cb is not None:
+                                    progress_cb(local_size, remote_size)
+                return
+
+            # Full transfer from byte zero (overwrite, or resume with no partial data).
+            os.makedirs(os.path.dirname(local_path) or ".", exist_ok=True)
+            downloaded = 0
+            with _translate_remote_errors(remote_path):
                 with sftp.open(remote_path, "rb") as rf:
-                    rf.seek(local_size)
                     _enable_sftp_read_ahead(rf, remote_size)
-                    os.makedirs(os.path.dirname(local_path) or ".", exist_ok=True)
-                    with open(local_path, "ab") as lf:
+                    with open(local_path, "wb") as lf:
                         while True:
                             chunk = rf.read(_SFTP_CHUNK_SIZE)
                             if not chunk:
                                 break
                             lf.write(chunk)
-                            local_size += len(chunk)
+                            downloaded += len(chunk)
                             if progress_cb is not None:
-                                progress_cb(local_size, remote_size)
-                return
-
-            # Overwrite
-            os.makedirs(os.path.dirname(local_path) or ".", exist_ok=True)
-            downloaded = 0
-            with sftp.open(remote_path, "rb") as rf:
-                _enable_sftp_read_ahead(rf, remote_size)
-                with open(local_path, "wb") as lf:
-                    while True:
-                        chunk = rf.read(_SFTP_CHUNK_SIZE)
-                        if not chunk:
-                            break
-                        lf.write(chunk)
-                        downloaded += len(chunk)
-                        if progress_cb is not None:
-                            progress_cb(downloaded, remote_size)
+                                progress_cb(downloaded, remote_size)
         finally:
             try:
-                sftp.close()
+                if transfer_context is not None:
+                    transfer_context.set_phase("finalizing")
+                self._close_item_sftp(sftp, transfer_context)
             except Exception:
                 pass
 
-    def upload(self, local_path: str, remote_path: str, progress_cb=None) -> None:
+    def upload(self, local_path: str, remote_path: str, progress_cb=None, *, transfer_context=None) -> None:
+        self._upload(local_path, remote_path, progress_cb, resume=False, transfer_context=transfer_context)
+
+    def resume_upload(self, local_path: str, remote_path: str, progress_cb=None, *, transfer_context=None) -> None:
+        self._upload(local_path, remote_path, progress_cb, resume=True, transfer_context=transfer_context)
+
+    def _upload(self, local_path: str, remote_path: str, progress_cb=None, *, resume: bool, transfer_context=None) -> None:
         """Upload a local file.
 
-        Resume behavior:
-        - If remote_path exists and is smaller than the local size, resume from remote size.
-        - If sizes match, do nothing.
-        - Otherwise, overwrite.
+        ``resume=False`` always replaces the remote file from byte zero.
+        ``resume=True`` continues from the existing remote size when the remote
+        file is a strict prefix of the local file, completes as a no-op when the
+        sizes already match, and is rejected when the remote file is larger than
+        the local one.
         """
-        sftp = self.ssh.open_transfer_sftp()
+        sftp = self._open_item_sftp(transfer_context)
         try:
+            if transfer_context is not None:
+                transfer_context.set_phase("transferring")
             local_size = os.path.getsize(local_path)
             remote_size = 0
             try:
@@ -273,45 +280,102 @@ class SSHFilesBackend(FilesBackend):
             except Exception:
                 remote_size = 0
 
-            if remote_size == local_size and local_size > 0:
-                if progress_cb is not None:
-                    progress_cb(local_size, local_size)
-                return
+            if resume:
+                if remote_size == local_size and local_size > 0:
+                    if progress_cb is not None:
+                        progress_cb(local_size, local_size)
+                    return
+                if remote_size > local_size:
+                    raise ValueError(RESUME_DEST_LARGER.format(path=remote_path))
 
             # Resume only when remote is a strict prefix of local.
-            if 0 < remote_size < local_size:
+            if resume and 0 < remote_size < local_size:
                 if progress_cb is not None:
                     progress_cb(remote_size, local_size)
                 with open(local_path, "rb") as lf:
                     lf.seek(remote_size)
-                    with sftp.open(remote_path, "ab") as rf:
+                    with _translate_remote_errors(remote_path):
+                        with sftp.open(remote_path, "ab") as rf:
+                            _enable_sftp_pipelining(rf)
+                            while True:
+                                chunk = lf.read(1024 * 1024)
+                                if not chunk:
+                                    break
+                                rf.write(chunk)
+                                remote_size += len(chunk)
+                                if progress_cb is not None:
+                                    progress_cb(remote_size, local_size)
+                return
+
+            # Full transfer from byte zero (overwrite, or resume with no partial data).
+            sent = 0
+            with open(local_path, "rb") as lf:
+                with _translate_remote_errors(remote_path):
+                    with sftp.open(remote_path, "wb") as rf:
                         _enable_sftp_pipelining(rf)
                         while True:
                             chunk = lf.read(1024 * 1024)
                             if not chunk:
                                 break
                             rf.write(chunk)
-                            remote_size += len(chunk)
+                            sent += len(chunk)
                             if progress_cb is not None:
-                                progress_cb(remote_size, local_size)
-                return
-
-            # Overwrite
-            sent = 0
-            with open(local_path, "rb") as lf:
-                with sftp.open(remote_path, "wb") as rf:
-                    _enable_sftp_pipelining(rf)
-                    while True:
-                        chunk = lf.read(1024 * 1024)
-                        if not chunk:
-                            break
-                        rf.write(chunk)
-                        sent += len(chunk)
-                        if progress_cb is not None:
-                            progress_cb(sent, local_size)
+                                progress_cb(sent, local_size)
         finally:
             try:
-                sftp.close()
+                if transfer_context is not None:
+                    transfer_context.set_phase("finalizing")
+                self._close_item_sftp(sftp, transfer_context)
+            except Exception:
+                pass
+
+    def atomic_replace_upload(self, local_path: str, remote_path: str, *, progress_cb=None, verify_bytes=None,
+                              transfer_context=None) -> None:
+        """Stage an approved overwrite, verify it, then publish via POSIX rename.
+
+        Never truncate the existing destination or delete it to emulate a
+        replacement. A server without the OpenSSH POSIX rename extension fails
+        safely. The exclusive, per-attempt temporary name is not a resume file.
+        """
+        temporary = posixpath.join(posixpath.dirname(remote_path), f".hpc-upload-{uuid4().hex}")
+        sftp = self._open_item_sftp(transfer_context)
+        owned = False
+        try:
+            if transfer_context is not None:
+                transfer_context.set_phase("transferring")
+            replace = getattr(sftp, "posix_rename", None)
+            if not callable(replace):
+                raise RuntimeError("SFTP server does not support atomic replacement")
+            total = os.path.getsize(local_path)
+            sent = 0
+            with open(local_path, "rb") as source:
+                with _translate_remote_errors(temporary):
+                    target = sftp.open(temporary, "wx")
+                    owned = True
+                    with target:
+                        _enable_sftp_pipelining(target)
+                        while chunk := source.read(_SFTP_CHUNK_SIZE):
+                            target.write(chunk)
+                            sent += len(chunk)
+                            if progress_cb is not None:
+                                progress_cb(sent, total)
+            if verify_bytes is not None:
+                verify_bytes(local_path, temporary)
+            if progress_cb is not None:
+                progress_cb(sent, total)
+            with _translate_remote_errors(remote_path):
+                replace(temporary, remote_path)
+            owned = False
+        finally:
+            if owned:
+                try:
+                    sftp.remove(temporary)
+                except Exception:
+                    pass
+            try:
+                if transfer_context is not None:
+                    transfer_context.set_phase("finalizing")
+                self._close_item_sftp(sftp, transfer_context)
             except Exception:
                 pass
 
@@ -334,18 +398,20 @@ class SSHFilesBackend(FilesBackend):
     def remove(self, remote_path: str, recursive: bool = False) -> None:
         # Use shell rm to support recursive deletes reliably.
         # remote_path is user-provided via UI; quote defensively.
-        import shlex
         q = shlex.quote(remote_path)
         cmd = f"rm {'-rf' if recursive else '-f'} {q}"
         code, _, err = self.ssh.run(cmd)
         _raise_on_failed_run(code, err, "rm", path=remote_path)
 
     def rename(self, remote_path: str, new_remote_path: str) -> None:
-        # Prefer SFTP rename (atomic on many servers)
-        self.ssh.sftp.rename(remote_path, new_remote_path)
+        # Prefer SFTP rename (atomic on many servers). Translate failures so
+        # a missing/denied source carries its path in `.filename` like every
+        # other backend read path (W12: rename used to surface paramiko's
+        # bare "[Errno N] ..." text with no attributable path).
+        with _translate_remote_errors(remote_path):
+            self.ssh.sftp.rename(remote_path, new_remote_path)
 
     def mkdir(self, remote_dir: str) -> None:
-        import shlex
         q = shlex.quote(remote_dir)
         code, _, err = self.ssh.run(f"mkdir -p {q}")
         _raise_on_failed_run(code, err, "mkdir")
@@ -356,7 +422,6 @@ class SSHFilesBackend(FilesBackend):
             return
         except Exception:
             pass
-        import shlex
         q = shlex.quote(remote_path)
         code, _, err = self.ssh.run(f"chmod {mode:03o} {q}")
         _raise_on_failed_run(code, err, "chmod")
@@ -370,8 +435,6 @@ class SSHFilesBackend(FilesBackend):
 
     def sha256(self, remote_path: str) -> str:
         """Return the remote file's SHA-256 using the SSH host utility."""
-        import shlex
-
         code, out, err = self.ssh.run(f"sha256sum -- {shlex.quote(remote_path)}")
         _raise_on_failed_run(code, err, "sha256sum", path=remote_path)
         digest = str(out or "").strip().split()[0] if str(out or "").strip() else ""
@@ -387,7 +450,6 @@ class SSHFilesBackend(FilesBackend):
             return False
 
     def copy(self, src_remote_path: str, dst_remote_path: str, recursive: bool = False) -> None:
-        import shlex
         s = shlex.quote(src_remote_path)
         d = shlex.quote(dst_remote_path)
         cmd = f"cp {'-r' if recursive else ''} {s} {d}".strip()
@@ -395,7 +457,6 @@ class SSHFilesBackend(FilesBackend):
         _raise_on_failed_run(code, err, "cp", path=src_remote_path)
 
     def move(self, src_remote_path: str, dst_remote_path: str) -> None:
-        import shlex
         s = shlex.quote(src_remote_path)
         d = shlex.quote(dst_remote_path)
         code, _, err = self.ssh.run(f"mv {s} {d}")

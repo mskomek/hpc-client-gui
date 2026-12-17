@@ -1,8 +1,9 @@
 import hashlib
 import base64
-import inspect
 import os
 import subprocess
+import sys
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -19,8 +20,9 @@ from hpc_gui.services.app_updater import (
     release_asset_names,
 )
 from hpc_gui.services.installation_context import InstallationContext
-from hpc_gui.ui.main_window import MainWindow
-from hpc_gui.ui.splash_screen import UpdateSplash
+from hpc_gui._wx_updater_state import STATE_CHECKING, STATE_DOWNLOAD_CANCELLED, STATE_DOWNLOADING
+from hpc_gui._wx_updater_text import _format_bytes
+from hpc_gui.wx_updater_view import WxUpdateDialog
 
 
 class _Response:
@@ -39,6 +41,8 @@ class _Response:
         return False
 
 
+@pytest.mark.unit
+@pytest.mark.resource
 def test_cancelled_update_download_removes_partial_file(monkeypatch, tmp_path: Path):
     monkeypatch.setattr("hpc_gui.services.app_updater._request", lambda *_args, **_kwargs: _Response())
     cancelled = False
@@ -53,6 +57,8 @@ def test_cancelled_update_download_removes_partial_file(monkeypatch, tmp_path: P
     assert not (tmp_path / "update.zip.part").exists()
 
 
+@pytest.mark.unit
+@pytest.mark.semantic
 def test_download_reports_transferred_and_total_bytes(monkeypatch, tmp_path: Path):
     monkeypatch.setattr("hpc_gui.services.app_updater._request", lambda *_args, **_kwargs: _Response())
     progress = []
@@ -62,6 +68,8 @@ def test_download_reports_transferred_and_total_bytes(monkeypatch, tmp_path: Pat
     assert progress[-1] == (100, "", 2, 2)
 
 
+@pytest.mark.unit
+@pytest.mark.semantic
 def test_download_percentage_is_actual_package_percentage(monkeypatch, tmp_path: Path):
     monkeypatch.setattr("hpc_gui.services.app_updater._request", lambda *_args, **_kwargs: _Response())
     progress = []
@@ -72,6 +80,8 @@ def test_download_percentage_is_actual_package_percentage(monkeypatch, tmp_path:
     assert progress[1] == (100, "", 2, 2)
 
 
+@pytest.mark.unit
+@pytest.mark.semantic
 def test_unknown_content_length_reports_bytes_without_fake_percentage(monkeypatch, tmp_path: Path):
     class UnknownLength(_Response):
         headers = {}
@@ -85,6 +95,7 @@ def test_unknown_content_length_reports_bytes_without_fake_percentage(monkeypatc
     assert progress[-1] == (100, "", 2, 0)
 
 
+@pytest.mark.release
 def test_update_reuses_verified_download(monkeypatch, tmp_path: Path):
     release = UpdateRelease(
         "1.4.2", "v1.4.2", "update.zip", "zip", "update.zip.sha256", "sha", "page",
@@ -100,53 +111,85 @@ def test_update_reuses_verified_download(monkeypatch, tmp_path: Path):
     assert download_and_verify_release(release) == archive
 
 
-def test_closing_update_progress_cancels_active_download():
-    class Worker:
-        cancelled = False
+@pytest.mark.unit
+@pytest.mark.parametrize("confirm", [False, True])
+def test_closing_update_progress_confirms_before_cancel(confirm):
+    states = []
+    vetoes = []
+    timer_stops = []
+    dialog = WxUpdateDialog.__new__(WxUpdateDialog)
+    dialog.wx = SimpleNamespace(
+        YES=1, YES_NO=2, ICON_WARNING=4,
+        MessageBox=lambda *_args: int(confirm),
+        CallAfter=lambda callback: callback(),
+    )
+    dialog.dlg = object()
+    dialog.state = STATE_DOWNLOADING
+    dialog._cancelled = False
+    dialog._closed = False
+    dialog._pulse_timer = SimpleNamespace(Stop=lambda: timer_stops.append(True))
+    dialog._build_for_state = states.append
+    dialog._on_close(SimpleNamespace(Veto=lambda: vetoes.append(True)))
+    assert dialog._cancelled is confirm
+    assert vetoes == [True]
+    assert states == ([STATE_DOWNLOAD_CANCELLED] if confirm else [])
+    assert timer_stops == ([True] if confirm else [])
 
-        def cancel(self):
-            self.cancelled = True
 
-    worker = Worker()
-    closed = False
+@pytest.mark.unit
+def test_manual_update_check_shows_splash_before_worker_starts(monkeypatch):
+    from hpc_gui import wx_updater_view
+    from hpc_gui.wx_shell_settings import run_wx_update_check
 
-    def close():
-        nonlocal closed
-        closed = True
+    events = []
 
-    window = SimpleNamespace(_update_cancelled=False, _update_workers={object(): worker}, _close_update_progress=close)
-    MainWindow._cancel_update_jobs(window)
+    def fake_dialog(parent, release):
+        assert parent is window
+        assert release is None
+        return SimpleNamespace(
+            _build_for_state=lambda state: events.append(state),
+            dlg=SimpleNamespace(Show=lambda: events.append("shown")),
+        )
 
-    assert worker.cancelled and window._update_cancelled and closed
+    def fake_thread(*, target, daemon):
+        assert callable(target)
+        assert daemon is True
+        return SimpleNamespace(start=lambda: events.append("worker"))
+
+    window = object()
+    monkeypatch.setitem(sys.modules, "wx", SimpleNamespace())
+    monkeypatch.setattr(wx_updater_view, "WxUpdateDialog", fake_dialog)
+    monkeypatch.setattr(threading, "Thread", fake_thread)
+    run_wx_update_check(window)
+    assert events == [STATE_CHECKING, "shown", "worker"]
 
 
-def test_manual_update_check_shows_splash_before_worker_starts():
-    source = inspect.getsource(MainWindow).split("def _check_for_updates", 1)[1]
-    source = source.split("def _on_release_checked", 1)[0]
-    assert source.index("_show_update_progress") < source.index("_run_update_job")
-
-
+@pytest.mark.unit
 def test_update_splash_formats_binary_units():
-    assert UpdateSplash._format_bytes(1024) == "1.0 KB"
-    assert UpdateSplash._format_bytes(1024**2) == "1.0 MB"
-    assert UpdateSplash._format_bytes(1024**3) == "1.0 GB"
+    assert _format_bytes(1024) == "1.0 KB"
+    assert _format_bytes(1024**2) == "1.0 MB"
+    assert _format_bytes(1024**3) == "1.0 GB"
 
 
+@pytest.mark.release
 def test_release_assets_are_platform_specific():
     assert release_asset_names("windows_x86_64")[0].endswith(".zip")
     assert release_asset_names("macos_arm64")[0].endswith("_arm64.dmg")
     assert release_asset_names("macos_x86_64")[0].endswith("_x86_64.dmg")
     assert release_asset_names("linux_x86_64", "source", "1.5.6") is None
     assert release_asset_names("linux_x86_64", "linux-appimage", "1.5.6")[0].endswith("x86_64.AppImage")
-    assert release_asset_names("linux_x86_64", "linux-deb", "1.5.6")[0].endswith("_amd64.deb")
-    assert release_asset_names("linux_x86_64", "linux-flatpak", "1.5.6")[0].endswith(".flatpak")
+    assert release_asset_names("linux_x86_64", "linux-deb", "1.5.6") is None
+    assert release_asset_names("linux_x86_64", "linux-flatpak", "1.5.6") is None
+    assert release_asset_names("linux_x86_64", "linux-retired-package", "1.5.6") is None
 
 
+@pytest.mark.release
 def test_unknown_update_platform_is_rejected():
     with pytest.raises(RuntimeError, match="Unsupported update platform"):
         release_asset_names("macos_ppc64")
 
 
+@pytest.mark.release
 def test_unpackaged_app_never_launches_installer(monkeypatch, tmp_path: Path):
     monkeypatch.setattr("hpc_gui.services.app_updater.current_os", lambda: "macos")
 
@@ -154,13 +197,46 @@ def test_unpackaged_app_never_launches_installer(monkeypatch, tmp_path: Path):
         launch_update_installer(tmp_path / "update.dmg", "1.5.0")
 
 
-def test_install_handoff_never_shows_complete_before_helper_starts():
-    source = Path("src/hpc_gui/ui/main_window.py").read_text(encoding="utf-8")
-    handoff = source[source.index("def _on_update_downloaded"):source.index("def _on_update_error")]
-    assert '_show_update_progress(100, "installing")' not in handoff
-    assert '_show_update_progress(0, "preparing")' in handoff
+@pytest.mark.unit
+def test_install_handoff_never_shows_complete_before_helper_starts(monkeypatch, tmp_path):
+    from hpc_gui import wx_updater_view
+
+    events = []
+    splash = SimpleNamespace(
+        Show=lambda: events.append("shown at 0%"),
+        Destroy=lambda: events.append("destroyed"),
+    )
+    dialog = WxUpdateDialog.__new__(WxUpdateDialog)
+    dialog.release = SimpleNamespace(version="2.0", install_strategy="windows-portable")
+    dialog.parent = object()
+    dialog._zip_path = tmp_path / "update.zip"
+    dialog._artifact_verified = True
+    dialog._unsaved_count = lambda: 0
+    dialog.dlg = SimpleNamespace(EndModal=lambda _code: events.append("closed"))
+    dialog.wx = SimpleNamespace(
+        ID_OK=1,
+        CallAfter=lambda callback: callback(),
+        GetApp=lambda: SimpleNamespace(ExitMainLoop=lambda: events.append("quit")),
+    )
+    monkeypatch.setattr(wx_updater_view, "show_installing_splash", lambda *_: splash)
+    monkeypatch.setattr(
+        threading, "Thread",
+        lambda *, target, daemon: SimpleNamespace(start=target),
+    )
+
+    def launch(path, version, strategy):
+        assert (path, version, strategy) == (dialog._zip_path, "2.0", "windows-portable")
+        assert events == ["closed", "shown at 0%"]
+        events.append("helper started")
+
+    monkeypatch.setattr(app_updater, "launch_update_installer", launch)
+    dialog._start_install()
+    assert events == ["closed", "shown at 0%", "helper started", "destroyed", "quit"]
+    source = Path(wx_updater_view.__file__).read_text(encoding="utf-8")
+    assert 'percent = wx.StaticText(panel, label="0%")' in source
 
 
+@pytest.mark.release
 def test_appimage_handoff_runs_helper_from_verified_new_image(monkeypatch, tmp_path: Path):
     current = tmp_path / "current.AppImage"
     package = tmp_path / "new.AppImage"
@@ -188,6 +264,7 @@ def test_appimage_handoff_runs_helper_from_verified_new_image(monkeypatch, tmp_p
     assert commands[0][:2] == [str(package.resolve()), "--updater-helper"]
 
 
+@pytest.mark.release
 def test_updater_selects_arch_specific_dmg_per_platform():
     # arm64 DMG only for Apple Silicon, x86_64 only for Intel Mac.
     assert release_asset_names("macos_arm64")[0] == "hpc-client-gui_macos_arm64.dmg"
@@ -196,6 +273,7 @@ def test_updater_selects_arch_specific_dmg_per_platform():
     assert release_asset_names("linux_x86_64", "source", "1.5.6") is None
 
 
+@pytest.mark.contract
 def test_security_metadata_parsing_matches_modes():
     signed = {
         "macos_mode": "signed-notarized",
@@ -213,16 +291,20 @@ def test_security_metadata_parsing_matches_modes():
     assert parse_release_security(unverified) == app_updater.SECURITY_UNKNOWN
 
 
+@pytest.mark.contract
 def test_missing_security_metadata_defaults_to_unknown():
     release = UpdateRelease("1.5.1", "v1.5.1", "a.zip", "u", "a.sha256", "s", "page")
     assert release.security_status == app_updater.SECURITY_UNKNOWN
 
 
+@pytest.mark.unit
 def test_unknown_installation_is_manual_only():
     context = InstallationContext("unknown", "test", None, "", "", "x86_64", "unsupported", "not identified")
     assert context.capability == "unsupported"
 
 
+@pytest.mark.release
+@pytest.mark.subprocess
 def test_windows_installer_script_has_independent_real_progress_and_rollback(tmp_path: Path):
     script = build_update_script(
         zip_path=tmp_path / "update.zip",

@@ -50,16 +50,18 @@ def check_release_surface(root: Path) -> list[str]:
     if 'hpc-client-gui_windows_onedir.zip' not in release_script:
         problems.append("scripts/release.ps1: Windows portable ZIP name is missing")
     linux_script = (root / "scripts" / "release_linux.py").read_text(encoding="utf-8")
-    for artifact in (
-        'f"hpc-client-gui-{version}-{arch}.AppImage"',
-        'f"hpc-client-gui_{version}_amd64.deb"',
-        'f"hpc-client-gui-{version}.flatpak"',
-    ):
-        if artifact not in linux_script:
-            problems.append(f"scripts/release_linux.py: Linux artifact naming contract is missing: {artifact}")
+    if 'f"hpc-client-gui-{version}-{arch}.AppImage"' not in linux_script:
+        problems.append("scripts/release_linux.py: Linux AppImage naming contract is missing")
+    if any(marker in linux_script for marker in (".deb", ".flatpak", "build-deb", "build-flatpak")):
+        problems.append("scripts/release_linux.py: retired Linux package format remains in the build contract")
     workflow = (root / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
-    if "dist/releases/v${{ github.event.inputs.version }}/" not in workflow:
+    if "dist/releases/v${{ needs.validate-release-version.outputs.version }}/" not in workflow:
         problems.append(".github/workflows/release.yml: canonical release directory is missing")
+    if any(marker in workflow for marker in ("*.deb", "*.flatpak", ".flatpak", "flatpak-builder")):
+        problems.append(".github/workflows/release.yml: retired Linux package format remains publishable")
+    for readme_marker in (".deb", "Flatpak"):
+        if readme_marker in readme:
+            problems.append(f"README.md: retired Linux package format remains documented: {readme_marker}")
     return problems
 
 

@@ -1,0 +1,16 @@
+{
+  "schema": "wx-fresh-user-runtime/1",
+  "result": "PASS",
+  "checks": {
+    "relaunch_state_present": "PASS",
+    "relaunch_no_src_leakage": "PASS",
+    "clean_shutdown": "PASS"
+  },
+  "details": {
+    "fresh_root": "D:\\Projeler\\hpc-client-gui\\.tmp\\os\\20260922-103254-9af3da2d\\hpc-fresh-user-doeup7e1\\config",
+    "app_data_dir": "D:\\Projeler\\hpc-client-gui\\.tmp\\os\\20260922-103254-9af3da2d\\hpc-fresh-user-doeup7e1\\config",
+    "frozen": true,
+    "executable": "D:\\Projeler\\hpc-client-gui\\dist\\hpc-client-gui\\hpc-client-gui.exe"
+  },
+  "run": "2"
+}

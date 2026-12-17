@@ -34,11 +34,10 @@ the application folder.
 **Linux AppImage** — download the new AppImage, verify its `.sha256`, make it
 executable, and replace the old file.
 
-**Linux `.deb`** — install the newer package over the old one:
-
-```bash
-sudo apt install ./hpc-client-gui_1.2.6_amd64.deb
-```
+**Previous Linux `.deb` or Flatpak installations** — automatic package updates
+are retired. Download the AppImage and migrate manually. Remove the old package
+with your distribution's package manager; application data remains in
+`~/.truba_slurm_gui`.
 
 **From source** — pull the new revision and reinstall in the same virtual
 environment:
@@ -60,7 +59,6 @@ recreate it.
 1. Remove the application:
    - Windows portable ZIP: delete the extracted folder.
    - Linux AppImage: delete the AppImage file.
-   - Linux `.deb`: `sudo apt remove hpc-client-gui`.
    - From source: delete the virtual environment and the checkout.
 2. Optionally remove your data by deleting `~/.truba_slurm_gui`.
 

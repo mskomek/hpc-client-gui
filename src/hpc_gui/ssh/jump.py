@@ -18,11 +18,12 @@ from typing import Any, Callable, Optional
 import paramiko
 
 from hpc_gui.config.jump_host_profile import normalize_jump_host_settings
-from hpc_gui.ssh.client import (
+from hpc_gui.ssh.auth_strategy import load_private_key_with_certificate
+from hpc_gui.ssh.contracts import SSHJumpInfo, coerce_keepalive_interval
+from hpc_gui.ssh.host_keys import (
     HostKeyChangedError,
     HostKeyRejectedError,
     _KnownHostsPolicy,
-    coerce_keepalive_interval,
 )
 
 
@@ -38,21 +39,14 @@ class JumpForwardingDeniedError(paramiko.SSHException):
     """The jump host refused the direct-tcpip channel."""
 
 
-@dataclass(frozen=True)
-class SSHJumpInfo:
-    """Typed runtime jump configuration consumed by the SSH layer."""
+def jump_info_from_settings(
+    value: object, keepalive_interval_seconds: object = 30
+) -> Optional[SSHJumpInfo]:
+    """Build typed runtime info from persisted settings; None if unused.
 
-    enabled: bool = False
-    host: str = ""
-    port: int = 22
-    username: str = ""
-    key_path: str = ""
-    host_key_policy: str = "accept-new"
-    keepalive_interval_seconds: int = 30
-
-
-def jump_info_from_settings(value: object) -> Optional[SSHJumpInfo]:
-    """Build typed runtime info from persisted settings; None if unused."""
+    The hop carries the target session, so it uses the profile's keepalive:
+    a jump transport dropped as idle would take the target session with it.
+    """
     normalized = normalize_jump_host_settings(value)
     if not normalized.get("enabled") or not normalized.get("host"):
         return None
@@ -63,6 +57,7 @@ def jump_info_from_settings(value: object) -> Optional[SSHJumpInfo]:
         username=str(normalized["username"]),
         key_path=str(normalized["key_path"]),
         host_key_policy=str(normalized["host_key_policy"]),
+        keepalive_interval_seconds=coerce_keepalive_interval(keepalive_interval_seconds),
     )
 
 
@@ -120,7 +115,7 @@ class JumpConnection:
             timeout = 45.0
             try:
                 if self.info.key_path:
-                    pkey = paramiko.PKey.from_path(self.info.key_path)
+                    pkey = load_private_key_with_certificate(self.info.key_path)
                     client.connect(
                         hostname=self.info.host,
                         port=self.info.port,

@@ -1,6 +1,6 @@
-"""Local loader for installed declarative plugins.
+"""Local loader for installed declarative plugins and approved tool metadata.
 
-The loader never executes plugin content and performs no network access.
+The loader never executes provider content and performs no network access.
 A malformed single plugin is recorded as a problem and skipped so the
 application can still start with the remaining (or zero) plugins.
 
@@ -41,9 +41,15 @@ from hpc_gui.plugins.storage import (
     read_active_versions,
     read_disabled_ids,
 )
+from hpc_gui.plugins.schema_compat import cluster_profile_floor_errors
 from hpc_gui.plugins.validator import validate_cluster_profile_dict, validate_manifest_dict
+from hpc_gui.plugins.trusted_tools import trusted_tool_error
 
 logger = logging.getLogger(__name__)
+
+# Several features rescan installed plugins on demand (plugins can change at
+# runtime), so warn once per distinct problem set and keep repeats at DEBUG.
+_last_logged_problems: str | None = None
 
 
 @dataclass
@@ -84,6 +90,11 @@ def _build_manifest(raw: Any) -> tuple[PluginManifest | None, str | None]:
         )
         for entry in raw["files"]
     )
+    ui_contributions = raw.get("ui_contributions")
+    if not isinstance(ui_contributions, dict) and ui_contributions is not None:
+        ui_contributions = None
+    provider_ids = raw.get("provider_ids") or []
+    optional_dependencies = raw.get("optional_dependencies") or []
     manifest = PluginManifest(
         schema_version=raw["schema_version"],
         plugin_api=raw["plugin_api"],
@@ -97,6 +108,12 @@ def _build_manifest(raw: Any) -> tuple[PluginManifest | None, str | None]:
         capabilities=tuple(raw["capabilities"]),
         entrypoints=dict(raw.get("entrypoints") or {}),
         files=files,
+        ui_contributions=dict(ui_contributions) if isinstance(ui_contributions, dict) else None,
+        provider_ids=tuple(provider_ids) if isinstance(provider_ids, list) else (),
+        optional_dependencies=tuple(
+            dict(entry) if isinstance(entry, dict) else entry
+            for entry in optional_dependencies
+        ) if isinstance(optional_dependencies, list) else (),
     )
     return manifest, None
 
@@ -105,7 +122,13 @@ def _build_profile(raw: Any) -> tuple[ClusterProfileDefinition | None, str | Non
     errors = validate_cluster_profile_dict(raw)
     if errors:
         return None, "; ".join(errors)
-    return build_cluster_profile(raw), None
+    try:
+        return build_cluster_profile(raw), None
+    except Exception as exc:
+        # Fail closed: no validated-but-unbuildable shape may escape into the
+        # loader and take down host startup (SCHEMA-009). The plugin is
+        # recorded as a problem and skipped like any other malformed payload.
+        return None, f"invalid cluster profile: {exc}"
 
 
 def load_installed_plugins(
@@ -126,6 +149,13 @@ def load_installed_plugins(
         return result
 
     disabled = read_disabled_ids(root)
+    # Cluster-profile identity is global: two plugins claiming the same
+    # profile_id must not silently shadow each other. Iteration below is
+    # sorted by plugin id, so the winner is deterministic and the loser is
+    # diagnosed instead of quietly dropped. A colliding plugin is rejected
+    # whole rather than half-registered, so no profile set is ever partially
+    # applied; the same rule catches a plugin colliding with itself.
+    claimed_profile_ids: dict[str, str] = {}
     id_pattern = re.compile(r"^[a-z][a-z0-9]*(?:\.[a-z0-9]+)+$")
     for plugin_id, version in sorted(active.items()):
         if plugin_id in disabled:
@@ -223,9 +253,35 @@ def load_installed_plugins(
                 profile_failed = True
                 result.problems.append(PluginProblem(plugin_id, version, f"invalid cluster profile: {error}"))
                 break
+            owner = claimed_profile_ids.get(profile.profile_id) or (
+                f"{plugin_id}@{version}"
+                if any(seen.profile_id == profile.profile_id for seen in profiles)
+                else None
+            )
+            if owner is not None:
+                profile_failed = True
+                result.problems.append(
+                    PluginProblem(
+                        plugin_id,
+                        version,
+                        f"duplicate cluster profile id {profile.profile_id!r} already provided by {owner}",
+                    )
+                )
+                break
             profiles.append(profile)
 
         if profile_failed:
+            continue
+
+        floor_problems = cluster_profile_floor_errors(profiles, manifest.requires_app)
+        if floor_problems:
+            result.problems.append(
+                PluginProblem(
+                    plugin_id,
+                    version,
+                    "compatibility claim inconsistent: " + "; ".join(floor_problems),
+                )
+            )
             continue
 
         # Optional lint index entrypoint: a malformed pack is recorded as a
@@ -283,6 +339,16 @@ def load_installed_plugins(
         linter_engine_raw = None
         linter_rel = manifest.entrypoints.get("linter_engine")
         if isinstance(linter_rel, str) and linter_rel:
+            reason = trusted_tool_error({
+                "plugin_api": manifest.plugin_api,
+                "id": manifest.id,
+                "publisher": manifest.publisher,
+                "capabilities": manifest.capabilities,
+                "entrypoints": manifest.entrypoints,
+            })
+            if reason:
+                result.problems.append(PluginProblem(plugin_id, version, f"unapproved trusted tool: {reason}"))
+                continue
             if (
                 linter_rel.startswith("/")
                 or ".." in linter_rel.split("/")
@@ -310,6 +376,27 @@ def load_installed_plugins(
                 continue
             linter_engine_raw = {"module": linter_rel}
 
+        # Preserve and validate ui_contributions defensively (never crash)
+        plugin_menu_contribution = None
+        try:
+            from hpc_gui.plugins.ui_contributions import _parse_plugins_menu
+
+            raw_ui = raw_manifest.get("ui_contributions")
+            if isinstance(raw_ui, dict) and isinstance(raw_ui.get("plugins_menu"), dict):
+                contrib, errs = _parse_plugins_menu(raw_ui.get("plugins_menu"), manifest.id, manifest.version)
+                if errs:
+                    logger.warning("Skipping plugin %s ui_contributions: %s", manifest.id, "; ".join(errs))
+                elif contrib:
+                    plugin_menu_contribution = contrib
+        except Exception as exc:
+            logger.warning("Failed to parse ui_contributions for plugin %s: %s", manifest.id, exc, exc_info=exc)
+            plugin_menu_contribution = None
+
+        # Claim the profile ids only once every gate has passed, so a plugin
+        # that is rejected later cannot reserve an id it never registers.
+        for profile in profiles:
+            claimed_profile_ids[profile.profile_id] = f"{plugin_id}@{version}"
+
         result.plugins.append(
             InstalledPlugin(
                 manifest=manifest,
@@ -318,13 +405,20 @@ def load_installed_plugins(
                 lint_index=lint_index_raw,
                 job_templates_index=templates_index_raw,
                 linter_engine=linter_engine_raw,
+                plugin_menu_contribution=plugin_menu_contribution,
             )
         )
 
-    if result.problems:
-        logger.warning(
-            "Skipped %d invalid installed plugin(s): %s",
-            len(result.problems),
-            "; ".join(f"{p.plugin_id}@{p.version}: {p.reason}" for p in result.problems),
-        )
+    _log_problems(result.problems)
     return result
+
+
+def _log_problems(problems) -> None:
+    global _last_logged_problems
+    if not problems:
+        _last_logged_problems = None
+        return
+    summary = "; ".join(f"{p.plugin_id}@{p.version}: {p.reason}" for p in problems)
+    level = logging.DEBUG if summary == _last_logged_problems else logging.WARNING
+    _last_logged_problems = summary
+    logger.log(level, "Skipped %d invalid installed plugin(s): %s", len(problems), summary)

@@ -118,7 +118,8 @@ the configured parallelism when it supports isolated channels.
 
 ### Plugins
 
-Open the Plugin Manager with the **Plugins** button (top-right control strip).
+Open the Plugin Manager from the menubar **Plugins** menu (**Browse &
+Install...**, **Manage Installed...**, **Check for Plugin Updates...**).
 The registry loads automatically when it opens — status shows *Loading
 plugins…*, then *Online*, *Cached*, or *Offline*. Install cluster profiles,
 job templates, and lint packs from **Discover**; see *Details* on any card for
@@ -326,15 +327,15 @@ If your site prints banners/warnings that affect command output, parsing may deg
 
 ## Linux support
 
-Linux x86_64 releases are published on GitHub Releases as AppImage, Debian
-`.deb`, and Flatpak packages. Each package has a sibling SHA-256 file.
+Linux x86_64 releases are published on GitHub Releases only as AppImage. Each
+package has a sibling SHA-256 file. DEB and Flatpak releases are retired.
 
 ### Requirements
 
 - A supported Linux distribution (currently Ubuntu LTS, Fedora, or openSUSE),
   x86_64.
 - Python 3.14.x.
-- Qt platform libraries PySide6 needs (e.g. `libegl1` on Ubuntu/Debian).
+- wxPython platform libraries required by your Linux distribution.
 
 ### Run from source
 

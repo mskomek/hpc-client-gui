@@ -4,6 +4,12 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Iterator, List, Tuple
 
+# Resume is only meaningful when the destination is a strict prefix of the
+# source. A larger destination is never partial progress, so resume must fail
+# loudly instead of appending to, or truncating, unrelated data.
+RESUME_DEST_LARGER = "cannot resume: destination {path} is larger than the source"
+
+
 @dataclass
 class RemoteEntry:
     name: str
@@ -39,9 +45,27 @@ class FilesBackend(ABC):
     def read_text(self, remote_path: str) -> str:
         raise NotImplementedError
 
+    def read_text_for_edit(self, remote_path: str) -> str:
+        """Read text for an editor without altering undecodable source bytes.
+
+        Backends that replace invalid bytes for log/output display override
+        this method with strict decoding so an accidental save cannot corrupt
+        the original file.
+        """
+        return self.read_text(remote_path)
+
+    def read_text_document(self, remote_path: str) -> tuple[str, str]:
+        """Return decoded text and its source encoding when the backend can detect it."""
+        return self.read_text(remote_path), "utf-8"
+
     @abstractmethod
     def write_text(self, remote_path: str, text: str) -> None:
         raise NotImplementedError
+
+    def write_text_document(self, remote_path: str, text: str, encoding: str) -> None:
+        if encoding.lower().replace("_", "-") != "utf-8":
+            raise ValueError(f"Remote backend cannot preserve the {encoding} encoding.")
+        self.write_text(remote_path, text)
 
     @abstractmethod
     def stat(self, remote_path: str) -> Tuple[int, int]:
@@ -82,4 +106,20 @@ class FilesBackend(ABC):
 
     def is_dir(self, remote_path: str) -> bool:
         """Return True if remote_path is a directory."""
+        raise NotImplementedError
+
+    def stat_entry(self, remote_path: str) -> RemoteEntry:
+        """Return a RemoteEntry with full stat information.
+
+        Optional: backends that support rich stat can override this.
+        Default raises NotImplementedError.
+        """
+        raise NotImplementedError
+
+    def sha256(self, remote_path: str) -> str:
+        """Return the SHA-256 hex digest of the remote file.
+
+        Optional: backends that support integrity checking can override this.
+        Default raises NotImplementedError.
+        """
         raise NotImplementedError

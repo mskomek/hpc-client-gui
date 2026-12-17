@@ -1,0 +1,37 @@
+{
+  "schema": "hpc-client-gui.assistant-observed-vm-environment/1",
+  "classification": "assistant-observed-vm-environment",
+  "status": "BLOCKED_ENV",
+  "observed_date": "2026-12-15",
+  "vm": "Ubuntu-Test",
+  "vm_state": "Running",
+  "heartbeat": "OK",
+  "kvp": "No Contact",
+  "guest_reported_ip": null,
+  "configured_connection_ip": "192.168.77.10",
+  "ssh_probe": {
+    "runner": "ubuntu-doctor.ps1",
+    "result": "BLOCKED",
+    "detail": "SSH connection refused; command failed with exit code 255"
+  },
+  "desktop_observation": {
+    "session_user_visible": "test",
+    "desktop": "Ubuntu GNOME",
+    "package_launched": false
+  },
+  "linux_package_test": "NOT_RUN",
+  "service_or_network_changed": false,
+  "blocker": "Guest IP and SSH host-key fingerprint have not been verified from the guest; SSH is unreachable.",
+  "required_to_continue": [
+    "Guest-reported IP address",
+    "Temporary SSH service availability for the test window",
+    "Guest SSH host-key fingerprint verified through the VM console"
+  ],
+  "limitations": [
+    "This record documents an environment blocker, not a Linux package pass.",
+    "The configured connection address is not treated as a guest-reported address.",
+    "No package behavior, live TRUBA connection, file transfer, job, or UI scenario is claimed."
+  ],
+  "superseded_by": "LINUX_VM_GUI_OBSERVATION.json",
+  "superseded_on": "2026-12-15"
+}

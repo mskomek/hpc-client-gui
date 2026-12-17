@@ -51,7 +51,7 @@ def stop_x_server_started_by_app(log: Optional[Callable[[str], None]] = None) ->
         pid_path = _pid_path()
         if not pid_path.exists():
             return False
-        pid_s = (pid_path.read_text(encoding="utf-8", errors="ignore") or "").strip()
+        pid_s = (pid_path.read_text(encoding="utf-8", errors="replace") or "").strip()
         pid = int(pid_s)
     except Exception:
         return False
@@ -139,12 +139,17 @@ def ensure_xquartz_available(
 
 
 def vcxsrv_executable_path() -> Optional[Path]:
-    """Return a user-installed VcXsrv executable, never an app download cache."""
+    """Find system-wide or per-user VcXsrv without downloading binaries."""
     candidates = [shutil.which("vcxsrv"), shutil.which("XWin")]
     for env_name in ("ProgramFiles", "ProgramFiles(x86)"):
         root = os.environ.get(env_name)
         if root:
             candidates.extend((str(Path(root) / "VcXsrv" / "vcxsrv.exe"), str(Path(root) / "VcXsrv" / "XWin.exe")))
+    for env_name in ("LOCALAPPDATA", "APPDATA"):
+        root = os.environ.get(env_name)
+        if root:
+            per_user = Path(root) / "Programs" / "VcXsrv"
+            candidates.extend((str(per_user / "vcxsrv.exe"), str(per_user / "XWin.exe")))
     return next((Path(value) for value in candidates if value and Path(value).is_file()), None)
 
 
@@ -172,11 +177,9 @@ def _file_lock(path: Path, timeout_s: float = 6.0):
             pass
 
 
-def _prompt_install(parent, log: Optional[Callable[[str], None]] = None) -> bool:
-    from PySide6.QtWidgets import QMessageBox
+def _prompt_install(parent, log: Optional[Callable[[str], None]] = None, confirm=None) -> bool:
     msg = "VcXsrv is required. Open its official download page?"
-    ret = QMessageBox.question(parent, t("xserver.required_title"), msg, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-    if ret != QMessageBox.StandardButton.Yes:
+    if confirm is None or not confirm(parent, t("xserver.required_title"), msg):
         return False
     webbrowser.open("https://sourceforge.net/projects/vcxsrv/files/vcxsrv/")
     _log(log, "VcXsrv official download page opened; automatic installer execution is disabled.")
@@ -196,6 +199,7 @@ def ensure_x_server_running(
     display: int = 0,
     parent=None,
     allow_download: bool = True,
+    confirm=None,
 ) -> bool:
     """Return True only if a usable local X server is available.
 
@@ -226,7 +230,7 @@ def ensure_x_server_running(
     if not xexe:
         _log(log, t("xserver.local_not_found"))
         if allow_download and parent is not None:
-            if _prompt_install(parent, log=log):
+            if _prompt_install(parent, log=log, confirm=confirm):
                 xexe = vcxsrv_executable_path()
 
     if not xexe:

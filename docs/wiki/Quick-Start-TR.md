@@ -13,8 +13,8 @@ izler.
   ZIP dosyasını indirin, **Tümünü ayıkla** deyin ve `hpc-client-gui.exe`
   dosyasını çalıştırın. Python gerekmez.
   Bkz. [[Windows Kurulumu|Installation-Windows-TR]].
-- **Linux:** x86_64 için AppImage veya `.deb` dosyasını indirin, eşleşen
-  `.sha256` dosyasını doğrulayın ve çalıştırın. Bkz.
+- **Linux:** x86_64 AppImage dosyasını indirin, `.sha256` dosyasını doğrulayın
+  ve çalıştırın. Bkz.
   [[Linux Kurulumu|Installation-Linux-TR]].
 - **Kaynaktan:** Python 3.14.x, bir sanal ortam ve `pip install -e .[test]`.
   Bkz. [[Kaynaktan kurulum|Installation-From-Source-TR]].

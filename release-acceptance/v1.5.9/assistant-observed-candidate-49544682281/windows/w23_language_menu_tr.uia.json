@@ -1,0 +1,581 @@
+﻿{
+    "id":  "w23_language_menu_tr",
+    "captured_at_utc":  "2026-12-15T13:53:13.8839308Z",
+    "screenshot":  "C:\\Users\\home\\AppData\\Local\\Temp\\HPCClientGuiV2_20261215_candidate_49544682281_run4\\evidence\\w23_language_menu_tr.png",
+    "windows":  [
+                    {
+                        "name":  "HPC Client GUI 1.5.9",
+                        "pid":  2948,
+                        "hwnd":  6423004
+                    }
+                ],
+    "controls":  [
+                     [
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "hwnd":  6423004,
+                             "pid":  2948,
+                             "type":  "ControlType.Window"
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "panel",
+                             "type":  "ControlType.Pane",
+                             "automation_id":  "-31974",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  99,
+                                          "width":  1350,
+                                          "height":  638,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "",
+                             "type":  "ControlType.Tab",
+                             "automation_id":  "-31963",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  111,
+                                          "width":  1326,
+                                          "height":  614,
+                                          "x":  20
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "panel",
+                             "type":  "ControlType.Pane",
+                             "automation_id":  "-31593",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  135,
+                                          "width":  1318,
+                                          "height":  586,
+                                          "x":  24
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "panel",
+                             "type":  "ControlType.Pane",
+                             "automation_id":  "-31592",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  135,
+                                          "width":  1318,
+                                          "height":  586,
+                                          "x":  24
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Günlükler",
+                             "type":  "ControlType.Text",
+                             "automation_id":  "-31591",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  141,
+                                          "width":  52,
+                                          "height":  16,
+                                          "x":  30
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Tekrarları birleştir",
+                             "type":  "ControlType.CheckBox",
+                             "automation_id":  "-31590",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  141,
+                                          "width":  108,
+                                          "height":  15,
+                                          "x":  1228
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Kopyala",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31589",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  166,
+                                          "width":  75,
+                                          "height":  32,
+                                          "x":  30
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Yolu Kopyala",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31588",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  166,
+                                          "width":  76,
+                                          "height":  32,
+                                          "x":  111
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Klasörü Aç",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31587",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  166,
+                                          "width":  86,
+                                          "height":  32,
+                                          "x":  193
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Tanı Paketi",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31586",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  166,
+                                          "width":  122,
+                                          "height":  32,
+                                          "x":  285
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Yenile",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "-31585",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  166,
+                                          "width":  75,
+                                          "height":  32,
+                                          "x":  413
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Günlükler",
+                             "type":  "ControlType.Document",
+                             "automation_id":  "-31584",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  201,
+                                          "width":  1302,
+                                          "height":  512,
+                                          "x":  32
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Horizontal Scroll Bar",
+                             "type":  "ControlType.ScrollBar",
+                             "automation_id":  "Horizontal ScrollBar",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  694,
+                                          "width":  1281,
+                                          "height":  17,
+                                          "x":  34
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Back by small amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallDecrement",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  694,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  34
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Forward by small amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallIncrement",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  694,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  1298
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Vertical Scroll Bar",
+                             "type":  "ControlType.ScrollBar",
+                             "automation_id":  "Vertical ScrollBar",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  203,
+                                          "width":  17,
+                                          "height":  491,
+                                          "x":  1315
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Back by small amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallDecrement",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  203,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  1315
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Forward by small amount",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "SmallIncrement",
+                             "enabled":  false,
+                             "rect":  {
+                                          "y":  677,
+                                          "width":  17,
+                                          "height":  17,
+                                          "x":  1315
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Bağlantı",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  55,
+                                          "height":  20,
+                                          "x":  22
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Terminal",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  58,
+                                          "height":  20,
+                                          "x":  77
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "İşler \u0026 Çıktılar",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  86,
+                                          "height":  20,
+                                          "x":  135
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Dizinler",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  51,
+                                          "height":  20,
+                                          "x":  221
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Dosyalar",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  57,
+                                          "height":  20,
+                                          "x":  272
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Betik Editörü",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  79,
+                                          "height":  20,
+                                          "x":  329
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Günlükler",
+                             "type":  "ControlType.TabItem",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  113,
+                                          "width":  63,
+                                          "height":  20,
+                                          "x":  408
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "",
+                             "type":  "ControlType.StatusBar",
+                             "automation_id":  "StatusBar",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  737,
+                                          "width":  1350,
+                                          "height":  23,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "",
+                             "type":  "ControlType.Edit",
+                             "automation_id":  "StatusBar.Pane0",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  739,
+                                          "width":  1334,
+                                          "height":  21,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "",
+                             "type":  "ControlType.Custom",
+                             "automation_id":  "StatusBar.Grip",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  744,
+                                          "width":  16,
+                                          "height":  16,
+                                          "x":  1342
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "HPC Client GUI 1.5.9",
+                             "type":  "ControlType.TitleBar",
+                             "automation_id":  "TitleBar",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  56,
+                                          "width":  1350,
+                                          "height":  23,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "System Menu Bar",
+                             "type":  "ControlType.MenuBar",
+                             "automation_id":  "SystemMenuBar",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  56,
+                                          "width":  22,
+                                          "height":  22,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "System",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 1",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  56,
+                                          "width":  22,
+                                          "height":  22,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Minimize",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "Minimize",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  49,
+                                          "width":  47,
+                                          "height":  30,
+                                          "x":  1219
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Maximize",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "Maximize",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  49,
+                                          "width":  46,
+                                          "height":  30,
+                                          "x":  1266
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Close",
+                             "type":  "ControlType.Button",
+                             "automation_id":  "Close",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  49,
+                                          "width":  47,
+                                          "height":  30,
+                                          "x":  1312
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Application",
+                             "type":  "ControlType.MenuBar",
+                             "automation_id":  "MenuBar",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  79,
+                                          "width":  1350,
+                                          "height":  19,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Menü",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 1",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  79,
+                                          "width":  45,
+                                          "height":  19,
+                                          "x":  8
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Eklentiler",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 2",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  79,
+                                          "width":  62,
+                                          "height":  19,
+                                          "x":  53
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Yardım",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 3",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  79,
+                                          "width":  51,
+                                          "height":  19,
+                                          "x":  115
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Dil",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 4",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  79,
+                                          "width":  28,
+                                          "height":  19,
+                                          "x":  166
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Dil",
+                             "type":  "ControlType.Menu",
+                             "automation_id":  "",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  98,
+                                          "width":  136,
+                                          "height":  50,
+                                          "x":  166
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "English",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 33570",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  101,
+                                          "width":  130,
+                                          "height":  22,
+                                          "x":  169
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "Türkçe",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 33571",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  123,
+                                          "width":  130,
+                                          "height":  22,
+                                          "x":  169
+                                      }
+                         },
+                         {
+                             "window":  "HPC Client GUI 1.5.9",
+                             "name":  "v1.5.9",
+                             "type":  "ControlType.MenuItem",
+                             "automation_id":  "Item 5",
+                             "enabled":  true,
+                             "rect":  {
+                                          "y":  79,
+                                          "width":  44,
+                                          "height":  19,
+                                          "x":  194
+                                      }
+                         }
+                     ]
+                 ]
+}

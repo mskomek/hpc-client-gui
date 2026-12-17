@@ -1,3 +1,4 @@
+/artifacts/v2-final/W04/SUPPORT_MATRIX_FREEZE.md text eol=lf
 
 # Manual acceptance evidence is hash-bound: store bytes exactly as recorded.
 release-acceptance/** -text

@@ -1,6 +1,51 @@
 # Changelog
 
-## Unreleased
+## v2.0.0
+
+### Jobs and outputs
+- The Outputs page path and status now follow the job's resolved output file and final state.
+- A finished job no longer stays RUNNING on clusters without Slurm accounting; its final state is read from `scontrol` after it leaves the queue.
+
+### Files and settings
+- Script Editor tabs can be closed with Ctrl+W, a middle click or the tab menu; unsaved changes are saved first when you choose Save.
+- Fixed local Back/Forward in the Files tab, which raised an error once the
+  synchronized-browsing hook was installed.
+- The remote pane now opens the remote home directory after connecting,
+  including when the Files tab is first opened after the connection.
+- Settings labels keep a literal "&" (for example "Jobs & Outputs").
+- Transfer conflict prompts show remote paths with forward slashes.
+
+### Linux packaging
+- V2 publishes the x86_64 AppImage as its only Linux package; DEB and Flatpak
+  release and automatic-update support are retired.
+- Linux distribution compatibility checks remain in scope independently of
+  the published package format.
+- A locked Linux login keyring is asked for at most once per run; cancelling
+  no longer re-prompts on every connection or folder change.
+
+### SSH authentication
+- Preserved a typed password for the current connection attempt when "remember
+  password" is off; the transient credential is used for that connection only
+  and is never persisted.
+- Profiles without a saved credential now prompt for a transient password when
+  password authentication is relevant, and cancelling the prompt aborts before
+  any SSH connection is attempted.
+- Propagated plugin/provider `keyboard-interactive` metadata through the whole
+  provider-to-SSH chain, with an allow-listed auth-method subset.
+- Kept ssh-agent and `look_for_keys` discovery active when the custom
+  keyboard-interactive authentication strategy is selected, and handled
+  multi-step (partial) authentication.
+- Distinguished "no credential available" from "credential rejected" in
+  connection errors.
+- Made one logical Save & Connect action emit exactly one saved-profile event.
+
+### Plugin compatibility
+- Centralized the cluster-profile schema capability contract: schema 1 needs
+  app 1.4.0, schema 2 needs app 1.5.5, and schemas 3/4 need app 1.5.9.
+- Install failures for unsupported cluster-profile schemas now name the
+  running application and the schemas it supports.
+- Plugin compatibility claims whose `requires_app` floor predates the payload
+  schema are rejected instead of advertised.
 
 ## v1.5.8
 

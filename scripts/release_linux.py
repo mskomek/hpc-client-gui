@@ -1,10 +1,9 @@
 """Shared Linux packaging base for HPC Client GUI.
 
 This module is the single, testable source of truth for Linux release
-packaging metadata and plan steps.  It never performs a real network or
-package-manager operation; it resolves the version, inventories the required
-release files, validates the AppImage definition files, and produces a
-dry-run build plan that Wave 40 CI executes on the supported Linux baseline.
+packaging metadata and plan steps.  It resolves the version, inventories the
+required release files, validates the AppImage definition files, and produces
+a dry-run build plan for the supported Ubuntu build baseline.
 
 Run it directly for a dry-run plan (no build happens):
 
@@ -26,6 +25,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, List, Optional
 
+from linux_release_validation import (
+    PackagingError,
+    validate_apprun as _validate_apprun,
+    validate_desktop_entry as _validate_desktop_entry,
+    validate_pip_metadata as _validate_pip_metadata,
+)
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "src"
@@ -33,20 +39,13 @@ DIST_DIR = REPO_ROOT / "dist"
 RELEASE_ROOT = DIST_DIR / "releases"
 APPIMAGE_DEF_DIR = REPO_ROOT / "build" / "linux" / "appimage"
 APPIMAGE_ICON = APPIMAGE_DEF_DIR / "hpc-client-gui.png"
-DEB_DEF_DIR = REPO_ROOT / "build" / "linux" / "deb"
-FLATPAK_DEF_DIR = REPO_ROOT / "build" / "linux" / "flatpak"
 WINDOWS_ICON = REPO_ROOT / "build" / "windows" / "hpc-client-gui.ico"
 
 DESKTOP_ENTRY_NAME = "hpc-client-gui.desktop"
 APPRUN_NAME = "AppRun"
-FLATPAK_ID = "io.github.mskomek.HpcClientGui"
 REQUIRED_HELP_FILES = ("HELP_tr.md", "HELP_en.md", "CLI_GUIDE_tr.md", "CLI_GUIDE_en.md")
-REQUIRED_LICENSE_FILES = ("LICENSE", "COMMERCIAL_LICENSE.md", "THIRD_PARTY_NOTICES.md", "QT_LGPL_SOURCE_OFFER.md")
+REQUIRED_LICENSE_FILES = ("LICENSE", "COMMERCIAL_LICENSE.md", "THIRD_PARTY_NOTICES.md")
 THIRD_PARTY_LICENSES_DIR = REPO_ROOT / "third_party_licenses"
-
-
-class PackagingError(RuntimeError):
-    """An actionable Linux packaging failure."""
 
 
 def require_ubuntu_host() -> None:
@@ -81,10 +80,10 @@ def resolve_version() -> str:
         raise PackagingError(f"__init__.py has no __version__ declaration: {init}")
     versions.append(match.group(1))
 
-    cli = SRC_DIR / "hpc_gui" / "cli" / "main.py"
+    cli = SRC_DIR / "hpc_gui" / "cli" / "_contracts.py"
     match = re.search(r'CLI_VERSION\s*=\s*"([^"]+)"', cli.read_text(encoding="utf-8"))
     if not match:
-        raise PackagingError(f"cli/main.py has no CLI_VERSION declaration: {cli}")
+        raise PackagingError(f"cli/_contracts.py has no CLI_VERSION declaration: {cli}")
     versions.append(match.group(1))
 
     unique = set(versions)
@@ -121,66 +120,11 @@ def validate_required_files() -> None:
 
 
 def validate_desktop_entry() -> None:
-    """Validate the static AppImage .desktop entry without shipping bad metadata."""
-    path = APPIMAGE_DEF_DIR / DESKTOP_ENTRY_NAME
-    if not path.is_file():
-        raise PackagingError(f"AppImage desktop entry missing: {path}")
-    text = path.read_text(encoding="utf-8")
-    if "[Desktop Entry]" not in text:
-        raise PackagingError(f"AppImage desktop entry has no [Desktop Entry] section: {path}")
-    if not re.search(r"(?m)^Exec=\S+$", text):
-        raise PackagingError(f"AppImage desktop entry has no Exec= line: {path}")
-    if not re.search(r"(?m)^Name=", text):
-        raise PackagingError(f"AppImage desktop entry has no Name= line: {path}")
+    _validate_desktop_entry(APPIMAGE_DEF_DIR / DESKTOP_ENTRY_NAME)
 
 
 def validate_apprun() -> None:
-    """Validate the AppImage AppRun launcher and require a shebang."""
-    path = APPIMAGE_DEF_DIR / APPRUN_NAME
-    if not path.is_file():
-        raise PackagingError(f"AppImage AppRun launcher missing: {path}")
-    text = path.read_text(encoding="utf-8")
-    if not text.startswith("#!"):
-        raise PackagingError(f"AppImage AppRun has no shebang: {path}")
-
-
-def deb_artifact_name(version: str) -> str:
-    """Canonical .deb artifact name, e.g. hpc-client-gui_1.2.4_amd64.deb."""
-    return f"hpc-client-gui_{version}_amd64.deb"
-
-
-def flatpak_artifact_name(version: str) -> str:
-    """Canonical Flatpak bundle name, e.g. hpc-client-gui-1.2.4.flatpak."""
-    return f"hpc-client-gui-{version}.flatpak"
-
-
-def validate_deb_control() -> None:
-    """Validate the .deb control file and require the version placeholder."""
-    path = DEB_DEF_DIR / "DEBIAN" / "control"
-    if not path.is_file():
-        raise PackagingError(f".deb control file missing: {path}")
-    text = path.read_text(encoding="utf-8")
-    for required_field in ("Package:", "Version:", "Architecture:", "Description:"):
-        if not re.search(rf"(?m)^{re.escape(required_field)}", text):
-            raise PackagingError(f".deb control file has no {required_field} field: {path}")
-    if "<VERSION>" not in text:
-        raise PackagingError(f".deb control file has no <VERSION> placeholder: {path}")
-
-
-def validate_flatpak_manifest() -> None:
-    """Validate the Flatpak manifest parses and carries the required keys."""
-    path = FLATPAK_DEF_DIR / f"{FLATPAK_ID}.json"
-    if not path.is_file():
-        raise PackagingError(f"Flatpak manifest missing: {path}")
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise PackagingError(f"Flatpak manifest is not valid JSON: {exc}") from exc
-    for key in ("app-id", "runtime", "sdk", "command", "modules"):
-        if key not in data:
-            raise PackagingError(f"Flatpak manifest has no {key} key: {path}")
-    if not isinstance(data.get("modules"), list) or not data["modules"]:
-        raise PackagingError(f"Flatpak manifest modules must be a non-empty list: {path}")
+    _validate_apprun(APPIMAGE_DEF_DIR / APPRUN_NAME)
 
 
 def sha256_hex(path: Path) -> str:
@@ -198,7 +142,7 @@ def _tool(cmd: str) -> List[str]:
 def _pyinstaller_commands(version: str) -> List[List[str]]:
     return [
         ["python", "-m", "pip", "install", "--upgrade", "pyinstaller"],
-        ["pyinstaller", "-y", "--clean", "build/linux/hpc-client-gui-linux.spec"],
+        [sys.executable, "-m", "PyInstaller", "-y", "--clean", "build/linux/hpc-client-gui-linux.spec"],
     ]
 
 
@@ -219,49 +163,13 @@ def _appimage_assembly_commands(version: str) -> List[List[str]]:
     ]
 
 
-def _deb_commands(version: str) -> List[List[str]]:
-    """Commands that build the .deb package on Linux CI (dry-run validated here)."""
-    artifact = deb_artifact_name(version)
-    control = DEB_DEF_DIR / "DEBIAN" / "control"
-    return [
-        [
-            "bash",
-            "-c",
-            f"sed 's/<VERSION>/{version}/g' '{control}' > 'dist/deb/DEBIAN/control'",
-        ],
-        ["dpkg-deb", "--build", "dist/deb", f"dist/{artifact}"],
-    ]
-
-
-def _flatpak_commands(version: str) -> List[List[str]]:
-    """Commands that build the Flatpak bundle on Linux CI (dry-run validated here)."""
-    artifact = flatpak_artifact_name(version)
-    manifest = FLATPAK_DEF_DIR / f"{FLATPAK_ID}.json"
-    return [
-        ["flatpak-builder", "--user", "--install-deps-from=flathub", "dist/flatpak/build", str(manifest)],
-        ["flatpak", "build-bundle", "dist/flatpak/repo", f"dist/{artifact}", FLATPAK_ID],
-    ]
-
-
 def pip_install_command() -> List[str]:
     """The supported pip/source install path for Linux developers."""
     return ["python", "-m", "pip", "install", "-e", ".[test]"]
 
 
 def validate_pip_metadata() -> None:
-    """Verify the pip/source path is well-formed (pyproject entry point + deps)."""
-    pyproject = REPO_ROOT / "pyproject.toml"
-    if not pyproject.is_file():
-        raise PackagingError(f"pyproject.toml missing: {pyproject}")
-    text = pyproject.read_text(encoding="utf-8")
-    if "requires-python" not in text:
-        raise PackagingError("pyproject.toml has no requires-python declaration.")
-    for dep in ("PySide6", "paramiko", "cryptography"):
-        if dep not in text:
-            raise PackagingError(f"pyproject.toml missing dependency {dep}.")
-    entry = SRC_DIR / "hpc_gui" / "__main__.py"
-    if not entry.is_file():
-        raise PackagingError(f"pip entry point missing: {entry}")
+    _validate_pip_metadata(REPO_ROOT / "pyproject.toml", SRC_DIR / "hpc_gui" / "__main__.py")
 
 
 def release_dir_contents(version: str) -> List[str]:
@@ -269,10 +177,6 @@ def release_dir_contents(version: str) -> List[str]:
     return [
         appimage_artifact_name(version),
         f"{appimage_artifact_name(version)}.sha256",
-        deb_artifact_name(version),
-        f"{deb_artifact_name(version)}.sha256",
-        flatpak_artifact_name(version),
-        f"{flatpak_artifact_name(version)}.sha256",
     ]
 
 
@@ -308,7 +212,6 @@ def _stage_common_release_files(destination: Path) -> None:
             shutil.copy2(path, target)
     shutil.copy2(REPO_ROOT / "THIRD_PARTY_VERSIONS.txt", destination / "THIRD_PARTY_VERSIONS.txt")
     shutil.copy2(REPO_ROOT / "SBOM.cdx.json", destination / "SBOM.cdx.json")
-    shutil.copy2(REPO_ROOT / "QT_LGPL_SOURCES.json", destination / "QT_LGPL_SOURCES.json")
     help_dir = destination / "help"
     help_dir.mkdir(exist_ok=True)
     docs_dir = SRC_DIR / "hpc_gui" / "docs"
@@ -335,47 +238,8 @@ def _build_appimage(version: str, output_dir: Path) -> Path:
     return artifact
 
 
-def _build_deb(version: str, output_dir: Path) -> Path:
-    staging = DIST_DIR / "deb"
-    if staging.exists():
-        shutil.rmtree(staging)
-    (staging / "DEBIAN").mkdir(parents=True)
-    (staging / "usr" / "lib").mkdir(parents=True)
-    (staging / "usr" / "bin").mkdir(parents=True)
-    (staging / "usr" / "share" / "applications").mkdir(parents=True)
-    control = (DEB_DEF_DIR / "DEBIAN" / "control").read_text(encoding="utf-8")
-    (staging / "DEBIAN" / "control").write_text(control.replace("<VERSION>", version), encoding="utf-8")
-    _copy_tree(DIST_DIR / "hpc-client-gui", staging / "usr" / "lib" / "hpc-client-gui")
-    launcher = "#!/bin/sh\nexec /usr/lib/hpc-client-gui/hpc-client-gui \"$@\"\n"
-    launcher_path = staging / "usr" / "bin" / "hpc-client-gui"
-    launcher_path.write_text(launcher, encoding="utf-8")
-    os.chmod(launcher_path, 0o755)
-    shutil.copy2(APPIMAGE_DEF_DIR / DESKTOP_ENTRY_NAME, staging / "usr" / "share" / "applications" / DESKTOP_ENTRY_NAME)
-    _stage_common_release_files(staging / "usr" / "share" / "doc" / "hpc-client-gui")
-    artifact = output_dir / deb_artifact_name(version)
-    _run(["dpkg-deb", "--build", str(staging), str(artifact)])
-    return artifact
-
-
-def _build_flatpak(version: str, output_dir: Path) -> Path:
-    flatpak_builder = shutil.which("flatpak-builder")
-    flatpak = shutil.which("flatpak")
-    if not flatpak_builder or not flatpak:
-        raise PackagingError("flatpak-builder and flatpak are required for the Flatpak artifact.")
-    manifest = FLATPAK_DEF_DIR / f"{FLATPAK_ID}.json"
-    repo = DIST_DIR / "flatpak" / "repo"
-    build_dir = DIST_DIR / "flatpak" / "build"
-    if build_dir.exists():
-        shutil.rmtree(build_dir)
-    repo.mkdir(parents=True, exist_ok=True)
-    _run([flatpak_builder, "--force-clean", "--repo", str(repo), str(build_dir), str(manifest)])
-    artifact = output_dir / flatpak_artifact_name(version)
-    _run([flatpak, "build-bundle", str(repo), str(artifact), FLATPAK_ID])
-    return artifact
-
-
 def execute_linux_build(version: Optional[str] = None) -> List[Path]:
-    """Build all approved Linux artifacts and stage checksums and metadata."""
+    """Build the Linux AppImage and stage its checksum and release metadata."""
     require_ubuntu_host()
     effective_version = version or resolve_version()
     if effective_version != resolve_version():
@@ -386,19 +250,13 @@ def execute_linux_build(version: Optional[str] = None) -> List[Path]:
     validate_required_files()
     validate_desktop_entry()
     validate_apprun()
-    validate_deb_control()
-    validate_flatpak_manifest()
     validate_pip_metadata()
-    _run(["pyinstaller", "-y", "--clean", "build/linux/hpc-client-gui-linux.spec"])
+    _run([sys.executable, "-m", "PyInstaller", "-y", "--clean", "build/linux/hpc-client-gui-linux.spec"])
     release_dir = RELEASE_ROOT / f"v{effective_version}"
     if release_dir.exists():
         raise PackagingError(f"Refusing to overwrite existing release directory: {release_dir}")
     release_dir.mkdir(parents=True)
-    artifacts = [
-        _build_appimage(effective_version, release_dir),
-        _build_deb(effective_version, release_dir),
-        _build_flatpak(effective_version, release_dir),
-    ]
+    artifacts = [_build_appimage(effective_version, release_dir)]
     _stage_common_release_files(release_dir)
     for artifact in artifacts:
         digest = sha256_hex(artifact)
@@ -413,7 +271,7 @@ class BuildPlan:
 
 
 def build_linux_plan(version: Optional[str] = None) -> BuildPlan:
-    """Return a dry-run build plan for all approved Linux formats.
+    """Return a dry-run build plan for the supported Linux AppImage.
 
     No build, network, or package-manager operation is performed.
     """
@@ -424,8 +282,6 @@ def build_linux_plan(version: Optional[str] = None) -> BuildPlan:
     validate_required_files()
     validate_desktop_entry()
     validate_apprun()
-    validate_deb_control()
-    validate_flatpak_manifest()
     validate_pip_metadata()
 
     plan = BuildPlan(version=effective_version)
@@ -442,26 +298,8 @@ def build_linux_plan(version: Optional[str] = None) -> BuildPlan:
     )
     plan.stages.append(
         {
-            "name": "build-deb",
-            "artifact": deb_artifact_name(effective_version),
-            "commands": _deb_commands(effective_version),
-        }
-    )
-    plan.stages.append(
-        {
-            "name": "build-flatpak",
-            "artifact": flatpak_artifact_name(effective_version),
-            "commands": _flatpak_commands(effective_version),
-        }
-    )
-    plan.stages.append(
-        {
             "name": "checksum",
-            "artifacts": [
-                appimage_artifact_name(effective_version),
-                deb_artifact_name(effective_version),
-                flatpak_artifact_name(effective_version),
-            ],
+            "artifacts": [appimage_artifact_name(effective_version)],
             "detail": "sha256 files written next to each artifact in dist/releases/v<version>/",
         }
     )
@@ -479,11 +317,7 @@ def build_linux_plan(version: Optional[str] = None) -> BuildPlan:
 def plan_to_dict(plan: BuildPlan) -> dict:
     return {
         "version": plan.version,
-        "artifacts": [
-            appimage_artifact_name(plan.version),
-            deb_artifact_name(plan.version),
-            flatpak_artifact_name(plan.version),
-        ],
+        "artifacts": [appimage_artifact_name(plan.version)],
         "stages": plan.stages,
     }
 

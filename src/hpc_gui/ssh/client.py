@@ -1,136 +1,64 @@
 from __future__ import annotations
 
 import contextlib
-import os
-from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable, Optional, Protocol, Tuple
-
-import socket
-
-from hpc_gui.core.debug_support import timed
+from threading import Event
+from typing import Callable, Optional, Tuple
 
 import paramiko
 
 from hpc_gui.core.logging import get_logger
 from hpc_gui.core.paths import app_data_dir
-from hpc_gui.services.command_history_store import is_sensitive_command
+from hpc_gui.ssh.auth_strategy import (
+    _ConnectionAuthStrategy as _BaseConnectionAuthStrategy,
+    _KeyboardInteractiveSource,  # noqa: F401 - compatibility re-export
+    _PasswordSource,  # noqa: F401 - compatibility re-export
+    NoAuthenticationCredentialError,
+    _agent_key_sources,
+    _discoverable_key_sources,
+    load_private_key_with_certificate,
+)
+from hpc_gui.ssh.contracts import (
+    SSHConnInfo,
+    SocketLike,
+    _KEEPALIVE_INTERVAL_DEFAULT,
+    _SSH_AUTH_TIMEOUT_SECONDS,
+    _SSH_BANNER_TIMEOUT_SECONDS,
+    _SSH_CHANNEL_TIMEOUT_SECONDS,
+    _SSH_CONNECT_AND_KEX_TIMEOUT_SECONDS,
+    coerce_keepalive_interval,
+)
+from hpc_gui.ssh.host_keys import (
+    HostKeyChangedError,
+    HostKeyInfo,  # noqa: F401 - compatibility re-export
+    HostKeyRejectedError,  # noqa: F401 - compatibility re-export
+    _KnownHostsPolicy,  # noqa: F401 - compatibility re-export
+    configure_known_hosts,
+    host_key_retry_reason,
+)
 from hpc_gui.ssh.sftp_channels import (
     SFTPChannelManager,
+    serialize_shared_sftp,
     _SFTP_LISTING_TIMEOUT_SECONDS,  # noqa: F401  (re-exported facade constant)
     _SFTP_TRANSFER_TIMEOUT_SECONDS,  # noqa: F401  (re-exported facade constant)
 )
-from hpc_gui.ssh.shell_session import InteractiveShellSession, _sanitize_terminal_text
+from hpc_gui.ssh.retry import retry_connection
+from hpc_gui.ssh.command_runner import run_ssh_command
+from hpc_gui.ssh.bounded_command import run_bounded_ssh_command
+from hpc_gui.ssh.shell_session import InteractiveShellSession
+from hpc_gui.ssh.text import decode_remote_text as _decode_remote_text
+from hpc_gui.ssh.x11_shell import X11ShellOpener
 
-if TYPE_CHECKING:  # pragma: no cover - import cycle guard for typing only
-    from hpc_gui.ssh.jump import SSHJumpInfo
+class _ConnectionAuthStrategy(_BaseConnectionAuthStrategy):
+    """Compatibility facade keeping legacy source-injection hooks stable."""
 
-
-class SocketLike(Protocol):
-    """Minimal socket-like surface Paramiko needs from a preconnected channel."""
-
-    def send(self, data: bytes) -> int: ...
-
-    def recv(self, size: int) -> bytes: ...
-
-    def settimeout(self, timeout: float | None) -> None: ...
-
-    def close(self) -> None: ...
-
-
-# (Terminal ACS map and sanitizer live in hpc_gui.ssh.shell_session.)
-
-# Paramiko uses ``timeout`` both for the TCP connection and for waiting for
-# the initial SSH key exchange.  Clusters behind VPNs or busy login nodes can
-# legitimately take longer than the former 15-second limit.
-_SSH_CONNECT_AND_KEX_TIMEOUT_SECONDS = 45
-_SSH_BANNER_TIMEOUT_SECONDS = 45
-_SSH_AUTH_TIMEOUT_SECONDS = 30
-_SSH_CHANNEL_TIMEOUT_SECONDS = 30
-# Generous relative to the interactive-shell timeout: a transfer channel
-# only needs to detect a truly dead connection, not bound normal chunk
-# pacing on a slow HPC link.
-# (Timeout constants live in hpc_gui.ssh.sftp_channels now; they are
-# re-exported above so existing imports keep working.)
-
-_KEEPALIVE_INTERVAL_DEFAULT = 30
-
-
-def coerce_keepalive_interval(
-    value: object, default: int = _KEEPALIVE_INTERVAL_DEFAULT
-) -> int:
-    """Return a profile interval clamped to 0..3600 seconds."""
-    try:
-        return max(0, min(3600, int(value)))  # type: ignore[arg-type]
-    except (OverflowError, TypeError, ValueError):
-        return default
-
-
-@dataclass(frozen=True)
-class HostKeyInfo:
-    hostname: str
-    key_type: str
-    fingerprint: str
-    role: str = "target"  # target | jump
-
-
-class HostKeyChangedError(paramiko.SSHException):
-    def __init__(self, hostname: str, role: str = "target"):
-        self.hostname = hostname
-        self.role = role
-        super().__init__(f"Host key changed for {hostname}; connection cancelled.")
-
-
-class HostKeyRejectedError(paramiko.SSHException):
-    def __init__(self, hostname: str, role: str = "target"):
-        self.hostname = hostname
-        self.role = role
-        super().__init__(f"Unknown host key rejected for {hostname}.")
-
-
-class _KnownHostsPolicy(paramiko.MissingHostKeyPolicy):
-    def __init__(
-        self,
-        path: Path,
-        decide: Optional[Callable[[HostKeyInfo], str]],
-        role: str = "target",
-    ) -> None:
-        self.path = path
-        self.decide = decide
-        self.role = role
-
-    def missing_host_key(self, client, hostname, key) -> None:
-        fingerprint = getattr(key, "fingerprint", "") or key.get_fingerprint().hex()
-        decision = self.decide(
-            HostKeyInfo(hostname, key.get_name(), fingerprint, role=self.role)
-        ) if self.decide else "save"
-        if decision == "once":
-            return
-        if decision != "save":
-            raise HostKeyRejectedError(hostname)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        client.get_host_keys().add(hostname, key.get_name(), key)
-        # ponytail: single-process write; add locking if parallel profile connects arrive.
-        client.save_host_keys(str(self.path))
-        if os.name == "posix" and self.path.exists():
-            self.path.chmod(0o600)
-
-
-@dataclass
-class SSHConnInfo:
-    host: str
-    port: int
-    username: str = ""
-    password: str = ""
-    key_path: str = ""
-    host_key_policy: str = "accept-new"  # accept-new | strict
-    x11_forwarding: bool = False  # UI flag; actual X11 is handled separately
-    timeout: Optional[float] = None  # None keeps the per-knob defaults below
-    keepalive_interval_seconds: int = _KEEPALIVE_INTERVAL_DEFAULT  # 0 disables
-    known_hosts_path: str = ""
-    host_key_decision: Optional[Callable[[HostKeyInfo], str]] = None
-    preconnected_socket: Optional[SocketLike] = None
-    jump: Optional["SSHJumpInfo"] = None
+    def __init__(self, info: SSHConnInfo, pkey=None):
+        super().__init__(
+            info,
+            pkey,
+            agent_key_sources=_agent_key_sources,
+            discoverable_key_sources=_discoverable_key_sources,
+        )
 
 
 class SSHClientWrapper:
@@ -157,6 +85,7 @@ class SSHClientWrapper:
         self._shell_output_cb = shell_output_cb
         self._disconnect_cb = disconnect_cb
         self._filelog = get_logger("hpc_gui.ssh")
+        self.x11 = X11ShellOpener(log=self.log)
 
     def log(self, msg: str) -> None:
         # File log
@@ -175,6 +104,17 @@ class SSHClientWrapper:
         """Active Paramiko transport for the channel manager (may be None)."""
         return self.client.get_transport() if self.client else None
 
+    def _discard_partial_client(self) -> None:
+        """Drop a partially connected target client and all jump resources."""
+        try:
+            if self.client is not None:
+                close = getattr(self.client, "close", None)
+                if callable(close):
+                    close()
+        finally:
+            self.client = None
+        self._close_jump_connection()
+
     # ---------- interactive shell facade ----------
     # The lifecycle lives in InteractiveShellSession; these bridges keep the
     # historical attribute surface (tests inject channels/decoders directly).
@@ -192,7 +132,7 @@ class SSHClientWrapper:
 
     def _invoke_shell(self, **kwargs):
         assert self.client is not None
-        return self.client.invoke_shell(**kwargs)
+        return self.x11.invoke_shell(self, **kwargs)
 
     def _on_shell_unexpected_disconnect(self, reason: str) -> None:
         try:
@@ -228,6 +168,32 @@ class SSHClientWrapper:
         *,
         shell_size: Optional[Tuple[int, int]] = None,
     ) -> None:
+        from hpc_gui.config.storage import get_ssh_connection_attempts
+        from hpc_gui.ssh.jump import (
+            JumpAuthenticationError,
+            JumpForwardingDeniedError,
+        )
+
+        retry_connection(
+            lambda: self._connect_once(info, shell_size=shell_size),
+            attempts=get_ssh_connection_attempts(),
+            on_retry=self.log,
+            is_cancelled=getattr(self, "_connection_cancelled", None),
+            describe=host_key_retry_reason,
+            non_retryable=(
+                HostKeyChangedError,
+                HostKeyRejectedError,
+                JumpAuthenticationError,
+                JumpForwardingDeniedError,
+            ),
+        )
+
+    def _connect_once(
+        self,
+        info: Optional[SSHConnInfo] = None,
+        *,
+        shell_size: Optional[Tuple[int, int]] = None,
+    ) -> None:
         info = info or self.info
         if info is None:
             raise ValueError('SSH connection info not provided')
@@ -239,17 +205,15 @@ class SSHClientWrapper:
             if info.known_hosts_path
             else app_data_dir() / "known_hosts"
         )
-        self.client.load_system_host_keys()
-        if known_hosts_path.exists():
-            self.client.load_host_keys(str(known_hosts_path))
-        policy = (getattr(info, "host_key_policy", "accept-new") or "accept-new").strip().lower()
+        policy = configure_known_hosts(
+            self.client,
+            known_hosts_path,
+            getattr(info, "host_key_policy", "accept-new"),
+            info.host_key_decision,
+        )
         if policy == "strict":
-            self.client.set_missing_host_key_policy(paramiko.RejectPolicy())
             self.log("SSH: host key policy = strict")
         else:
-            self.client.set_missing_host_key_policy(
-                _KnownHostsPolicy(known_hosts_path, info.host_key_decision)
-            )
             self.log("SSH: host key policy = accept-new")
 
         timeout = info.timeout if info.timeout is not None else _SSH_CONNECT_AND_KEX_TIMEOUT_SECONDS
@@ -275,18 +239,42 @@ class SSHClientWrapper:
             self._jump_connection = jump_connection
             try:
                 sock = jump_connection.open()
+                # The bastion may have just created the known-hosts store.
+                # Reload before target verification/save to retain both keys.
+                if known_hosts_path.exists():
+                    self.client.load_host_keys(str(known_hosts_path))
                 self.log(
                     f"SSH: connecting target through jump ({info.host}:{info.port})"
                 )
             except Exception:
-                self._jump_connection = None
+                self._discard_partial_client()
                 raise
         connection_kwargs = ({"sock": sock} if sock is not None else {})
 
         try:
+            pkey = None
             if info.key_path:
                 self.log("SSH: using configured key")
-                pkey = paramiko.PKey.from_path(info.key_path)
+                pkey = load_private_key_with_certificate(
+                    info.key_path, info.password or None
+                )
+            auth_strategy = None
+            if info.keyboard_interactive_handler is not None:
+                auth_strategy = _ConnectionAuthStrategy(info, pkey)
+            self.log("SSH: negotiating transport and authenticating")
+            if auth_strategy is not None:
+                self.client.connect(
+                    hostname=info.host,
+                    port=info.port,
+                    username=info.username or None,
+                    timeout=timeout,
+                    banner_timeout=banner_timeout,
+                    auth_timeout=auth_timeout,
+                    channel_timeout=channel_timeout,
+                    auth_strategy=auth_strategy,
+                    **connection_kwargs,
+                )
+            elif info.key_path:
                 self.client.connect(
                     hostname=info.host,
                     port=info.port,
@@ -296,8 +284,8 @@ class SSHClientWrapper:
                     banner_timeout=banner_timeout,
                     auth_timeout=auth_timeout,
                     channel_timeout=channel_timeout,
-                    allow_agent=True,
-                    look_for_keys=True,
+                    allow_agent=info.allow_agent,
+                    look_for_keys=info.look_for_keys,
                     **connection_kwargs,
                 )
             else:
@@ -310,40 +298,40 @@ class SSHClientWrapper:
                     banner_timeout=banner_timeout,
                     auth_timeout=auth_timeout,
                     channel_timeout=channel_timeout,
-                    allow_agent=True,
-                    look_for_keys=True,
+                    allow_agent=info.allow_agent,
+                    look_for_keys=info.look_for_keys,
                     **connection_kwargs,
                 )
         except paramiko.BadHostKeyException as exc:
             # Target host-key change: drop the partial target client and
             # all jump resources before propagating.
-            try:
-                if self.client is not None:
-                    close = getattr(self.client, "close", None)
-                    if callable(close):
-                        close()
-            finally:
-                self.client = None
-            self._close_jump_connection()
+            self._discard_partial_client()
             raise HostKeyChangedError(exc.hostname) from exc
-        except Exception:
+        except paramiko.SSHException as exc:
             # Target connect/auth failure after a jump channel exists:
             # drop the partial target client and all jump resources.
-            try:
-                if self.client is not None:
-                    close = getattr(self.client, "close", None)
-                    if callable(close):
-                        close()
-            finally:
-                self.client = None
-            self._close_jump_connection()
+            self._discard_partial_client()
+            if (
+                "no authentication methods" in str(exc).lower()
+                and not info.password
+                and not info.key_path
+                and info.keyboard_interactive_handler is None
+            ):
+                # Truthful classification: nothing was ever offered to the
+                # server, so this is a missing-credential failure, not a
+                # rejected credential.
+                raise NoAuthenticationCredentialError() from exc
             raise
+        except Exception:
+            self._discard_partial_client()
+            raise
+        self.log("SSH: authentication completed")
         transport = self.client.get_transport()
         if transport is not None:
             banner = transport.get_banner()
             if banner:
                 if isinstance(banner, bytes):
-                    banner = banner.decode(errors="replace")
+                    banner = _decode_remote_text(banner)
                 self.log(str(banner).rstrip("\r\n"))
             keepalive = coerce_keepalive_interval(
                 getattr(info, "keepalive_interval_seconds", _KEEPALIVE_INTERVAL_DEFAULT)
@@ -357,8 +345,9 @@ class SSHClientWrapper:
             cols, rows = shell_size
             self._shell_geometry = (max(1, int(cols)), max(1, int(rows)))
         try:
+            self.log("SSH: opening remote shell and SFTP")
             self._start_shell_session()
-            self.sftp = self.client.open_sftp()
+            self.sftp = serialize_shared_sftp(self.client.open_sftp())
         except Exception:
             # Shell/SFTP initialization failure: full target + jump cleanup.
             self.close()
@@ -378,10 +367,16 @@ class SSHClientWrapper:
             on_output=self._shell_output_cb,
             on_disconnect=self._on_shell_unexpected_disconnect,
             log=self.log,
+            defer_output=self._shell_output_cb is not None,
         )
         if not session.start():
             return
         self._shell_session = session
+
+    def activate_shell_output(self) -> None:
+        """Release shell startup output after a terminal view subscribes."""
+        if self._shell_session is not None:
+            self._shell_session.activate_output()
 
     def resize_shell_pty(self, cols: int, rows: int) -> None:
         cols = max(1, int(cols))
@@ -403,6 +398,7 @@ class SSHClientWrapper:
         self._ensure_shell_session().decode_bytes(data, final=final)
 
     def _stop_shell_session(self) -> None:
+        self.x11.shutdown()
         if self._shell_session is not None:
             try:
                 self._shell_session.stop()
@@ -413,7 +409,8 @@ class SSHClientWrapper:
         if not self._disconnect_cb:
             return
         try:
-            self._disconnect_cb(reason or "SSH bağlantısı kesildi.")
+            from hpc_gui.core.i18n import t
+            self._disconnect_cb(reason or t("login.ssh_disconnected"))
         except Exception:
             pass
 
@@ -459,9 +456,9 @@ class SSHClientWrapper:
         """Persistent listing channel (facade over the channel manager)."""
         return self._sftp_channels.listing_channel
 
-    def open_transfer_sftp(self):
+    def open_transfer_sftp(self, transfer_context=None):
         """Open an isolated SFTP channel for one upload or download."""
-        return self._sftp_channels.open_transfer_sftp()
+        return self._sftp_channels.open_transfer_sftp(transfer_context=transfer_context)
 
     def _drop_listing_sftp(self) -> None:
         self._sftp_channels.drop_listing_sftp()
@@ -476,6 +473,12 @@ class SSHClientWrapper:
         """Probe whether the active connection can create isolated channels."""
         return self._sftp_channels.supports_transfer_sftp_channels()
 
+    def run_quota(
+        self, command: str, timeout: float, max_output: int, cancel_event: Event | None = None
+    ) -> str:
+        """Capture a reviewed quota command on a dedicated bounded channel."""
+        return run_bounded_ssh_command(self.client, command, timeout, max_output, cancel_event)
+
     def run(
         self,
         command: str,
@@ -483,40 +486,11 @@ class SSHClientWrapper:
         timeout_s: Optional[float] = None,
         log_output: bool = True,
     ) -> Tuple[int, str, str]:
-        if not self.client:
-            raise RuntimeError("SSH client not connected")
-        t0 = timed()
-        # Never echo secrets into the UI/logs.
-        if is_sensitive_command(command):
-            self.log("SSH$ <redacted>")
-        else:
-            self.log(f"SSH$ {command}")
-        stdin, stdout, stderr = self.client.exec_command(command)
-        if timeout_s is None and getattr(self.info, "timeout", None) is not None:
-            timeout_s = self.info.timeout
-        if timeout_s is not None:
-            try:
-                stdout.channel.settimeout(timeout_s)
-                stderr.channel.settimeout(timeout_s)
-            except Exception:
-                pass
-        try:
-            out = stdout.read().decode(errors="replace")
-            err = stderr.read().decode(errors="replace")
-            code = stdout.channel.recv_exit_status()
-            timed_out = False
-        except socket.timeout:
-            out = ""
-            err = ""
-            code = 124
-            timed_out = True
-        if log_output and out.strip():
-            self.log(_sanitize_terminal_text(out).rstrip("\n"))
-        if log_output and err.strip():
-            self.log("STDERR:\n" + _sanitize_terminal_text(err).rstrip("\n"))
-        dt = timed() - t0
-        if timed_out:
-            self.log(f"[timeout after {dt:.1f}s exit={code}]")
-        else:
-            self.log(f"[exit={code} duration={dt:.2f}s]")
-        return code, out, err
+        return run_ssh_command(
+            self.client,
+            command,
+            log=self.log,
+            timeout_s=timeout_s,
+            connection_timeout=getattr(self.info, "timeout", None),
+            log_output=log_output,
+        )

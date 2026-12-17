@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -77,7 +76,6 @@ def run_exe(exe: Path, args: list[str]) -> None:
         capture_output=True,
         text=True,
         timeout=30,
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
     )
     if result.returncode:
         raise RuntimeError(
@@ -119,6 +117,9 @@ def run_terminal(ssh_port: int) -> None:
     )
     try:
         client.connect(shell_size=(80, 24))
+        # The GUI terminal subscribes and releases buffered shell output after
+        # connect. This smoke uses the callback directly, so it must do so too.
+        client.activate_shell_output()
         assert client.send_shell_text("sh -c 'echo virtual-shell-ok'")
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline and "virtual-shell-ok" not in "".join(output):

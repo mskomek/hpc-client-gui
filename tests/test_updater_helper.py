@@ -10,10 +10,7 @@ from hpc_gui.services.updater_helper import (
     APP_ID,
     HelperConfig,
     ProgressGuard,
-    flatpak_command,
     install_appimage,
-    install_deb,
-    install_flatpak,
     install_macos,
 )
 
@@ -30,6 +27,7 @@ def config(tmp_path: Path, strategy: str, package: Path, target: Path) -> Helper
     return HelperConfig(strategy, package, target, 1, "2.0.0", "x86_64")
 
 
+@pytest.mark.unit
 def test_progress_guard_never_decreases():
     values = []
     guard = ProgressGuard(lambda value, _status: values.append(value))
@@ -39,6 +37,8 @@ def test_progress_guard_never_decreases():
     assert values == [40, 40, 100]
 
 
+@pytest.mark.release
+@pytest.mark.resource
 def test_appimage_copies_bytes_preserves_executable_and_cleans_backup(monkeypatch, tmp_path: Path):
     target = tmp_path / "client.AppImage"
     package = tmp_path / "new.AppImage"
@@ -57,6 +57,8 @@ def test_appimage_copies_bytes_preserves_executable_and_cleans_backup(monkeypatc
     assert values == sorted(values) and values[-1] == 100
 
 
+@pytest.mark.release
+@pytest.mark.resource
 def test_appimage_rolls_back_when_new_process_fails(monkeypatch, tmp_path: Path):
     target = tmp_path / "client.AppImage"
     package = tmp_path / "new.AppImage"
@@ -75,61 +77,8 @@ def test_appimage_rolls_back_when_new_process_fails(monkeypatch, tmp_path: Path)
     assert len(launches) == 2
 
 
-def test_deb_delegates_to_pkexec_apt_verifies_and_restarts(tmp_path: Path):
-    package = tmp_path / "update.deb"
-    target = tmp_path / "hpc-client-gui"
-    package.write_bytes(b"deb")
-    target.write_bytes(b"exe")
-    commands = []
-
-    def runner(command, **_kwargs):
-        commands.append(command)
-        stdout = "2.0.0" if command[0] == "dpkg-query" else ""
-        return subprocess.CompletedProcess(command, 0, stdout, "")
-
-    launches = []
-    install_deb(config(tmp_path, "linux-deb", package, target), lambda *_: None, runner, lambda command, **_kwargs: launches.append(command))
-    assert commands[0] == ["pkexec", "apt", "install", "-y", str(package)]
-    assert commands[1][0] == "dpkg-query"
-    assert commands[2] == ["dpkg", "--compare-versions", "2.0.0", "ge", "2.0.0"]
-    assert launches == [[str(target)]]
-
-
-def test_deb_authentication_or_apt_failure_is_not_repaired_manually(tmp_path: Path):
-    package = tmp_path / "update.deb"
-    package.write_bytes(b"deb")
-    result = subprocess.CompletedProcess([], 126, "", "authorization cancelled")
-    launches = []
-    with pytest.raises(RuntimeError, match="authorization cancelled"):
-        install_deb(config(tmp_path, "linux-deb", package, tmp_path / "app"), lambda *_: None, lambda *_args, **_kwargs: result, lambda command, **_kwargs: launches.append(command))
-    assert launches == [[str(tmp_path / "app")]]
-
-
-def test_flatpak_uses_flatpak_for_bundle_and_restart(monkeypatch, tmp_path: Path):
-    package = tmp_path / "update.flatpak"
-    package.write_bytes(b"bundle")
-    cfg = config(tmp_path, "linux-flatpak", package, tmp_path / "ignored")
-    monkeypatch.delenv("FLATPAK_ID", raising=False)
-    commands = []
-
-    def runner(command, **_kwargs):
-        commands.append(command)
-        return subprocess.CompletedProcess(command, 0, "ok", "")
-
-    launches = []
-    install_flatpak(cfg, lambda *_: None, runner, lambda command, **_kwargs: launches.append(command))
-    assert commands[0][:5] == ["flatpak", "install", "--user", "--reinstall", "-y"]
-    assert launches == [["flatpak", "run", APP_ID]]
-    assert flatpak_command(cfg, False)[0] == "flatpak"
-
-
-def test_flatpak_system_scope_remote_update_uses_manager_only(tmp_path: Path):
-    cfg = HelperConfig("linux-flatpak", tmp_path / "missing.flatpak", tmp_path / "ignored", 1, "2.0", "x86_64", "system")
-    assert flatpak_command(cfg, False) == [
-        "flatpak", "update", "--system", "-y", APP_ID
-    ]
-
-
+@pytest.mark.release
+@pytest.mark.resource
 def test_macos_validates_replaces_rolls_back_and_detaches(monkeypatch, tmp_path: Path):
     target = tmp_path / "HPC Client GUI.app"
     source = tmp_path / "mounted" / "HPC Client GUI.app"
@@ -156,6 +105,8 @@ def test_macos_validates_replaces_rolls_back_and_detaches(monkeypatch, tmp_path:
     assert not target.with_name(target.name + ".backup").exists()
 
 
+@pytest.mark.release
+@pytest.mark.resource
 def test_macos_rolls_back_after_failed_launch(monkeypatch, tmp_path: Path):
     target = tmp_path / "HPC Client GUI.app"
     source = tmp_path / "mounted" / "HPC Client GUI.app"

@@ -1,20 +1,20 @@
 from __future__ import annotations
 
 import re
-import json
 import sys
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import release_linux as rl
 
-real_read_text = rl.Path.read_text
-
-
 class ResolveVersionTest(unittest.TestCase):
+    pytestmark = [pytest.mark.release, pytest.mark.semantic]
+
     def test_sources_agree(self) -> None:
         version = rl.resolve_version()
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
@@ -24,14 +24,14 @@ class ResolveVersionTest(unittest.TestCase):
         real_read_text = rl.Path.read_text
         pyproject = rl.REPO_ROOT / "pyproject.toml"
         init = rl.SRC_DIR / "hpc_gui" / "__init__.py"
-        cli = rl.SRC_DIR / "hpc_gui" / "cli" / "main.py"
+        cli_contracts = rl.SRC_DIR / "hpc_gui" / "cli" / "_contracts.py"
 
         def _fake_read(self, *args, **kwargs):
             if self == pyproject:
                 return 'version = "9.9.9"\n'
             if self == init:
                 return "__version__ = '1.0.0'\n"
-            if self == cli:
+            if self == cli_contracts:
                 return 'CLI_VERSION = "1.0.0"\n'
             return real_read_text(self, *args, **kwargs)
 
@@ -47,6 +47,8 @@ class ResolveVersionTest(unittest.TestCase):
 
 
 class UbuntuHostTest(unittest.TestCase):
+    pytestmark = [pytest.mark.release, pytest.mark.semantic]
+
     def test_ubuntu_host_is_accepted(self) -> None:
         with (
             mock.patch.object(rl.sys, "platform", "linux"),
@@ -73,6 +75,8 @@ class UbuntuHostTest(unittest.TestCase):
 
 
 class RequiredFilesTest(unittest.TestCase):
+    pytestmark = [pytest.mark.release, pytest.mark.semantic]
+
     def test_help_files_inventory(self) -> None:
         files = rl.required_release_files()
         names = {p.name for p in files if p.is_file()}
@@ -93,6 +97,8 @@ class RequiredFilesTest(unittest.TestCase):
 
 
 class AppImageDefinitionTest(unittest.TestCase):
+    pytestmark = [pytest.mark.release, pytest.mark.semantic]
+
     def test_desktop_entry_valid(self) -> None:
         rl.validate_desktop_entry()
         text = (rl.APPIMAGE_DEF_DIR / rl.DESKTOP_ENTRY_NAME).read_text(encoding="utf-8")
@@ -113,15 +119,24 @@ class AppImageDefinitionTest(unittest.TestCase):
 
 
 class PlanTest(unittest.TestCase):
+    pytestmark = [pytest.mark.release, pytest.mark.semantic]
+
     def test_plan_dry_run(self) -> None:
         plan = rl.build_linux_plan("1.2.4")
         self.assertEqual(plan.version, "1.2.4")
         names = [stage["name"] for stage in plan.stages]
         self.assertIn("validate-version", names)
         self.assertIn("assemble-appimage", names)
-        self.assertIn("build-deb", names)
-        self.assertIn("build-flatpak", names)
         self.assertIn("checksum", names)
+        self.assertNotIn("build-deb", names)
+        self.assertNotIn("build-flatpak", names)
+
+    def test_plan_uses_current_python_for_pyinstaller(self) -> None:
+        command = rl._pyinstaller_commands("1.2.4")[1]
+        self.assertEqual(
+            command,
+            [sys.executable, "-m", "PyInstaller", "-y", "--clean", "build/linux/hpc-client-gui-linux.spec"],
+        )
 
     def test_plan_rejects_bad_version(self) -> None:
         with self.assertRaises(rl.PackagingError):
@@ -129,9 +144,7 @@ class PlanTest(unittest.TestCase):
 
     def test_plan_to_dict_has_artifacts(self) -> None:
         data = rl.plan_to_dict(rl.build_linux_plan("1.2.4"))
-        self.assertIn("hpc-client-gui-1.2.4-x86_64.AppImage", data["artifacts"])
-        self.assertIn("hpc-client-gui_1.2.4_amd64.deb", data["artifacts"])
-        self.assertIn("hpc-client-gui-1.2.4.flatpak", data["artifacts"])
+        self.assertEqual(data["artifacts"], ["hpc-client-gui-1.2.4-x86_64.AppImage"])
 
     def test_main_plan_exit_zero(self) -> None:
         self.assertEqual(rl.main(["--version", "1.2.4", "--json"]), 0)
@@ -144,9 +157,13 @@ class PlanTest(unittest.TestCase):
 
     def test_release_dir_contents(self) -> None:
         contents = rl.release_dir_contents("1.2.4")
-        self.assertIn("hpc-client-gui-1.2.4-x86_64.AppImage.sha256", contents)
-        self.assertIn("hpc-client-gui_1.2.4_amd64.deb.sha256", contents)
-        self.assertIn("hpc-client-gui-1.2.4.flatpak.sha256", contents)
+        self.assertEqual(
+            contents,
+            [
+                "hpc-client-gui-1.2.4-x86_64.AppImage",
+                "hpc-client-gui-1.2.4-x86_64.AppImage.sha256",
+            ],
+        )
 
     def test_plan_has_release_layout_stage(self) -> None:
         plan = rl.build_linux_plan("1.2.4")
@@ -164,37 +181,6 @@ class PlanTest(unittest.TestCase):
             self.assertEqual(rl.sha256_hex(tmp), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
         finally:
             tmp.unlink(missing_ok=True)
-
-
-class DebFlatpakTest(unittest.TestCase):
-    def test_deb_artifact_name(self) -> None:
-        self.assertEqual(rl.deb_artifact_name("1.2.4"), "hpc-client-gui_1.2.4_amd64.deb")
-
-    def test_flatpak_artifact_name(self) -> None:
-        self.assertEqual(rl.flatpak_artifact_name("1.2.4"), "hpc-client-gui-1.2.4.flatpak")
-
-    def test_validate_deb_control_passes(self) -> None:
-        rl.validate_deb_control()
-
-    def test_validate_flatpak_manifest_passes(self) -> None:
-        rl.validate_flatpak_manifest()
-
-    def test_flatpak_manifest_ids(self) -> None:
-        data = json.loads((rl.FLATPAK_DEF_DIR / f"{rl.FLATPAK_ID}.json").read_text(encoding="utf-8"))
-        self.assertEqual(data["app-id"], "io.github.mskomek.HpcClientGui")
-        self.assertIn("command", data)
-
-    def test_deb_control_missing_version_placeholder_raises(self) -> None:
-        real = rl.DEB_DEF_DIR / "DEBIAN" / "control"
-
-        def _fake_read(self, *args, **kwargs):
-            if self == real:
-                return "Package: hpc-client-gui\nVersion: 1.2.4\nArchitecture: amd64\nDescription: x\n"
-            return real_read_text(self, *args, **kwargs)
-
-        with mock.patch.object(rl.Path, "read_text", _fake_read):
-            with self.assertRaises(rl.PackagingError):
-                rl.validate_deb_control()
 
 
 if __name__ == "__main__":

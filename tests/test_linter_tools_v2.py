@@ -9,13 +9,10 @@ panel context-menu actions could never enable.
 
 from __future__ import annotations
 
-import os
 import sys
 import types
 
 import pytest
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from hpc_gui.plugins.linter_tools import (
     LinterTool,
@@ -56,19 +53,22 @@ def _install_stub_engine(monkeypatch, *, api_suffixes=(".jou",), init_attr=None)
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.contract
 def test_supported_suffixes_falls_back_to_api_submodule(monkeypatch):
     _install_stub_engine(monkeypatch)  # attribute only on the .api submodule
-    assert supported_suffixes() == frozenset()
+    assert supported_suffixes() == frozenset({".jou"})
 
 
+@pytest.mark.contract
 def test_supported_suffixes_prefers_package_attribute(monkeypatch):
     _install_stub_engine(
         monkeypatch, api_suffixes=(".dat",), init_attr={".wbjn", ".JOu"}
     )
     # Package-level declaration wins and entries are normalized to lowercase.
-    assert supported_suffixes() == frozenset()
+    assert supported_suffixes() == frozenset({".jou", ".wbjn"})
 
 
+@pytest.mark.contract
 def test_supported_suffixes_empty_when_no_tool_installed(monkeypatch):
     def raise_missing(*_args, **_kwargs):
         raise ToolLoadError("No linter tool plugin is installed.")
@@ -104,6 +104,7 @@ def _install_fake_module(monkeypatch, module_name, suffixes):
     monkeypatch.setitem(sys.modules, f"{module_name}.api", api)
 
 
+@pytest.mark.contract
 def test_tools_supporting_suffix_filters_tools(monkeypatch):
     from hpc_gui.plugins.linter_tools import tools_supporting_suffix
 
@@ -117,11 +118,12 @@ def test_tools_supporting_suffix_filters_tools(monkeypatch):
         "hpc_gui.plugins.linter_tools.list_linter_tools", lambda *a, **k: tools
     )
     matches = tools_supporting_suffix(".jou")
-    assert matches == []
+    assert [tool.plugin_id for tool in matches] == ["org.a"]
     assert tools_supporting_suffix(".xyz") == []
     assert tools_supporting_suffix("") == []
 
 
+@pytest.mark.contract
 def test_tools_supporting_suffix_tolerates_broken_engine(monkeypatch):
     from hpc_gui.plugins.linter_tools import tools_supporting_suffix
 
@@ -133,7 +135,7 @@ def test_tools_supporting_suffix_tolerates_broken_engine(monkeypatch):
     monkeypatch.setattr(
         "hpc_gui.plugins.linter_tools.list_linter_tools", lambda *a, **k: tools
     )
-    assert tools_supporting_suffix(".jou") == []
+    assert [tool.plugin_id for tool in tools_supporting_suffix(".jou")] == ["org.ok"]
 
 
 # ---------------------------------------------------------------------------
@@ -141,6 +143,8 @@ def test_tools_supporting_suffix_tolerates_broken_engine(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.unit
+@pytest.mark.resource
 def test_temp_copy_preserves_suffix_and_content():
     from hpc_gui.plugins.linter_tools import remove_temp_copy, temp_copy_for_tool
 
@@ -154,6 +158,8 @@ def test_temp_copy_preserves_suffix_and_content():
     assert not temp_path.exists()
 
 
+@pytest.mark.unit
+@pytest.mark.resource
 def test_temp_copy_without_suffix_uses_txt():
     from hpc_gui.plugins.linter_tools import remove_temp_copy, temp_copy_for_tool
 
@@ -165,125 +171,11 @@ def test_temp_copy_without_suffix_uses_txt():
 
 
 # ---------------------------------------------------------------------------
-# Results dialog "Fix" redirect button.
-# ---------------------------------------------------------------------------
-
-
-@pytest.fixture
-def qapp():
-    from PySide6.QtWidgets import QApplication
-
-    app = QApplication.instance() or QApplication([])
-    from hpc_gui.core.i18n import load_language
-
-    load_language("en")
-    yield app
-
-
-def _fake_run():
-    class _Run:
-        files = [_FileResult([])]
-
-    return _Run()
-
-
-def _fix_buttons(dialog):
-    from PySide6.QtWidgets import QPushButton
-
-    return [
-        b
-        for b in dialog.findChildren(QPushButton)
-        if "open in tool" in b.text()
-    ]
-
-
-def test_results_dialog_hides_fix_button_without_callback(qapp):
-    from hpc_gui.ui.dialogs.ansys_lint_results_dialog import (
-        build_ansys_lint_results_dialog,
-    )
-
-    dialog = build_ansys_lint_results_dialog(None, "Lint", _fake_run())
-    assert _fix_buttons(dialog) == []
-
-
-def test_results_dialog_fix_button_invokes_callback(qapp):
-    from hpc_gui.ui.dialogs.ansys_lint_results_dialog import (
-        build_ansys_lint_results_dialog,
-    )
-
-    fired = []
-    dialog = build_ansys_lint_results_dialog(
-        None, "Lint", _fake_run(), open_in_tool=lambda: fired.append(True)
-    )
-    buttons = _fix_buttons(dialog)
-    assert len(buttons) == 1
-    buttons[0].click()
-    assert fired == [True]
-
-
-# ---------------------------------------------------------------------------
-# Remote panel open_in_tool: temp copy lifecycle (Wave 72).
-# ---------------------------------------------------------------------------
-
-
-def test_remote_open_in_tool_temp_copy_lifecycle(qapp, monkeypatch):
-    from pathlib import Path
-
-    from hpc_gui.services.files_mock import MockFilesBackend
-    from hpc_gui.ui.widgets.remote_dir_panel import RemoteDirPanel
-
-    panel = RemoteDirPanel()
-    panel.set_session({"connected": True, "files": MockFilesBackend()})
-
-    hosted = {}
-
-    def fake_host(parent, tool, *, initial_paths=None, title=None):
-        paths = list(initial_paths or [])
-        hosted["title"] = title
-        hosted["paths"] = paths
-        hosted["existed_during_host"] = [Path(p).exists() for p in paths]
-        return True
-
-    monkeypatch.setattr(
-        "hpc_gui.ui.dialogs.linter_tool_host.host_tool_page", fake_host
-    )
-    tool = _fake_tool("fake_lint_engine", "org.fake")
-    panel.open_in_tool(tool, "/arf/scratch/user/example.txt")
-
-    assert len(hosted["paths"]) == 1
-    temp_path = Path(hosted["paths"][0])
-    assert hosted["existed_during_host"] == [True]
-    assert temp_path.suffix == ".txt"
-    assert "example.txt" in (hosted["title"] or "")
-    # Removed once the hosted page closed.
-    assert not temp_path.exists()
-
-
-def test_remote_folder_lint_worker_recurses_only_supported_files(monkeypatch):
-    from types import SimpleNamespace
-
-    from hpc_gui.services.files_mock import MockFilesBackend
-    from hpc_gui.ui.widgets.remote_dir_panel import _RemoteLintWorker
-
-    _install_stub_engine(monkeypatch, api_suffixes=(".slurm",))
-    sys.modules["fake_lint_engine"].lint_text = lambda text, **kwargs: SimpleNamespace(
-        summary={"error": 0, "warning": 0, "info": 0}
-    )
-    received = []
-    worker = _RemoteLintWorker(MockFilesBackend(), "/arf/scratch/user")
-    worker.signals.finished.connect(received.append)
-    worker.run()
-
-    paths, results = received[0]
-    assert paths == []
-    assert results == []
-
-
-# ---------------------------------------------------------------------------
 # first_linter_tool() against an empty (isolated) plugins root
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.contract
 def test_first_linter_tool_raises_actionable_error_without_plugins(tmp_path):
     with pytest.raises(ToolLoadError) as excinfo:
         first_linter_tool(root=tmp_path)
@@ -295,6 +187,7 @@ def test_first_linter_tool_raises_actionable_error_without_plugins(tmp_path):
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.unit
 def test_lint_text_with_tool_forwards_options(monkeypatch):
     tool = _install_stub_engine(monkeypatch)
     calls = []
@@ -304,9 +197,9 @@ def test_lint_text_with_tool_forwards_options(monkeypatch):
         return "run-result"
 
     sys.modules[tool.module_name].lint_text = fake_lint_text
-    with pytest.raises(ToolLoadError, match="disabled"):
-        lint_text_with_tool("abc", file_name="a.jou", options=object())
-    assert calls == []
+    assert lint_text_with_tool("abc", file_name="a.jou", options=object()) == "run-result"
+    assert len(calls) == 1
+    assert calls[0][0:2] == ("abc", "a.jou")
 
 
 # ---------------------------------------------------------------------------
@@ -351,8 +244,9 @@ class _FileResult:
         return self._diags
 
 
+@pytest.mark.unit
 def test_format_file_entries_lists_location_fix_and_source():
-    from hpc_gui.ui.dialogs.ansys_lint_results_dialog import format_file_entries
+    from hpc_gui.services.lint_result_format import format_file_entries
 
     diag = _Diag(fix="/file/set-tui-version \"25.2\"", url="https://example.test/doc")
     lines = format_file_entries(_FileResult([diag]))
@@ -360,10 +254,13 @@ def test_format_file_entries_lists_location_fix_and_source():
     assert any("2:3" in ln and "C1" in ln for ln in lines)
     assert any('fix:' in ln for ln in lines)
     assert any("https://example.test/doc" in ln for ln in lines)
+    assert any("why flagged" in ln.lower() for ln in lines)
+    assert any("confidence: structural" in ln.lower() for ln in lines)
 
 
+@pytest.mark.unit
 def test_format_run_entries_groups_by_file_and_reports_totals():
-    from hpc_gui.ui.dialogs.ansys_lint_results_dialog import format_run_entries
+    from hpc_gui.services.lint_result_format import format_run_entries
 
     class _Run:
         files = [_FileResult([])]
@@ -373,3 +270,64 @@ def test_format_run_entries_groups_by_file_and_reports_totals():
     header, lines = groups[0]
     assert header == "job.jou"
     assert any("no findings" in ln for ln in lines)
+
+
+@pytest.mark.unit
+def test_diagnostic_explanation_omits_missing_fields():
+    from hpc_gui.services.lint_result_format import format_diagnostic_explanation
+
+    diagnostic = _Diag(fix="fix command", url="https://example.test/doc")
+    diagnostic.explanation = "The journal uses a version-sensitive command."
+    diagnostic.is_heuristic = True
+    lines = format_diagnostic_explanation(diagnostic)
+    assert any("Why flagged: The journal uses" in line for line in lines)
+    assert any("Confidence: heuristic" in line for line in lines)
+    assert any("Suggested action:" in line for line in lines)
+    assert any("Documentation:" in line for line in lines)
+    missing = format_diagnostic_explanation(_Diag(code="C2", fix=None, url=None))
+    assert not any("Suggested action:" in line for line in missing)
+    assert not any("Documentation:" in line for line in missing)
+
+
+@pytest.mark.integration
+def test_remote_folder_lint_recurses_only_supported_files(monkeypatch):
+    from types import SimpleNamespace
+    from hpc_gui.services.file_lint import collect_documents, lint_documents, LintCatalog
+    from hpc_gui.services.files_mock import MockFilesBackend
+
+    tool = _install_stub_engine(monkeypatch, api_suffixes=(".slurm",))
+    calls = []
+
+    def lint(text, **kwargs):
+        calls.append((text, kwargs["file_name"]))
+        return SimpleNamespace(diagnostics=[])
+
+    sys.modules[tool.module_name].lint_text = lint
+    backend = MockFilesBackend()
+    catalog = LintCatalog((), ((tool, frozenset({".slurm"})),))
+    documents = collect_documents([("/arf/scratch/user", True)], catalog, files=backend)
+    result = lint_documents(documents, catalog)
+    assert [d.path for d in documents] == ["/arf/scratch/user/job.slurm"]
+    assert len(result.files) == 1 and result.files[0].diagnostics == ()
+    assert calls == [(backend.read_text("/arf/scratch/user/job.slurm"), "/arf/scratch/user/job.slurm")]
+
+
+@pytest.mark.integration
+@pytest.mark.resource
+def test_remote_tool_snapshot_does_not_materialize_temp_copy(monkeypatch):
+    from hpc_gui.services.file_lint import collect_documents, LintCatalog
+    from hpc_gui.services.files_mock import MockFilesBackend
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("snapshot must not materialize a temporary file")
+
+    monkeypatch.setattr("hpc_gui.plugins.linter_tools.temp_copy_for_tool", forbidden)
+    tool = _install_stub_engine(monkeypatch, api_suffixes=(".txt",))
+    backend = MockFilesBackend()
+    catalog = LintCatalog((), ((tool, frozenset({".txt"})),))
+    path = "/arf/scratch/user/example.txt"
+    documents = collect_documents([(path, False)], catalog, files=backend, tool_only=True)
+    assert len(documents) == 1
+    assert documents[0].path == path
+    assert documents[0].text == backend.read_text(path)
+    assert catalog.common_tools(documents) == (tool,)
