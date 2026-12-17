@@ -2,11 +2,11 @@
 
 > English: [[Compatibility-and-Support-Matrix]]
 
-Geçerli sürüm: **2.0.0** (`pyproject.toml`).
+Geçerli sürüm: **2.0.1**
 
-2.0.0 paket adayı ve sürüm kabulü henüz tamamlanmadı. Aday ve kabul durumu
-için [`V2_RELEASE_STATUS_2.0.0.md`](../v2/V2_RELEASE_STATUS_2.0.0.md)
-belgesine bakın.
+Sürüm `pyproject.toml` dosyasından gelir. v2.0.0 17.12.2026 tarihinde
+yayımlandı; kabul kaydı için
+[`V2_RELEASE_STATUS_2.0.0.md`](../v2/V2_RELEASE_STATUS_2.0.0.md) belgesine bakın.
 
 ## Platformlar ve paketleme
 

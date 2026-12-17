@@ -7,16 +7,16 @@ no ARM64 build.
 
 ## Artifact names
 
-For version 2.0.0 the release tooling produces:
+For version 2.0.1 the release tooling produces:
 
-- `hpc-client-gui-2.0.0-x86_64.AppImage`
+- `hpc-client-gui-2.0.1-x86_64.AppImage`
 
 Each artifact is published with a matching `.sha256` file.
 
 ## Verify the download
 
 ```bash
-sha256sum -c hpc-client-gui-2.0.0-x86_64.AppImage.sha256
+sha256sum -c hpc-client-gui-2.0.1-x86_64.AppImage.sha256
 ```
 
 Do not install an artifact whose checksum does not verify.
@@ -24,8 +24,8 @@ Do not install an artifact whose checksum does not verify.
 ## AppImage
 
 ```bash
-chmod +x hpc-client-gui-2.0.0-x86_64.AppImage
-./hpc-client-gui-2.0.0-x86_64.AppImage
+chmod +x hpc-client-gui-2.0.1-x86_64.AppImage
+./hpc-client-gui-2.0.1-x86_64.AppImage
 ```
 
 The AppImage runs without installation.

@@ -196,7 +196,16 @@
     "helper_admin_permission": "Yönetici izni isteniyor...",
     "helper_verifying_version": "Yüklü sürüm doğrulanıyor...",
     "helper_verifying_installation": "Kurulum doğrulanıyor...",
-    "helper_mounting_image": "Güncelleme kalıbı bağlanıyor..."
+    "helper_mounting_image": "Güncelleme kalıbı bağlanıyor...",
+    "helper_version_change": "Sürüm {current} → {new}",
+    "helper_version_only": "Sürüm {new}",
+    "helper_restart_note": "Güncelleme bitince HPC Client kendiliğinden yeniden açılır.",
+    "helper_extracting_count": "Dosyalar açılıyor ({done}/{total})",
+    "helper_backing_up": "Mevcut sürüm yedekleniyor...",
+    "helper_installing_count": "Dosyalar kuruluyor ({done}/{total})",
+    "helper_cleaning_up": "Geçici dosyalar temizleniyor...",
+    "helper_failed_restoring": "Güncelleme başarısız. Önceki sürüm geri yükleniyor...",
+    "helper_rollback_message": "Güncelleme başarısız oldu ve önceki sürüm geri yüklendi.\n\nAyrıntılar: {log}"
   },
   "splash": {
     "title": "HPC WORKSPACE",
