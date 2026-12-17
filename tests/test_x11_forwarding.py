@@ -430,3 +430,50 @@ class TestBridgeHygiene:
         channel = FakeX11Channel(b"")
         forwarder.handle(channel, ("127.0.0.1", 0))
         assert channel.closed
+
+
+@pytest.mark.unit
+class TestBridgeLifetime:
+    def test_bridge_stays_open_past_the_join_timeout(self, monkeypatch):
+        """An X program must keep working long after it started (xclock regression)."""
+        import hpc_gui.ssh.x11_forwarding as fwd
+
+        monkeypatch.setattr(fwd, "_PUMP_JOIN_TIMEOUT_SECONDS", 0.2)
+        forwarder = _make_forwarder(lambda: _target())
+        try:
+            setup = _hand_setup("l", 11, 0, AUTH_NAME, bytes(forwarder._fake_cookie))  # noqa: SLF001
+            channel, x_end = _bridge_with_pair(forwarder, setup)
+            try:
+                _read_setup(x_end)
+                time.sleep(1.0)  # five times the (patched) join timeout
+                assert not channel.closed
+                channel.feed(b"LATE-REQUEST")
+                x_end.settimeout(5.0)
+                got = b""
+                deadline = time.monotonic() + 5.0
+                while len(got) < 12 and time.monotonic() < deadline:
+                    got += x_end.recv(12 - len(got))
+                assert got == b"LATE-REQUEST"
+                x_end.sendall(b"LATE-REPLY")
+                deadline = time.monotonic() + 5.0
+                while b"LATE-REPLY" not in bytes(channel.sent) and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                assert b"LATE-REPLY" in bytes(channel.sent)
+            finally:
+                x_end.close()
+        finally:
+            forwarder.close()
+
+    def test_bridge_ends_when_the_x_server_closes(self):
+        forwarder = _make_forwarder(lambda: _target())
+        try:
+            setup = _hand_setup("l", 11, 0, AUTH_NAME, bytes(forwarder._fake_cookie))  # noqa: SLF001
+            channel, x_end = _bridge_with_pair(forwarder, setup)
+            _read_setup(x_end)
+            x_end.close()
+            deadline = time.monotonic() + 5.0
+            while not channel.closed and time.monotonic() < deadline:
+                time.sleep(0.01)
+            assert channel.closed
+        finally:
+            forwarder.close()
