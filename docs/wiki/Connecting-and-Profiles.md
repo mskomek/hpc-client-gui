@@ -4,6 +4,11 @@
 
 ## The connection form
 
+The screenshots use the sample profile `my-cluster`, host `hpc.example.org`,
+and user `demo`. Replace these with values from your own cluster administrator;
+the walkthrough endpoint resolves to a lab VM and is not evidence of an external
+HPC service.
+
 | Field | Notes |
 |---|---|
 | **Host / IP** | The cluster login node |
@@ -23,6 +28,12 @@ ends it. The **Console** panel shows connection and SSH messages as they
 happen — it is the first place to look when a connection does not come up.
 
 ## Saving a profile
+
+On Ubuntu, GNOME may show an **Authentication required** prompt for a locked
+login keyring. Choose **Cancel** if you do not want to unlock it; this keeps
+the keyring locked for the current session. It does not change your SSH
+credentials. A connection using an SSH key file can proceed without unlocking
+the keyring.
 
 **Add Connection** opens the dialog; **Save** stores the profile and
 **Save & Connect** stores it and connects immediately. **Edit** changes an
@@ -91,6 +102,42 @@ hpc-client-gui profile test mycluster
 `profile create` and `profile update` accept non-sensitive fields only, so no
 password ever appears on a command line. `profile delete` requires `--yes`.
 See [[CLI Guide|CLI-Guide]].
+
+## Walkthrough screenshots
+
+### Windows
+
+1. New profile form shows required host and optional fields
+   ![New profile form shows required host and optional fields](assets/windows/15-profile-dialog.png)
+
+2. New profile with host, user, port and key-file path filled
+   ![New profile with host, user, port and key-file path filled](assets/windows/17-profile-filled.png)
+
+3. Saved `my-cluster` profile
+   ![Saved `my-cluster` profile](assets/windows/18-profile-saved.png)
+
+4. Connected terminal shows the lab host
+   ![Connected terminal shows the lab host](assets/windows/19-connect-result.png)
+
+### Ubuntu (Linux)
+
+1. Add Connection profile form and default port
+   ![Add Connection profile form and default port](assets/linux/03-add-connection-dialog.png)
+
+2. my-cluster connection fields filled
+   ![my-cluster connection fields filled](assets/linux/05-profile-filled-upper.png)
+
+3. Expanded SSH advanced settings
+   ![Expanded SSH advanced settings](assets/linux/08-profile-advanced-fields.png)
+
+4. Save and connect result for example host
+   ![Save and connect result for example host](assets/linux/10-profile-connection-result.png)
+
+5. Connected status and remote terminal
+   ![Connected status and remote terminal](assets/linux/12-connect-status.png)
+
+6. Locked GNOME keyring prompt
+   ![Locked GNOME keyring prompt](assets/linux/116-keyring-cancel.png)
 
 ## See also
 

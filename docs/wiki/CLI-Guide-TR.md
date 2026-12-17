@@ -11,14 +11,19 @@ Uygulama, masaüstü arayüzünün yanında bir komut satırı arayüzü de suna
 Amacı, bağlantı profillerinin, dosya işlemlerinin ve Slurm iş işlemlerinin
 grafik oturum olmadan betiklenebilmesidir.
 
-### Çağırma
+### Her pakette CLI'yi başlatma
 
-```bash
-python -m hpc_gui --help
-```
+- **Windows ZIP:** Ayıklanan klasörde `hpc-client-cli.exe --help` çalıştırın.
+  Masaüstü arayüzü için aynı klasördeki `hpc-client-gui.exe` dosyasını açın.
+- **Linux AppImage:** `./hpc-client-gui-2.0.1-x86_64.AppImage --help` çalıştırın.
+- **macOS uygulaması:** Terminal'de
+  `"/Applications/HPC Client GUI.app/Contents/MacOS/HPC Client GUI" --help`
+  çalıştırın.
+- **pip/kaynak:** Sanal ortamı etkinleştirip `python -m hpc_gui --help`
+  çalıştırın.
 
-Yardım çıktısında görünen program adı `hpc-client-gui` şeklindedir. Paketli
-Windows ve Linux derlemeleri aynı arayüzü sunar.
+Yardım çıktısında görünen program adı `hpc-client-gui` şeklindedir. Genel
+seçenekler komuttan önce gelir; örneğin `python -m hpc_gui --format json version`.
 
 ### Komutları keşfetme
 
@@ -27,15 +32,22 @@ hpc-client-gui commands
 hpc-client-gui --format json commands
 ```
 
-`commands`, komut ağacının tamamını, her seçeneği, takma ad tablosunu ve çıkış
-kodu tablosunu yazdırır. Yetkili envanter budur; bu wiki onu
-[[CLI Kılavuzu|CLI-Guide-TR]] sayfasında yansıtır.
+`commands`, komut ağacının tamamını, seçenekleri, takma adları ve çıkış
+kodlarını yazdırır. Yetkili envanterdir; bu sayfayla uyuşmazsa kurulu sürümde
+çalıştırın.
 
 ### Dış erişim kapısı
 
-Uzak komutlar bir kapı ardındadır. Ayarlar'daki **"Allow external CLI access to
-remote commands"** seçeneği **öntanımlı olarak kapalıdır**. Kapalıyken kümeye
-ulaşan komutlar çalışmayı reddeder ve şunu yazdırır:
+Uzak komutlar bir kapı ardındadır. **Menü → Ayarlar → Bağlantı ve X11**
+bölümündeki **"Harici CLI'nin uzak komutlara erişmesine izin ver"** seçeneği
+öntanımlı olarak **kapalıdır**. Kapalıyken uzak komutlar şu iletiyi döndürür:
+`Remote CLI access is disabled. Enable "Allow external CLI access to remote
+commands" in Settings to use this command.` Kullanılacak profilde ayrıca
+**Bu bağlantının CLI üzerinden kullanılmasına izin ver** izni açılmalıdır. `profile
+list`, `profile show`, `doctor environment`, `version`, `gui` ve `commands` yerel
+komutlardır. Güvenlik için bu kapı varsayılan olarak kapalıdır; aksi durumda
+hesabınızla çalışan herhangi bir yerel süreç kayıtlı profiller üzerinden uzak
+kaynaklara erişebilir.
 
 
 Seçenek açıkken, bu uygulamanın komut satırı arayüzünü çalıştıran her yerel
@@ -46,15 +58,19 @@ profilini seçmenize izin verir. Bkz.
 [[Ayarlar Referansı|Settings-Reference-TR]] ve
 [[Güvenlik Modeli|Security-Model-TR]].
 
+Kaydedilmiş parolalar desteklenen işletim sistemi kimlik bilgisi deposundan
+alınır. `--password-stdin` ve `--password-prompt` geçici alternatifler sunar.
+Parolayı doğrudan komut satırı argümanına yazmayın.
+
 Genel seçenekler her komut için geçerlidir; tam tablo
 [Komut referansı](#komut-referans%C4%B1) bölümündedir.
 
 ### Çıktı ve çıkış kodları
 
 Sonuçlar metin veya JSON olarak yazdırılır ve her çağrı belgelenmiş bir çıkış
-koduyla sonlanır. Otomasyon, ileti metnine değil çıkış koduna dallanmalıdır.
-Bkz. [[CLI Kılavuzu|CLI-Guide-TR]] ve
-[[CLI Kılavuzu|CLI-Guide-TR]].
+koduyla sonlanır. Başarılı JSON biçimleri komuta göre değişir; hatalarda
+`error.message` ve `error.exit_code` alanları bulunur. Otomasyon ileti metnine
+değil süreç çıkış koduna dallanmalıdır.
 
 ## Komut referansı
 
@@ -129,6 +145,12 @@ Bkz. [[Günlükler ve Tanılama|Logs-and-Diagnostics-TR]].
 `--verify`, aktarılan dosyanın SHA-256 değerini denetler. `files rm` yıkıcıdır
 ve `--yes` olmadan çalışmayı reddeder (çıkış kodu `2`).
 
+CLI aktarım varsayılanı baytları koruyan **Binary** modudur. Bilinen metin
+uzantısı algılaması ve satır sonu dönüşümü için `--mode auto`, UTF-8 metin
+dönüşümünü zorunlu kılmak için `--mode ascii` kullanın. Hash karşılaştırması
+için Binary seçin. `--transport ftp`, yalnızca dosya işlemlerinde FTP'yi seçer;
+varsayılan SFTP'dir.
+
 ### Düzenleme ve çalıştırma
 
 | Komut | Argümanlar ve seçenekler | Amacı |
@@ -186,7 +208,8 @@ Her komut `--format {text,json}` seçeneğine uyar. Aşağıdaki sözleşme
 
 - **Metin kipi** (öntanımlı): `stdout` üzerinde insan tarafından okunabilir
   sonuçlar.
-- **JSON kipi**: `stdout` üzerinde ayrıştırılabilir tek bir nesne.
+- **JSON kipi**: `stdout` üzerinde ayrıştırılabilir tek bir JSON değeri
+  (komuta göre nesne, dizi veya skaler değer).
 
 ```bash
 hpc-client-gui --format json commands
@@ -263,6 +286,75 @@ depodaki `docs/cli/exit_codes.md` dosyasıdır. Bu sayfa o tabloyu aktarır,
   değil `3` için uygundur.
 - `124` alışılmış zaman aşımı kodudur. `--timeout` hem bağlantı ayarlarını hem
   de işlem başına öntanımlı zaman aşımını belirler.
+
+## Ekran görüntüleriyle adımlar
+
+### Windows
+
+1. Kurulu program klasöründeki görünür PowerShell penceresinde CLI main help
+   ![Kurulu program klasöründeki görünür PowerShell penceresinde CLI main help](assets/windows/cli-01-main-help.png)
+
+2. Kurulu program klasöründeki görünür PowerShell penceresinde CLI command inventory
+   ![Kurulu program klasöründeki görünür PowerShell penceresinde CLI command inventory](assets/windows/cli-02-command-inventory.png)
+
+3. Kurulu program klasöründeki görünür PowerShell penceresinde CLI profile group help
+   ![Kurulu program klasöründeki görünür PowerShell penceresinde CLI profile group help](assets/windows/cli-03-profile-group-help.png)
+
+4. Kurulu program klasöründeki görünür PowerShell penceresinde CLI profiles list
+   ![Kurulu program klasöründeki görünür PowerShell penceresinde CLI profiles list](assets/windows/cli-07-profiles-list.png)
+
+5. Kurulu program klasöründeki görünür PowerShell penceresinde CLI doctor connection
+   ![Kurulu program klasöründeki görünür PowerShell penceresinde CLI doctor connection](assets/windows/cli-08-doctor-connection.png)
+
+6. Kurulu program klasöründeki görünür PowerShell penceresinde CLI remote project files
+   ![Kurulu program klasöründeki görünür PowerShell penceresinde CLI remote project files](assets/windows/cli-09-remote-project-files.png)
+
+7. Kurulu program klasöründeki görünür PowerShell penceresinde CLI job submit
+   ![Kurulu program klasöründeki görünür PowerShell penceresinde CLI job submit](assets/windows/cli-14-job-submit.png)
+
+8. Kurulu program klasöründeki görünür PowerShell penceresinde CLI job output after submit
+   ![Kurulu program klasöründeki görünür PowerShell penceresinde CLI job output after submit](assets/windows/cli-15-job-output-after-submit.png)
+
+9. Kurulu program klasöründeki görünür PowerShell penceresinde CLI json version
+   ![Kurulu program klasöründeki görünür PowerShell penceresinde CLI json version](assets/windows/cli-12-json-version.png)
+
+10. Harici CLI erişimi genel ayarı etkin
+   ![Harici CLI erişimi genel ayarı etkin](assets/windows/90-cli-access-setting.png)
+
+11. my-cluster profili CLI erişimi için etkin
+   ![my-cluster profili CLI erişimi için etkin](assets/windows/91-profile-cli-enabled.png)
+
+### Ubuntu (Linux)
+
+1. AppImage CLI ana yardım çıktısı
+   ![AppImage CLI ana yardım çıktısı](assets/linux/80-cli-main-help.png)
+
+2. Harici CLI erişimini ve varsayılan profili etkinleştir
+   ![Harici CLI erişimini ve varsayılan profili etkinleştir](assets/linux/79-cli-settings-enable.png)
+
+3. Profil için X11 ve CLI erişimini açma
+   ![Profil için X11 ve CLI erişimini açma](assets/linux/73-profile-x11-cli.png)
+
+4. Profile komut grubu yardım çıktısı
+   ![Profile komut grubu yardım çıktısı](assets/linux/81-cli-profile-help.png)
+
+5. CLI kaydedilmiş profilleri listeler
+   ![CLI kaydedilmiş profilleri listeler](assets/linux/85-cli-profile-list.png)
+
+6. CLI ortam tanılaması
+   ![CLI ortam tanılaması](assets/linux/86-cli-doctor-environment.png)
+
+7. CLI bağlantı denetimi erişim ayarı nedeniyle engellendi
+   ![CLI bağlantı denetimi erişim ayarı nedeniyle engellendi](assets/linux/87-cli-doctor-connection.png)
+
+8. CLI JSON komut envanteri
+   ![CLI JSON komut envanteri](assets/linux/91-cli-json-commands.png)
+
+9. Uzak dosya listeleme CLI ayarı nedeniyle engellendi
+   ![Uzak dosya listeleme CLI ayarı nedeniyle engellendi](assets/linux/92-cli-files-list-blocked.png)
+
+10. CLI iş gönderimi uzak işlemden önce engellendi
+   ![CLI iş gönderimi uzak işlemden önce engellendi](assets/linux/94-cli-submit-blocked.png)
 
 ## Ayrıca bkz.
 

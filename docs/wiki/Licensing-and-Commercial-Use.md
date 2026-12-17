@@ -51,9 +51,9 @@ pull request. See [[Contributing|Contributing]].
 ## Third-party components
 
 Bundled third-party components carry their own licenses, recorded in
-`THIRD_PARTY_NOTICES.md`. The optional X11 helpers — PuTTY's `plink.exe` and
-VcXsrv — are not bundled; they are downloaded with your approval or installed
-by you, under their own licenses.
+`THIRD_PARTY_NOTICES.md`. The 2.0.1 Windows ZIP does not bundle VcXsrv or
+PuTTY `plink.exe`; it includes their license texts only. Install both
+separately for Windows X11 use.
 
 ## Independence
 

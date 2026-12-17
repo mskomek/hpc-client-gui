@@ -6,10 +6,6 @@ Yan yana iki panel: bir tarafta **Local**, diğer tarafta uzak dizin. İkisi
 arasındaki aktarımlar [[Dosya Aktarımları|File-Transfers-TR]] sayfasında
 anlatılır; bu sayfa gezinme ve dosya işlemleriyle ilgilidir.
 
-![Remote File Manager](https://raw.githubusercontent.com/wiki/mskomek/hpc-client-gui/assets/file-manager.png)
-
-*Solda yerel panel, sağda uzak dizin, altta aktarım kuyruğu.*
-
 ## Gezinme
 
 **Back**, **Up** ve **Refresh** ağaçta dolaşır; yerel birimler için
@@ -115,6 +111,42 @@ hpc-client-gui --profile mycluster files rm /scratch/$USER/old --recursive --yes
 ```
 
 Bkz. [[CLI Kılavuzu|CLI-Guide-TR]].
+
+## Ekran görüntüleriyle adımlar
+
+### Windows
+
+1. Türkçe Dosyalar sekmesi
+   ![Türkçe Dosyalar sekmesi](assets/windows/97-files-tr.png)
+
+2. Uzak proje dizininin içeriği
+   ![Uzak proje dizininin içeriği](assets/windows/22-remote-project.png)
+
+3. Uzak klasör oluşturun
+   ![Uzak klasör oluşturun](assets/windows/23-new-folder-dialog.png)
+
+4. Yeni uzak klasör görüntüleniyor
+   ![Yeni uzak klasör görüntüleniyor](assets/windows/24-created-folder.png)
+
+5. Dosya menüsünde gönderme, düzenleme, indirme ve lint eylemleri var
+   ![Dosya menüsünde gönderme, düzenleme, indirme ve lint eylemleri var](assets/windows/25-file-context-menu.png)
+
+### Ubuntu (Linux)
+
+1. Türkçe Dosyalar sekmesi
+   ![Türkçe Dosyalar sekmesi](assets/linux/110-files-tr.png)
+
+2. Uzak project dizini içeriği
+   ![Uzak project dizini içeriği](assets/linux/15-files-project.png)
+
+3. Uzakta yeni klasör oluşturma
+   ![Uzakta yeni klasör oluşturma](assets/linux/52-new-remote-folder.png)
+
+4. Klasör oluşturulduktan sonra uzak panel
+   ![Klasör oluşturulduktan sonra uzak panel](assets/linux/53-remote-folder-created.png)
+
+5. sbatch ile gönder dahil uzak dosya bağlam menüsü
+   ![sbatch ile gönder dahil uzak dosya bağlam menüsü](assets/linux/16-files-context-menu.png)
 
 ## Ayrıca bkz.
 

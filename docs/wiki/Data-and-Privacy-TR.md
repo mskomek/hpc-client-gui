@@ -35,8 +35,9 @@ Tam olarak üç şey, hepsi sizin başlattığınız:
 2. Günlük gönderme iletişim kutusundan **dışa aktardığınız tanılama paketi**.
 3. O iletişim kutusundan **panoya kopyaladığınız günlük metni**.
 
-İsteğe bağlı X11 yardımcıları (plink, VcXsrv) yalnızca indirmeyi
-onayladıktan sonra indirilir.
+2.0.1 Windows ZIP'i VcXsrv veya PuTTY `plink.exe` içermez; yalnızca lisans
+metinlerini içerir. Windows X11 kullanımı için ikisini ayrıca kurun. Kaynak
+derleme araçları, derleme süreci için VcXsrv yükleyicisini indirebilir.
 
 ## Tanılama paketi ne içerir
 

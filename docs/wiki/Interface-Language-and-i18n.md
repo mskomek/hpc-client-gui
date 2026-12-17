@@ -7,8 +7,8 @@ user-visible string exists in both, and CI fails if that stops being true.
 
 ## Choosing a language
 
-Pick the language in the application; the choice takes effect immediately —
-open windows re-translate rather than requiring a restart.
+Choose **Language → English** or **Language → Türkçe** from the main menu. The
+choice takes effect immediately — open windows re-translate without a restart.
 
 Your choice is stored in `~/.truba_slurm_gui/language.json` and reused on the
 next start. On first run, when nothing is stored yet, the application follows
@@ -57,6 +57,60 @@ counterpart, enforced by `scripts/check_wiki.py`.
 Only Turkish and English are supported today. Adding another language means a
 new catalog with full key coverage plus a translated wiki mirror — a
 substantial contribution rather than a configuration change.
+
+## Walkthrough screenshots
+
+### Windows
+
+1. Language menu offers English and Türkçe
+   ![Language menu offers English and Türkçe](assets/windows/95-language-menu.png)
+
+2. Main window in Turkish
+   ![Main window in Turkish](assets/windows/96-main-tr.png)
+
+3. Files tab in Turkish
+   ![Files tab in Turkish](assets/windows/97-files-tr.png)
+
+4. Jobs tab in Turkish
+   ![Jobs tab in Turkish](assets/windows/98-jobs-tr.png)
+
+5. Terminal tab in Turkish
+   ![Terminal tab in Turkish](assets/windows/99-terminal-tr.png)
+
+6. Connection profile editor in Turkish
+   ![Connection profile editor in Turkish](assets/windows/100-profile-tr.png)
+
+7. Settings dialog in Turkish
+   ![Settings dialog in Turkish](assets/windows/103-settings-tr.png)
+
+8. Plugin Manager in Turkish
+   ![Plugin Manager in Turkish](assets/windows/105-plugin-manager-tr.png)
+
+### Ubuntu (Linux)
+
+1. Main window in Turkish
+   ![Main window in Turkish](assets/linux/108-main-window-tr.png)
+
+2. Connection profile dialog in Turkish
+   ![Connection profile dialog in Turkish](assets/linux/109-connection-profile-dialog-tr.png)
+
+3. Files tab in Turkish
+   ![Files tab in Turkish](assets/linux/110-files-tr.png)
+
+4. Jobs view in Turkish
+   ![Jobs view in Turkish](assets/linux/111-jobs-tr.png)
+
+5. Terminal controls in Turkish
+   ![Terminal controls in Turkish](assets/linux/112-terminal-tr.png)
+
+6. Settings first screen in Turkish
+   ![Settings first screen in Turkish](assets/linux/113-settings-tr.png)
+
+7. Plugin Manager in Turkish
+   ![Plugin Manager in Turkish](assets/linux/114-plugin-manager-tr.png)
+
+8. X11 setup guide in Turkish
+   ![X11 setup guide in Turkish](assets/linux/115-x11-setup-dialog-tr.png)
 
 ## See also
 

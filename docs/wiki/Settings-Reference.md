@@ -2,90 +2,102 @@
 
 > Türkçe: [[Settings-Reference-TR]]
 
-Every option in the **Settings** dialog, in the sections the dialog uses.
-Labels below are the English interface strings.
+This page lists the current wx Settings and profile controls. Defaults shown are
+the initial values in the v2 settings model; profile-specific values are saved
+with the selected connection profile. The walkthrough screenshots show existing
+VM preferences, including 16 seconds on Windows and 18 seconds on Ubuntu for the
+Jobs & Outputs refresh interval; the code default is 15 seconds.
 
-![Settings Reference](https://raw.githubusercontent.com/wiki/mskomek/hpc-client-gui/assets/settings.png)
+## Transfers and Files
 
-*The Settings dialog: Connection and X11, Jobs & Outputs, and File transfer.*
+| Control | Default | Effect |
+|---|---:|---|
+| Default transfer type | Auto | Selects Auto, Binary, or ASCII for GUI file transfers. |
+| Remote directory listing cache | On | Reuses visited folder listings in memory; Clear removes the cache. |
+| Verify transfers with SHA-256 | Off | Verifies completed transfers when enabled. |
+| Show upload plan confirmation | On | Shows the upload plan before transfer. |
+| Transfer parallelism (profile) | 1 | Number of parallel transfer channels; profile control range is 1–16. |
+| File associations | None | Select an installed local program for opening a file extension; can be changed or cleared. |
+| Smart Open choices | No saved per-extension override | Remembers whether an extension opens in the system program or editor; **Reset Smart Open** clears the overrides. |
+| Keyboard shortcuts | Platform defaults | Change or reset an individual shortcut, or reset all shortcuts. |
+| Transfer speed test size | 8 MiB | Offers 8, 32, or 100 MiB for a connected remote transfer test. |
+| Default Home and Scratch paths (profile) | From the selected cluster template | Remote shortcuts; Reset restores the cluster defaults. |
+
+## Jobs and outputs
+
+| Control | Default | Effect |
+|---|---:|---|
+| Jobs and Outputs refresh interval | 15 seconds | Refresh interval, range 1–3600 seconds. |
+| Live tracking warning interval | 60 seconds | Warning cadence; 0 disables the warning. |
+| Pause live follow when minimized | On | Pauses output following while minimized. |
+| Open follow windows minimized | On | Starts new follow windows minimized. |
+| Automatically refresh squeue | On | Refreshes queued/running jobs. |
+| Automatically refresh sacct | On | Refreshes accounting data. |
+| Automatically refresh lssrv | Off | Refreshes cluster resource status. |
+| After sbatch submission, follow | Outputs tab | Choices: none, Outputs tab, new split tabs, one combined window, or separate windows. |
 
 ## Connection and X11
 
-| Setting | What it does |
-|---|---|
-| **When X11 is enabled, check/download/start required tools** | On Connect, `plink.exe` and VcXsrv are checked. If missing, they are downloaded with your consent and started. |
-| **Close VcXsrv when the app exits** | If VcXsrv was started by the application, it is closed by PID on exit. |
-| **Close X11/SSH processes on exit** | Terminates the plink/ssh processes the application started. |
+| Control | Default | Effect |
+|---|---:|---|
+| SSH connection attempts | 5 | Global retry count; range 1–5. |
+| SSH timeout (profile) | 0 / transport default | Profile control range 0–300 seconds; zero uses transport defaults. |
+| Keepalive interval (profile) | 30 seconds | Zero disables keepalive; maximum 3600 seconds. |
+| Enable X11 forwarding (profile) | Off | Enables X11 for that connection. |
+| Trusted X11 (profile) | Off | Selects trusted forwarding; enable only for software that needs it. |
+| When X11 is enabled, set up the built-in X server automatically | On | On Windows, starts a separately installed VcXsrv when detected. The guide may still say “Built in. Nothing to install.” |
+| Close VcXsrv on exit | On | Closes the app-started X server when the app exits. |
+| Close X11/SSH processes on exit | On | Closes helper processes started by the app. |
+| Share clipboard with X11 | Off | Enables clipboard sharing with remote X programs; applies when the X server starts. |
+| Allow external CLI access to remote commands | Off | In Menu → Settings → Connection and X11. Allows remote CLI operations using saved profiles; off by default for security. |
+| Default CLI profile | None | Profile used when `--profile` is omitted; in Connection and X11. |
 
-X11 itself is enabled per connection — **Enable X11 forwarding (for GUI apps)**
-on the connection form. See [[X11 Forwarding|X11-Forwarding]].
+## CLI and graphics
 
-## Jobs & Outputs
+| Control | Default | Effect |
+|---|---:|---|
+| Allow this connection to be used from the CLI (profile) | Off | Edit the connection profile to allow it to be selected for CLI remote operations. |
+| Terminal graphics mode | Auto | Choices are Auto, Compatibility, and Accelerated; Reset returns to Auto. |
 
-| Setting | What it does |
-|---|---|
-| **Jobs & Outputs refresh interval (seconds)** | How often the jobs and outputs views refresh. |
-| **Live tracking warning interval (0 disables)** | How often live tracking warns; `0` turns the warning off. |
-| **Pause live following when minimized** | Stops live output following while the window is minimized. |
-| **Open new follow windows minimized** | New follow windows start minimized. |
-| **Automatically refresh squeue** | Refreshes the queue view on the interval. |
-| **Automatically refresh sacct** | Refreshes the accounting view on the interval. |
-| **Automatically refresh lssrv** | Refreshes the resource view on the interval. |
-| **After sbatch submission, show output/error in** | Where output is followed after a successful submission. |
+## Apply and reset
 
-The submission-follow choice has five values:
+Use **Apply** to save settings. Profile controls are saved on the selected
+connection. Shortcut preferences and local file associations are managed in
+their respective controls. See [[CLI Guide|CLI-Guide]],
+[[File Transfers|File-Transfers]], and [[X11 Forwarding|X11-Forwarding]].
 
-| Value | Behavior |
-|---|---|
-| Do not open a follower | Register and refresh the job, leave the current view unchanged |
-| Jobs & Outputs — Outputs tab | Continue in the existing Output 1 and Output 2 panels |
-| New follow tab | One new lower tab following output and error together |
-| One combined follow window | One independent window with output and error together |
-| Separate output and error windows | Two independent windows |
+## Walkthrough screenshots
 
-See [[Job Outputs|Job-Outputs]].
+### Windows
 
-## File transfer
+1. Main Menu exposes Settings and Check for Updates
+   ![Main Menu exposes Settings and Check for Updates](assets/windows/55-main-menu.png)
 
-| Setting | What it does |
-|---|---|
-| **Default file transfer type** | Binary, ASCII, or automatic. |
-| **Default Home path** | The remote home path the file manager opens at. |
-| **Default Scratch path** | The remote scratch path shortcut. |
-| **Parallel transfer count** | How many parallel uploads and downloads use isolated channels. Other file operations stay sequential. |
-| **Use remote directory listing cache** | Keeps visited remote folders in memory; create, delete, and refresh update the affected entry. |
-| **Clear remote directory cache** | Drops the cache immediately. |
-| **Show upload plan confirmation** | Shows what will be uploaded before the transfer starts. |
-| **Verify transfers with SHA-256 after completion** | Compares source and destination checksums before marking a transfer successful. |
-| **Remote test size** | The temporary file size used by the speed test. |
-| **Run remote transfer speed test** | Uploads and downloads a temporary file on the remote backend, verifies it, then removes it, and reports upload and download rates. |
-| **Reset to defaults** | Restores the file-transfer defaults. |
+2. Settings shows cache, jobs, file transfer and X11 defaults
+   ![Settings shows cache, jobs, file transfer and X11 defaults](assets/windows/56-settings-general.png)
 
-See [[File Transfers|File-Transfers]].
+3. Settings shows CLI, graphics and path defaults
+   ![Settings shows CLI, graphics and path defaults](assets/windows/57-settings-middle.png)
 
-## Command-line access
+4. Settings shows keyboard shortcuts and SSH defaults
+   ![Settings shows keyboard shortcuts and SSH defaults](assets/windows/58-settings-lower.png)
 
-| Setting | What it does |
-|---|---|
-| **Allow external CLI access to remote commands** | **Off by default.** When on, any local process running this application's command-line interface can reach remote commands — files, jobs, edit, shell, diagnostics — using saved profiles, with no GUI session. |
-| **Default CLI profile** | The profile used when a command-line invocation omits `--profile`. Can be left unset. |
+### Ubuntu (Linux)
 
-Enable external access deliberately, and only on machines where you trust the
-local processes. See [[Security Model|Security-Model]] and
-[[CLI Guide|CLI-Guide]].
+1. Main menu Settings and Check for Updates
+   ![Main menu Settings and Check for Updates](assets/linux/41-main-menu.png)
 
-## Local file associations
+2. Settings general and Jobs & Outputs defaults
+   ![Settings general and Jobs & Outputs defaults](assets/linux/42-settings-first.png)
 
-Choose which local program opens a given file type when you open a remote file
-from the file manager. Each association can be changed or cleared; unset
-associations show as none selected.
+3. Jobs, transfer, and X11 settings
+   ![Jobs, transfer, and X11 settings](assets/linux/43-settings-middle.png)
 
-## Language
+4. X11 and terminal graphics settings
+   ![X11 and terminal graphics settings](assets/linux/44-settings-x11.png)
 
-The interface language — Turkish or English — is selected in the application
-and persists to `~/.truba_slurm_gui/language.json`. See
-[[Interface Language and i18n|Interface-Language-and-i18n]].
+5. Default paths and reset controls
+   ![Default paths and reset controls](assets/linux/45-settings-lower.png)
 
-## See also
-
-[[Connecting and Profiles|Connecting-and-Profiles]] · [[File Transfers|File-Transfers]] · [[Security Model|Security-Model]]
+6. Enable external CLI access and default profile
+   ![Enable external CLI access and default profile](assets/linux/79-cli-settings-enable.png)

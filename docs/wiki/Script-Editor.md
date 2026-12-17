@@ -5,10 +5,6 @@
 Edit remote scripts in place: open, edit, save back, and submit — without a
 manual download and upload cycle.
 
-![Script Editor](https://raw.githubusercontent.com/wiki/mskomek/hpc-client-gui/assets/script-editor.png)
-
-*A Slurm script open in the editor, with the remote path, Open, Lint, and Save.*
-
 ## Opening and saving
 
 **Open** loads the file at the **Remote:** path; the file manager's **Edit**
@@ -89,6 +85,48 @@ hpc-client-gui --profile mycluster edit /scratch/$USER/job.sh
 This downloads the file, opens it in your local editor (`--editor`, defaulting
 to `TRUBA_EDITOR` and then `EDITOR`), and uploads it back when you are done.
 `--verify` checks the SHA-256 after the upload.
+
+## Walkthrough screenshots
+
+### Windows
+
+1. Remote analysis.py context actions
+   ![Remote analysis.py context actions](assets/windows/42-editor-context.png)
+
+2. Script Editor opens remote analysis.py
+   ![Script Editor opens remote analysis.py](assets/windows/43-editor-analysis.png)
+
+3. Add a walkthrough comment in the editor
+   ![Add a walkthrough comment in the editor](assets/windows/44-editor-edited.png)
+
+4. Saved remote analysis.py
+   ![Saved remote analysis.py](assets/windows/45-editor-saved.png)
+
+5. New from Template shows Fluent Slurm Batch template
+   ![New from Template shows Fluent Slurm Batch template](assets/windows/46-template-menu.png)
+
+6. Lint passes with no obvious issues
+   ![Lint passes with no obvious issues](assets/windows/47-editor-lint.png)
+
+### Ubuntu (Linux)
+
+1. Script Editor controls and empty starter tab
+   ![Script Editor controls and empty starter tab](assets/linux/24-script-editor.png)
+
+2. analysis.py loaded in Script Editor
+   ![analysis.py loaded in Script Editor](assets/linux/28-analysis-loaded.png)
+
+3. Edit analysis.py in the Script Editor
+   ![Edit analysis.py in the Script Editor](assets/linux/29-analysis-edited.png)
+
+4. Save the edited remote script
+   ![Save the edited remote script](assets/linux/30-analysis-saved.png)
+
+5. New from Template dialog
+   ![New from Template dialog](assets/linux/31-new-template-options.png)
+
+6. Lint passes without obvious issues
+   ![Lint passes without obvious issues](assets/linux/32-lint-results.png)
 
 ## See also
 

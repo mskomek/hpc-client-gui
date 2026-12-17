@@ -1,23 +1,16 @@
 # macOS Kurulumu
 
+> English: [[Installation-macOS]]
+
 HPC Client GUI macOS paketleri, Mac App Store dışında DMG dosyaları olarak
 yayımlanır. macOS 13 veya daha yenisi gerekir.
 
-## İmzalı mı, imzasız mı?
+## Sürümün imza durumu
 
-Her sürüm, DMG'lere tam olarak ne yapıldığını belirten bir
-`RELEASE_SECURITY.json` dosyası yayınlar:
-
-- `macos_mode: "signed-notarized"` — her iki DMG de Developer ID ile imzalandı,
-  notarize edildi, staple'landı, sağlama değeriyle doğrulandı ve Gatekeeper
-  değerlendirmesinden geçti.
-- `macos_mode: "unsigned"` — Apple imza kimlik bilgileri kullanılmadı. Uygulama
-  Developer ID ile **imzalı ve notarize değildir**; Gatekeeper ilk açılışta
-  engelleyebilir (aşağıya bakın). SHA-256 sağlama değerleri ve GitHub yapı
-  kaniti bütünlüğü ve kökeni doğrular ancak Apple kod imzasının **yerini
-  tutmaz**.
-
-Üst veri dosyası yoksa sürümü imzasız kabul edin.
+2.0.1 DMG'leri **imzasız ve notarize edilmemiştir**. Gatekeeper ilk açılışı
+engelleyebilir. Sürümde `RELEASE_SECURITY.json` bulunur; diğer sürümlerin imza
+durumu için sürüm metadata'sını kontrol edin. SHA-256 sağlama toplamları ve
+GitHub yapı kanıtı Apple kod imzasının yerini tutmaz.
 
 ## Doğru DMG'yi seçin
 
@@ -59,9 +52,11 @@ gerekir; yalnızca parolalı kimlik doğrulama ile X11 başlatılmaz.
 
 ## Güncelleme ve kaldırma
 
-Güncellemeler manueldir: aynı mimariye ait yeni DMG'yi indirin, yeni uygulamayı
-Applications içindeki eskisinin üzerine sürükleyin ve başlatın. Kaldırmak için
-uygulamayı Çöp Kutusu'na taşıyın. Kullanıcı verileri
-`~/Library/Application Support/HPC Client GUI` altında kalır.
+2.0.1 DMG'leri imzasız ve notarize edilmemiş olduğundan uygulama içi güncelleyici
+bu sürüm için elle kurulum önerir. İşlemci mimarinize uygun DMG'yi indirip
+doğrulayın, yeni uygulamayı Applications içindeki eskisinin üzerine sürükleyin
+ve başlatın. Otomatik paket kurulumu yalnızca imza ve Gatekeeper denetimlerinden
+geçen güncellemelerde sunulur. Kaldırmak için uygulamayı Çöp Kutusu'na taşıyın.
+Kullanıcı verileri `~/Library/Application Support/HPC Client GUI` altında kalır.
 
 Bu proje resmi TRUBA uygulaması değil, istemci tarafı bir araçtır.

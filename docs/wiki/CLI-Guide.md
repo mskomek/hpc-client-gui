@@ -11,14 +11,17 @@ The application ships a command-line interface alongside the desktop GUI. It
 exists so that connection profiles, file operations, and Slurm job operations
 can be scripted without a GUI session.
 
-### Invoking it
+### Invoking it on each package
 
-```bash
-python -m hpc_gui --help
-```
+- **Windows ZIP:** from the extracted folder, run `hpc-client-cli.exe --help`.
+The package also includes `hpc-client-gui.exe` for the desktop app.
+- **Linux AppImage:** run `./hpc-client-gui-2.0.1-x86_64.AppImage --help`.
+- **macOS app:** from Terminal, invoke
+  `"/Applications/HPC Client GUI.app/Contents/MacOS/HPC Client GUI" --help`.
+- **pip/source:** activate the environment and run `python -m hpc_gui --help`.
 
-`hpc-client-gui` is the program name shown in help output. The packaged
-Windows and Linux builds expose the same interface.
+`hpc-client-gui` is the program name shown in help output. Global options go
+before the command, for example `python -m hpc_gui --format json version`.
 
 ### Discovering commands
 
@@ -28,20 +31,29 @@ hpc-client-gui --format json commands
 ```
 
 `commands` prints the full command tree, every option, the alias table, and the
-exit-code table. It is the authoritative inventory; this wiki mirrors it in
-[[CLI Guide|CLI-Guide]].
+exit-code table. It is the authoritative inventory; run it against the
+installed build if this page differs.
 
 ### The external access gate
 
 Remote commands are gated. **"Allow external CLI access to remote commands"**
-in Settings is **off by default**. While it is off, commands that reach the
-cluster refuse to run and print:
+in **Menu → Settings → Connection and X11** is **off by default**. While it is
+off, remote commands return exactly: `Remote CLI access is disabled. Enable
+"Allow external CLI access to remote commands" in Settings to use this command.`
+The selected profile must also have **Allow this connection to be used from the
+CLI** enabled. `profile list`, `profile show`, `doctor environment`, `version`,
+`gui`, and `commands` remain local commands. This gate is off for security: any
+local process running as your account could otherwise use saved profiles to
+access remote files, jobs, and shell commands without opening the GUI.
 
 
 When the setting is on, any local process running this application's
 command-line interface can reach remote commands — files, jobs, edit, shell,
 and diagnostics — using saved profiles, without a GUI session. Settings also
 lets you choose a default CLI profile used when a command omits `--profile`.
+Saved passwords use supported operating-system credential storage.
+`--password-stdin` and `--password-prompt` provide transient alternatives.
+Never put a password in a command argument.
 See [[Settings Reference|Settings-Reference]] and
 [[Security Model|Security-Model]].
 
@@ -50,10 +62,10 @@ Global options apply to every command; the full table is under
 
 ### Output and exit codes
 
-Results are printed as text or as JSON, and every invocation ends with a
-documented exit code. Automation should branch on the exit code, not on
-message text. See [[CLI Guide|CLI-Guide]] and
-[[CLI Guide|CLI-Guide]].
+Results are printed as text or JSON, and every invocation ends with a
+documented exit code. Successful JSON shapes vary by command; errors use one
+object with `error.message` and `error.exit_code`. Automation should branch on
+the process exit code, not localized message text.
 
 ## Command reference
 
@@ -128,6 +140,18 @@ See [[Logs and Diagnostics|Logs-and-Diagnostics]].
 `--verify` checks the SHA-256 of the transferred file. `files rm` is
 destructive and refuses to run without `--yes` (exit code `2`).
 
+The CLI transfer default is **Binary**, which preserves bytes. Choose
+`--mode auto` to use known-text-extension detection and line-ending conversion,
+or `--mode ascii` to require UTF-8 text conversion. Use Binary for hash
+comparisons. `--transport ftp` selects FTP for file-only operations; the
+default is SFTP.
+
+```bash
+hpc-client-gui --profile mycluster files upload ./run.sh /scratch/$USER/run.sh --mode binary --verify
+hpc-client-gui --profile mycluster --transport ftp files ls /home/$USER
+hpc-client-gui --profile mycluster jobs submit /scratch/$USER/run.sh --yes
+```
+
 ### Editing and running
 
 | Command | Arguments and options | Purpose |
@@ -184,7 +208,8 @@ Every command honours `--format {text,json}`. The contract below is enforced by
 ### Success output
 
 - **Text mode** (default): human-readable results on `stdout`.
-- **JSON mode**: a single parseable object on `stdout`.
+- **JSON mode**: one parseable JSON value on `stdout` (the command may return
+  an object, array, or scalar).
 
 ```bash
 hpc-client-gui --format json commands
@@ -259,6 +284,75 @@ table; it does not fork it.
   operation ran and failed" (`1`). Retry logic belongs on `3`, not on `1`.
 - `124` follows the conventional timeout code. `--timeout` sets the connection
   knobs and the default per-operation timeout.
+
+## Walkthrough screenshots
+
+### Windows
+
+1. CLI main help in visible PowerShell from installed program folder
+   ![CLI main help in visible PowerShell from installed program folder](assets/windows/cli-01-main-help.png)
+
+2. CLI command inventory in visible PowerShell from installed program folder
+   ![CLI command inventory in visible PowerShell from installed program folder](assets/windows/cli-02-command-inventory.png)
+
+3. CLI profile group help in visible PowerShell from installed program folder
+   ![CLI profile group help in visible PowerShell from installed program folder](assets/windows/cli-03-profile-group-help.png)
+
+4. CLI profiles list in visible PowerShell from installed program folder
+   ![CLI profiles list in visible PowerShell from installed program folder](assets/windows/cli-07-profiles-list.png)
+
+5. CLI doctor connection in visible PowerShell from installed program folder
+   ![CLI doctor connection in visible PowerShell from installed program folder](assets/windows/cli-08-doctor-connection.png)
+
+6. CLI remote project files in visible PowerShell from installed program folder
+   ![CLI remote project files in visible PowerShell from installed program folder](assets/windows/cli-09-remote-project-files.png)
+
+7. CLI job submit in visible PowerShell from installed program folder
+   ![CLI job submit in visible PowerShell from installed program folder](assets/windows/cli-14-job-submit.png)
+
+8. CLI job output after submit in visible PowerShell from installed program folder
+   ![CLI job output after submit in visible PowerShell from installed program folder](assets/windows/cli-15-job-output-after-submit.png)
+
+9. CLI json version in visible PowerShell from installed program folder
+   ![CLI json version in visible PowerShell from installed program folder](assets/windows/cli-12-json-version.png)
+
+10. Global external CLI access is enabled
+   ![Global external CLI access is enabled](assets/windows/90-cli-access-setting.png)
+
+11. The my-cluster profile is enabled for CLI access
+   ![The my-cluster profile is enabled for CLI access](assets/windows/91-profile-cli-enabled.png)
+
+### Ubuntu (Linux)
+
+1. AppImage CLI main help
+   ![AppImage CLI main help](assets/linux/80-cli-main-help.png)
+
+2. Enable external CLI access and default profile
+   ![Enable external CLI access and default profile](assets/linux/79-cli-settings-enable.png)
+
+3. Enable X11 and CLI access for the profile
+   ![Enable X11 and CLI access for the profile](assets/linux/73-profile-x11-cli.png)
+
+4. Profile command group help
+   ![Profile command group help](assets/linux/81-cli-profile-help.png)
+
+5. CLI lists saved profiles
+   ![CLI lists saved profiles](assets/linux/85-cli-profile-list.png)
+
+6. CLI environment diagnostics
+   ![CLI environment diagnostics](assets/linux/86-cli-doctor-environment.png)
+
+7. CLI connection check blocked by access setting
+   ![CLI connection check blocked by access setting](assets/linux/87-cli-doctor-connection.png)
+
+8. CLI JSON command inventory
+   ![CLI JSON command inventory](assets/linux/91-cli-json-commands.png)
+
+9. Remote files listing blocked by CLI setting
+   ![Remote files listing blocked by CLI setting](assets/linux/92-cli-files-list-blocked.png)
+
+10. CLI job submission blocked before remote action
+   ![CLI job submission blocked before remote action](assets/linux/94-cli-submit-blocked.png)
 
 ## See also
 

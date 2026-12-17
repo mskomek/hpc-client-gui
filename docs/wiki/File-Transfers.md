@@ -17,6 +17,16 @@ is selected, the application says so instead of doing nothing silently.
 the effective mode in use. The default is set in Settings — see
 [[Settings Reference|Settings-Reference]].
 
+**Auto is the default.** Files with recognized text extensions (including
+`.txt`, `.csv`, `.json`, `.py`, `.sh`, `.sbatch`, `.md`, `.xml`, `.yaml`, and
+`.toml`) are treated as UTF-8 text: upload converts line endings to LF on the
+remote side, and download converts them to the local operating system's line
+ending. Other files use Binary mode. ASCII explicitly requests this text
+conversion and rejects content detected as binary. Binary transfers preserve
+the file bytes. Use Binary whenever byte-for-byte identity or hash comparison
+matters; Auto/ASCII line-ending conversion can make local and remote SHA-256
+values differ.
+
 ## The transfer view
 
 Four tabs: **Queue**, **Transfers** (active), **Failed**, and **Completed**.
@@ -108,6 +118,57 @@ always), or a one-time system reboot, shutdown, or suspend.
 
 The one-time variants apply to the next completion only — useful for an
 overnight transfer without permanently changing what happens afterwards.
+
+## Walkthrough screenshots
+
+### Windows
+
+1. Local Documents contains upload sample folder
+   ![Local Documents contains upload sample folder](assets/windows/26-local-upload-source.png)
+
+2. Local sample text file selected for upload
+   ![Local sample text file selected for upload](assets/windows/27-local-upload-file.png)
+
+3. Upload plan targets the project directory
+   ![Upload plan targets the project directory](assets/windows/28-upload-file-completed.png)
+
+4. Transfer list shows upload completed
+   ![Transfer list shows upload completed](assets/windows/29-upload-file-completed.png)
+
+5. Local upload folder selected
+   ![Local upload folder selected](assets/windows/30-upload-folder-source.png)
+
+6. Folder upload plans directory creation and file upload
+   ![Folder upload plans directory creation and file upload](assets/windows/31-upload-folder-plan.png)
+
+7. Folder upload completed
+   ![Folder upload completed](assets/windows/32-upload-folder-completed.png)
+
+8. Auto, Binary and ASCII transfer types
+   ![Auto, Binary and ASCII transfer types](assets/windows/33-transfer-type-menu.png)
+
+9. Downloaded file appears in local Documents
+   ![Downloaded file appears in local Documents](assets/windows/34-download-plan.png)
+
+### Ubuntu (Linux)
+
+1. Local upload file and folder ready
+   ![Local upload file and folder ready](assets/linux/47-transfer-local-files.png)
+
+2. Confirm upload plan
+   ![Confirm upload plan](assets/linux/48-upload-plan.png)
+
+3. File upload completed
+   ![File upload completed](assets/linux/49-transfer-completed.png)
+
+4. Folder upload plan includes create-folder step
+   ![Folder upload plan includes create-folder step](assets/linux/50-upload-folder-plan.png)
+
+5. Auto, Binary and ASCII transfer types
+   ![Auto, Binary and ASCII transfer types](assets/linux/51-transfer-type-menu.png)
+
+6. Remote file downloaded with Completed status
+   ![Remote file downloaded with Completed status](assets/linux/118-download-completed-tranfer.png)
 
 ## See also
 

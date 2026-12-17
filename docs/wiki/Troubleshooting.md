@@ -7,15 +7,14 @@ the detail — see [[Logs and Diagnostics|Logs-and-Diagnostics]].
 
 ## The application will not start
 
-**On Linux, it exits with an error mentioning the `xcb` platform plugin.**
-Qt's platform libraries are missing. Install them:
+**On Ubuntu 24.04, the AppImage reports a FUSE error or will not launch.**
+Check `dpkg-query -W libfuse2t64`; if it is missing, run
+`sudo apt install libfuse2t64`, then make the AppImage executable with
+`chmod +x <file>.AppImage`. Also verify the `.sha256` sidecar. If GNOME asks to
+unlock its login keyring, Cancel leaves it locked for this session; it is not an
+AppImage launch failure. A key-file connection can still proceed.
 
-```bash
-sudo apt install libegl1
-```
-
-Fedora and openSUSE ship equivalents under their own names. See
-[[Installation on Linux|Installation-Linux]].
+See [[Installation on Linux|Installation-Linux]].
 
 **On Windows, nothing happens when you double-click the executable.** Make sure
 you extracted the ZIP rather than running from inside the ZIP viewer, and check
@@ -26,6 +25,12 @@ whether antivirus or an application-control policy blocked it. See
 may not understand configuration written by a newer one. Move
 `~/.truba_slurm_gui/config.json` aside and let the application recreate it —
 you will need to re-enter your profiles.
+
+**Windows X11 repeatedly relaunches the app.** Version 2.0.1 fixes this when
+the application folder path contains spaces. Update to 2.0.1.
+
+**An X11 window closes after about five seconds.** This is a known defect of
+versions 2.0.0 and 2.0.1; see [X11 Forwarding](X11-Forwarding#known-issue-in-200-and-201).
 
 ## Connection fails
 
@@ -64,9 +69,11 @@ itself, then update the entry once you know the change is legitimate.
 
 ## A command-line command refuses to run
 
-**"Remote CLI access is disabled."** The external-access gate is off. Enable
-"Allow external CLI access to remote commands" in Settings. See
-[[CLI Guide|CLI-Guide]].
+**"Remote CLI access is disabled."** Open **Menu → Settings → Connection and X11**,
+enable **Allow external CLI access to remote commands**, then edit the profile
+and enable **Allow this connection to be used from the CLI**. The gate is off by
+default so other local processes cannot use saved profiles to access remote
+resources without your opt-in. See [[CLI Guide|CLI-Guide]].
 
 **Exit code 2 on a delete, submit, or cancel.** The command requires explicit
 confirmation. Add `--yes`. See [[CLI Guide|CLI-Guide]].
@@ -95,13 +102,20 @@ that operation is what to attach to an issue.
 
 ## X11 applications do not appear
 
-**On Windows.** Start VcXsrv before launching the remote application, and
-confirm `plink.exe` is available. Both are optional helpers and neither is
-bundled in the executable.
+**`DISPLAY` is empty in the remote terminal.** X11 was not established for that
+profile/session, or the cluster rejected forwarding. Check the `[X11]` status
+line, enable X11 in the profile, and confirm the site permits SSH X11
+forwarding.
 
-**On Linux.** X11 uses the system OpenSSH client. Confirm it is installed and
-that `DISPLAY` is set in your session. The Windows plink/VcXsrv path does not
-apply here.
+**`Error: Can't open display:` or no window appears.** On Windows 2.0.1,
+install PuTTY's `plink.exe` and VcXsrv separately; the app's X11 setup guide
+reports whether they are detected. On Linux, confirm system OpenSSH, local
+`DISPLAY`, and `xauth`; on macOS confirm XQuartz, `/opt/X11/bin/xauth`, and
+`DISPLAY`. The cluster also needs `xauth` and permission for X11 forwarding.
+
+**Restricted X11 setup fails.** The app does not silently switch to trusted
+forwarding. Enable Trusted X11 in the profile only if the program requires it
+and you trust that remote program.
 
 **Everything connects but the window is slow.** X11 responsiveness depends
 heavily on network quality; there is no client-side setting that compensates
@@ -109,7 +123,43 @@ for a high-latency link. See [[X11 Forwarding|X11-Forwarding]].
 
 ## Still stuck
 
+**Help Center search shows an error in 2.0.1.** Use the matching wiki page
+directly; the in-app X11 search may fail to find a packaged help document.
+
 Export a diagnostic bundle, read it, and attach it to an issue. For anything
 with security impact use the private reporting channel instead. See
 [[Crash Reports and Send Logs|Crash-Reports-and-Send-Logs]] and
 [[Security Model|Security-Model]].
+
+## Walkthrough screenshots
+
+### Windows
+
+1. xeyes without X11 reports that the display cannot open
+   ![xeyes without X11 reports that the display cannot open](assets/windows/87-xeyes-without-x11.png)
+
+2. Startup diagnostics record the missing PuTTY and VcXsrv executables
+   ![Startup diagnostics record the missing PuTTY and VcXsrv executables](assets/windows/124-plink-missing-logs.png)
+
+3. The cluster reports that xeyes is not installed
+   ![The cluster reports that xeyes is not installed](assets/windows/144-xeyes-run.png)
+
+4. Global external CLI access is enabled
+   ![Global external CLI access is enabled](assets/windows/90-cli-access-setting.png)
+
+### Ubuntu (Linux)
+
+1. Ubuntu FUSE package status
+   ![Ubuntu FUSE package status](assets/linux/124-libfuse-package-status.png)
+
+2. xeyes fails without profile X11 forwarding
+   ![xeyes fails without profile X11 forwarding](assets/linux/117-xeyes-without-x11.png)
+
+3. xeyes fails despite X11 Ready status
+   ![xeyes fails despite X11 Ready status](assets/linux/76-xeyes-with-x11.png)
+
+4. CLI connection check blocked by access setting
+   ![CLI connection check blocked by access setting](assets/linux/87-cli-doctor-connection.png)
+
+5. Locked GNOME keyring prompt
+   ![Locked GNOME keyring prompt](assets/linux/116-keyring-cancel.png)

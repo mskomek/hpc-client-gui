@@ -5,10 +5,6 @@
 Uzak betikleri yerinde düzenleyin: açın, düzenleyin, geri kaydedin ve
 gönderin — elle indirip yükleme döngüsü olmadan.
 
-![Script Editor](https://raw.githubusercontent.com/wiki/mskomek/hpc-client-gui/assets/script-editor.png)
-
-*Düzenleyicide açık bir Slurm betiği; uzak yol, Open, Lint ve Save.*
-
 ## Açma ve kaydetme
 
 **Open**, **Remote:** yolundaki dosyayı yükler; dosya yöneticisinin **Edit** ve
@@ -89,6 +85,48 @@ hpc-client-gui --profile mycluster edit /scratch/$USER/job.sh
 Bu, dosyayı indirir, yerel düzenleyicinizde açar (`--editor`, öntanımlı olarak
 `TRUBA_EDITOR` ve sonra `EDITOR`) ve işiniz bitince geri yükler. `--verify`,
 yüklemeden sonra SHA-256 değerini denetler.
+
+## Ekran görüntüleriyle adımlar
+
+### Windows
+
+1. פעולות bağlamı uzak analysis.py
+   ![פעולות bağlamı uzak analysis.py](assets/windows/42-editor-context.png)
+
+2. Betik Düzenleyici uzak analysis.py dosyasını açıyor
+   ![Betik Düzenleyici uzak analysis.py dosyasını açıyor](assets/windows/43-editor-analysis.png)
+
+3. Düzenleyicide rehber yorumu ekleyin
+   ![Düzenleyicide rehber yorumu ekleyin](assets/windows/44-editor-edited.png)
+
+4. Uzak analysis.py kaydedildi
+   ![Uzak analysis.py kaydedildi](assets/windows/45-editor-saved.png)
+
+5. Şablondan Yeni Fluent Slurm Batch şablonunu gösteriyor
+   ![Şablondan Yeni Fluent Slurm Batch şablonunu gösteriyor](assets/windows/46-template-menu.png)
+
+6. Lint denetimi belirgin sorun bulmuyor
+   ![Lint denetimi belirgin sorun bulmuyor](assets/windows/47-editor-lint.png)
+
+### Ubuntu (Linux)
+
+1. Betik Düzenleyici kontrolleri ve boş başlangıç sekmesi
+   ![Betik Düzenleyici kontrolleri ve boş başlangıç sekmesi](assets/linux/24-script-editor.png)
+
+2. Script Editor'de yüklenmiş analysis.py
+   ![Script Editor'de yüklenmiş analysis.py](assets/linux/28-analysis-loaded.png)
+
+3. Script Editor'de analysis.py düzenleme
+   ![Script Editor'de analysis.py düzenleme](assets/linux/29-analysis-edited.png)
+
+4. Düzenlenen uzak betiği kaydetme
+   ![Düzenlenen uzak betiği kaydetme](assets/linux/30-analysis-saved.png)
+
+5. Şablondan Yeni iletişim kutusu
+   ![Şablondan Yeni iletişim kutusu](assets/linux/31-new-template-options.png)
+
+6. Lint belirgin sorun olmadan geçti
+   ![Lint belirgin sorun olmadan geçti](assets/linux/32-lint-results.png)
 
 ## Ayrıca bkz.
 

@@ -1,22 +1,16 @@
 # Installation on macOS
 
+> Türkçe: [[Installation-macOS-TR]]
+
 HPC Client GUI macOS packages are distributed outside the Mac App Store as
 DMG files. macOS 13 or newer is required.
 
-## Signed or unsigned?
+## Release signing status
 
-Every release publishes a `RELEASE_SECURITY.json` asset that states exactly
-what happened to the DMGs:
-
-- `macos_mode: "signed-notarized"` — both DMGs were Developer ID signed,
-  notarized, stapled, checksum verified, and passed a Gatekeeper assessment.
-- `macos_mode: "unsigned"` — Apple signing credentials were not used. The
-  app is **not** Developer ID signed or notarized; Gatekeeper may block the
-  first launch (see below). SHA-256 checksums and GitHub build provenance
-  attest integrity and origin but are **not** substitutes for Apple code
-  signing.
-
-If the metadata asset is missing, treat the build as unsigned.
+The 2.0.1 DMGs are **unsigned and not notarized**. Gatekeeper may block the
+first launch. The release includes `RELEASE_SECURITY.json`; check release
+metadata for the signing status of other versions. SHA-256 checksums and GitHub
+build provenance do not replace Apple code signing.
 
 ## Choose the correct DMG
 
@@ -58,8 +52,11 @@ or agent, not password-only authentication.
 
 ## Updates and removal
 
-Updates are manual: download the newer architecture-matching DMG, drag the new
-app over the old one, and launch it from Applications. Remove the app by
-moving it to the Trash. User data remains under `~/Library/Application Support/HPC Client GUI`.
+The 2.0.1 DMGs are unsigned and not notarized, so the in-app updater directs
+you to install this release manually. Download the architecture-matching DMG,
+verify it, drag the new app over the old one, and launch it from Applications.
+Automatic bundle installation is offered only when an update passes the
+signature and Gatekeeper checks. Remove the app by moving it to the Trash.
+User data remains under `~/Library/Application Support/HPC Client GUI`.
 
 This is an unofficial client-side tool, not an official TRUBA application.

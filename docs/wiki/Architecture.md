@@ -4,7 +4,7 @@
 
 A summary of `src/hpc_gui/docs/ARCHITECTURE.md`, which is canonical.
 
-The application is a **PySide6 desktop program** for SSH and Slurm workflows,
+The application is a **wxPython desktop program** for SSH and Slurm workflows,
 with optional X11 support through external helpers. Its product loop is:
 start, establish or reuse a remote session, browse or edit remote content,
 prepare or submit Slurm scripts, observe queue and accounting state, and
@@ -36,7 +36,7 @@ In the order the project resolves conflicts between them:
 
 ## Design rules
 
-- **Keep the Qt layer thin.** If logic can be tested outside a widget, move it
+- **Keep the UI layer thin.** If logic can be tested outside a widget, move it
   out of the widget into a service.
 - **Keep long work off the interface thread.** Session, transfer, and process
   work runs asynchronously so the window never blocks on the network.

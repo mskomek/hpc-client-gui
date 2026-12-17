@@ -50,7 +50,8 @@ commented out.
 partition names are examples.
 
 **plink** — PuTTY's command-line client. Used on Windows for X11
-(`plink.exe -X`). Not bundled. See [[X11 Forwarding|X11-Forwarding]].
+(`plink.exe -X`). In 2.0.1, PuTTY and VcXsrv are installed separately on
+Windows. See [[X11 Forwarding|X11-Forwarding]].
 
 **Profile** — a saved connection: host, port, username, key path, and host-key
 policy. See [[Connecting and Profiles|Connecting-and-Profiles]].
@@ -82,7 +83,7 @@ files published beside each release artifact.
 over the transport; the release workflow smoke-tests the packaged artifacts.
 
 **VcXsrv** — the X server used on Windows to display remote graphical
-applications. Not bundled.
+applications. It is bundled in the Windows release.
 
 **X11** — the protocol that displays a remote graphical application on your
 local screen. Needed only for graphical programs, never for batch jobs.

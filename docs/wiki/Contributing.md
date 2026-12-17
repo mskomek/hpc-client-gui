@@ -25,7 +25,7 @@ English. `scripts/check_i18n.py` fails on key drift, on hardcoded UI text, and
 on references to translation keys that do not exist. Adding an English-only
 string will fail CI.
 
-**Keep the Qt layer thin.** If logic can be tested outside a widget, it belongs
+**Keep the UI layer thin.** If logic can be tested outside a widget, it belongs
 in a service. This is what makes the offline suite possible.
 
 **Keep long work off the interface thread.** Session, transfer, and process

@@ -24,7 +24,7 @@ bulunmalıdır. `scripts/check_i18n.py`, anahtar sapmasında, arayüz kodundaki
 sabit metinlerde ve var olmayan çeviri anahtarlarına yapılan referanslarda
 başarısız olur. Yalnızca İngilizce bir metin eklemek CI'ı kırar.
 
-**Qt katmanını ince tutun.** Mantık bir bileşenin dışında test edilebiliyorsa
+**Arayüz katmanını ince tutun.** Mantık bir bileşenin dışında test edilebiliyorsa
 bir servise aittir. Çevrimdışı paketi mümkün kılan şey budur.
 
 **Uzun süren işi arayüz iş parçacığından uzak tutun.** Oturum, aktarım ve
