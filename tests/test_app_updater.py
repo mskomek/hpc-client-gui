@@ -303,6 +303,68 @@ def test_unknown_installation_is_manual_only():
     assert context.capability == "unsupported"
 
 
+@pytest.mark.unit
+def test_windows_update_window_shows_versions_counts_and_translated_text(tmp_path: Path):
+    from hpc_gui.services import _app_updater_script as helper
+
+    script = helper.build_update_script(
+        zip_path=tmp_path / "update.zip",
+        install_dir=tmp_path / "app",
+        current_exe=tmp_path / "app" / "hpc-client-gui.exe",
+        new_version="2.0.1",
+        process_id=7,
+        current_version="2.0.0",
+        text={
+            "title": "HPC Client güncelleniyor",
+            "version_change": "Sürüm {current} → {new}",
+            "installing": "Dosyalar kuruluyor ({done}/{total})",
+            "restart_note": "O'nun notu",
+            "unknown_key": "ignored",
+        },
+    )
+    assert "'HPC Client güncelleniyor'" in script
+    assert "'Sürüm 2.0.0 → 2.0.1'" in script
+    # File counts become a PowerShell -f format; raw file paths are not shown.
+    assert "'Dosyalar kuruluyor ({0}/{1})'" in script
+    assert '"Extracting: "' not in script and '"Copying: "' not in script
+    # Single quotes in translations are escaped for PowerShell literals.
+    assert "'O''nun notu'" in script
+    assert "ignored" not in script
+    # Untranslated keys fall back to English.
+    assert "'Extracting files ({0}/{1})'" in script
+    assert str(tmp_path / "update.zip").replace("'", "''") in script
+
+
+@pytest.mark.unit
+def test_windows_update_window_without_current_version_shows_target_only(tmp_path: Path):
+    from hpc_gui.services import _app_updater_script as helper
+
+    script = helper.build_update_script(
+        zip_path=tmp_path / "u.zip",
+        install_dir=tmp_path,
+        current_exe=tmp_path / "hpc-client-gui.exe",
+        new_version="2.0.1",
+        process_id=1,
+    )
+    assert "'Version 2.0.1'" in script
+    assert "'Updating HPC Client'" in script
+
+
+@pytest.mark.unit
+def test_windows_update_window_text_keys_exist_in_both_languages():
+    import json
+
+    from hpc_gui.services.app_updater import _WINDOWS_HELPER_KEYS
+
+    root = Path(__file__).resolve().parents[1] / "src" / "hpc_gui" / "i18n"
+    for lang in ("en", "tr"):
+        updates = json.loads((root / f"{lang}.json").read_text(encoding="utf-8"))["updates"]
+        missing = [key for key in _WINDOWS_HELPER_KEYS.values() if not updates.get(key)]
+        assert not missing, (lang, missing)
+        for key in ("helper_extracting_count", "helper_installing_count"):
+            assert "{done}" in updates[key] and "{total}" in updates[key]
+
+
 @pytest.mark.release
 @pytest.mark.subprocess
 def test_windows_installer_script_has_independent_real_progress_and_rollback(tmp_path: Path):

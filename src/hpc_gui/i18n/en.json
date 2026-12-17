@@ -196,7 +196,16 @@
     "helper_admin_permission": "Requesting administrator permission...",
     "helper_verifying_version": "Verifying installed version...",
     "helper_verifying_installation": "Verifying installation...",
-    "helper_mounting_image": "Mounting update image..."
+    "helper_mounting_image": "Mounting update image...",
+    "helper_version_change": "Version {current} → {new}",
+    "helper_version_only": "Version {new}",
+    "helper_restart_note": "HPC Client restarts automatically when the update finishes.",
+    "helper_extracting_count": "Extracting files ({done}/{total})",
+    "helper_backing_up": "Backing up the current version...",
+    "helper_installing_count": "Installing files ({done}/{total})",
+    "helper_cleaning_up": "Cleaning up...",
+    "helper_failed_restoring": "Update failed. Restoring the previous version...",
+    "helper_rollback_message": "The update failed and the previous version was restored.\n\nDetails: {log}"
   },
   "splash": {
     "title": "HPC WORKSPACE",
