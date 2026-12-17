@@ -23,3 +23,22 @@ def test_gesture_help_keeps_directories_jobs_difference_and_no_new_gesture_sourc
     jobs = next(row for row in rows if row.id == "GUI-JOBS-010")
     assert "Directories" in jobs.behavior and "Jobs" in jobs.behavior
     assert not any(row.gesture.startswith("Added") for row in rows)
+
+
+def test_packaged_contract_copy_matches_the_source_of_truth():
+    root = Path(__file__).resolve().parents[1]
+    packaged = root / "src" / "hpc_gui" / "docs" / "GUI_POINTER_INTERACTION_CONTRACT.md"
+    source = root / "docs" / "v2" / "GUI_POINTER_INTERACTION_CONTRACT.md"
+    normalize = lambda p: p.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert normalize(packaged) == normalize(source)
+
+
+def test_default_lookup_prefers_the_packaged_copy():
+    from hpc_gui.services import gesture_help
+
+    first = gesture_help._default_contract_paths()[0]
+    assert first.parent.name == "docs" and first.parent.parent.name == "hpc_gui"
+
+
+def test_missing_contract_returns_empty_reference(tmp_path):
+    assert load_gesture_help(tmp_path / "missing.md") == ()
