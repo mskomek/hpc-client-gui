@@ -3,10 +3,22 @@
 - **Status date:** 2026-12-17 (Europe/Istanbul)
 - **Application version:** `2.0.0`
 - **Branch:** `develop`
-- **Candidate build:** candidate 7 from the current `develop` head, built with
-  `macos_mode=unsigned`; its run, commit, fingerprint, and package hashes are
-  recorded in the manual acceptance records.
-- **GitHub Release:** not created
+- **Released build:** candidate 7, commit `85258a09`, `release.yml` run
+  [49994720948](https://github.com/mskomek/hpc-client-gui/actions/runs/49994720948),
+  built with `macos_mode=unsigned`
+- **Acceptance run:** [50054409718](https://github.com/mskomek/hpc-client-gui/actions/runs/50054409718)
+  (manual evidence bundle run 50054083879, evidence merged in PR
+  [#87](https://github.com/mskomek/hpc-client-gui/pull/87))
+- **Publish run:** [50054605176](https://github.com/mskomek/hpc-client-gui/actions/runs/50054605176)
+- **GitHub Release:** [v2.0.0](https://github.com/mskomek/hpc-client-gui/releases/tag/v2.0.0),
+  tag `v2.0.0` at `85258a09`
+
+Published package SHA-256 hashes (identical to the accepted candidate 7 files):
+
+- Windows onedir zip: `20767e1a864ac000c0665a61b7fd8dcfc7a641a314f7e65ad3e701d951ca0533`
+- Linux AppImage: `7abf93c96acfe392302f1b2790f54e60fbd24ea12dab48b16cb9f4a737969622`
+- macOS arm64 DMG: `2cb83f07724f5cd78fc04c9f72a053450a133916c676fdb67f0d412b871914ec`
+- macOS x86_64 DMG: `fb781cf90eb817cb5ef18da7a42fccd97ff15a814dd1c2bdb25354a78a0b2c3e`
 
 ## Candidate history
 
@@ -23,7 +35,7 @@ but its acceptance run could not pass because of two release workflow defects:
   and publish jobs now use the accepted candidate run's files (fixed in
   `29e19701`).
 
-The fixes change the package-input fingerprint, so candidate 7 is built and
+The fixes change the package-input fingerprint, so candidate 7 was built and
 accepted again. Candidate 6 package SHA-256 hashes, for reference:
 
 - Windows onedir zip: `9d5cd38578b13de13b1b0671f104fc6e0c8953ea9968142718f623c8b1ef9b16`
@@ -50,7 +62,7 @@ Earlier candidates were superseded by fixes found during acceptance:
   (fixed in `3be3f9f7`, `2cd96044`, `8b481cf9`, `0a257e54`, `b5ef4db7`,
   `422685ce`).
 
-Results on candidate 6 (`422685ce`); candidate 7 is accepted the same way:
+Results on candidate 7 (`85258a09`); candidate 6 had passed the same way:
 
 - **Windows:** M01–M10 and all seven checks PASS on the exact Windows package,
   in the Windows11 Hyper-V VM against the owner's local Slurm test VM.
@@ -99,5 +111,12 @@ These are minor issues and are not release blockers:
 5. The trusted executable lint tool `org.hpcclient.ansyslint` is not published
    in the official registry; M07 used ANSYS Fluent Tools 0.3.0 lint.
 
-**Current state: CANDIDATE 7 ACCEPTANCE IN PROGRESS / PUBLISH PENDING.**
-No tag or GitHub Release has been created.
+6. The Script Editor window title keeps the last file name after its last tab
+   is closed.
+
+The first publish attempt could not create the `v2.0.0` tag because a
+repository rule lets only administrators create `v*` tags. The repository
+owner created the tag at `85258a09` and the failed publish job was rerun.
+
+**Current state: RELEASED.** v2.0.0 is published as the latest GitHub Release.
+Rollback: v1.5.8 remains available.
