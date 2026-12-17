@@ -1,1 +1,5 @@
-PASS — AppImage SHA-256 5b34eb06d661dfd5d0ebf76a98abd8cb3eef64397f11d9fcc90897aa3582132e. Main window opened without error; Welcome closed. Maximize state toggled to restored window (wmctrl approx 1364x768 to 1280x699); tabs and primary actions remained visible. Evidence M01-launch.png, M01-welcome-closed.png, M01-unmaximize-final.png.
+Aday: /home/test/acceptlin/hpc-client-gui-2.0.0-c7-x86_64.AppImage
+Beklenen SHA-256 ve ölçülen SHA-256: 7abf93c96acfe392302f1b2790f54e60fbd24ea12dab48b16cb9f4a737969622 (eşleşti).
+GUI başlatıldı; ana pencere açıldı. Hoş geldiniz penceresi kapatıldı. Pencere büyütülüp küçültülerek yerleşim kontrol edildi; birincil sekmeler ve eylemler görünür kaldı.
+Kanıt: M01-launch.png, M01-welcome-closed.png, M01-unmaximized.png, M01-maximized-after-resize.png.
+Sonuç: PASS.

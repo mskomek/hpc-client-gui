@@ -1,1 +1,3 @@
-PASS — GUI uploaded /home/test/acctest/upload-a.txt to /home/accept/acctest-linux then downloaded it into local dl/. Original and download SHA-256 both b93f69d21abdf1482aab06aaf509d4ea463e57e244ec56a7e16a5beaf79edaec. Remote size 36 B and same SHA. Auto transfer; Completed count 2. Evidence M04-upload-plan.png, M04-upload-completed.png, M04-downloaded-list.png.
+Yerel /home/test/acctest/upload-a.txt dosyası uzak Linux test dizinine Auto transfer ile yüklendi, sonra /home/test/acctest/dl/ dizinine indirildi. Yerel orijinal SHA-256: b93f69d21abdf1482aab06aaf509d4ea463e57e244ec56a7e16a5beaf79edaec. İndirilen SHA-256 aynı. Uzak dosya 36 B; SHA-256 aynı. Auto transfer bu dosyada satır sonu normalizasyonu yapmadı. Transfer listesinde Completed sayısı 2'ye çıktı.
+Kanıt: M04-local-folder.png, M04-upload-plan.png, M04-upload-complete.png, M04-download-plan.png, M04-download-complete.png.
+Sonuç: PASS.
