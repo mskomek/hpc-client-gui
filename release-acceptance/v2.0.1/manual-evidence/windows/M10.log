@@ -1,0 +1,3 @@
+﻿M10 — PASS
+Settings Jobs & Outputs refresh interval 15'ten spin up ile 16 saniyeye alındı; Apply ve Close yapıldı. Quit/relaunch sonrası Settings'te 16 kaldı. accept-lab reconnect oldu; terminal prompt'u açıldı ve remote edit.txt yeniden Script Editor'da açılarak ek satır doğrulandı.
+Kanıt: M10-settings-top.png, M10-value-changed.png, M10-settings-bottom.png, M10-applied.png, M10-settings-closed.png, M10-quit.png, M10-relaunch.png, M10-connected.png, M10-settings-persisted.png, M10-terminal-ready.png, M10-testfolder.png, M10-edit-open.png.

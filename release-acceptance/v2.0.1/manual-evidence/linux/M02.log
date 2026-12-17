@@ -1,0 +1,7 @@
+M02 — PASS — Connection and reconnect
+- Saved profile accept-lab: host 192.168.77.10, port 22, user accept, key-file authentication using the provided test key path. No password entered.
+- Connection reached Connected: accept-lab / Connected - accept@192.168.77.10 and SFTP ready.
+- One GNOME login-keyring authentication prompt appeared in this app run; pressed Cancel. No second prompt on disconnect/reconnect.
+- Disconnected normally, reconnected, and opened Files. Remote pane showed /home/accept with entries (.cache, .local, .ssh), not an empty root listing.
+- No host-key fingerprint dialog was presented; a fingerprint was not independently displayed/verified during this run.
+- Evidence: M02-connect-result.png, M02-keyring-cancel.png, M02-connected.png, M02-disconnected.png, M02-reconnect.png, M02-files-home-after-reconnect.png.

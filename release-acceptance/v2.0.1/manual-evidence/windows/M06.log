@@ -1,0 +1,3 @@
+﻿M06 — PASS
+Terminal cd /home/accept/acctest-windows; sbatch hello.sbatch -> job ID 16. Details StdOut ve Outputs Path /home/accept/acctest-windows/hello-16.out. Submission'dan en az 90 saniye sonra Jobs yenilendi: job 16 COMPLETED, debug, elapsed 0:55. Outputs Completed ve tick 1..tick 6 satırlarının hepsi vardı.
+Kanıt: M06-cd.png, M06-sbatch-typed.png, M06-submitted.png, M06-jobs.png, M06-job-details.png, M06-outputs-tab.png, M06-jobs-completed.png, M06-completed.png.

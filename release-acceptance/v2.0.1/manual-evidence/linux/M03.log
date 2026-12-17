@@ -1,0 +1,6 @@
+M03 — PASS — Terminal input, interrupt, copy, and size
+- `pwd` returned /home/accept; `hostname` returned test-Virtual-Machine.
+- Started `sleep 30`, pressed Ctrl+C, and the shell prompt returned.
+- Selected terminal text and used Ctrl+Shift+C. Pasted into Find; visible pasted text was `test-Virtual-Machin` (selection excluded the final character).
+- `stty size` before changing font: 33 148. After A+ increased font size: 31 138.
+- Evidence: M03-pwd.png, M03-hostname.png, M03-sleep-running.png, M03-interrupt-return.png, M03-text-selected.png, M03-copy.png, M03-paste-find.png, M03-font-larger.png, M03-stty-before.png, M03-stty-after.png.

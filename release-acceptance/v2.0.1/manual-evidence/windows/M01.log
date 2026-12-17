@@ -1,0 +1,3 @@
+﻿M01 — PASS
+Normal kullanıcı başlatmasıyla HPC Client GUI 2.0.1 açıldı; hata yoktu. Welcome kapatıldı. Pencere restore/resize durumuna getirildi ve arayüzün yeniden yerleştiği görüldü.
+Kanıt: M01-launch.png, M01-restored.png.

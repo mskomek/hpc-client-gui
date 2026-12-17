@@ -1,0 +1,8 @@
+M06 — PASS — Slurm job and output
+- From the embedded terminal changed to /home/accept/acctest-linux and ran `sbatch hello.sbatch`.
+- Slurm returned job ID 15. Jobs view showed job 15, name hello, partition debug, initially RUNNING.
+- Details StdOut path: /home/accept/acctest-linux/hello-15.out.
+- Show output Path field showed the same path (not slurm-15.out). After waiting more than 90 seconds after submission and refreshing Jobs, the job state showed COMPLETED; output status showed Completed and contents contained tick 1 through tick 6.
+- Final `squeue -u accept` returned no rows. Accounting is disabled on this host; sacct is unavailable as expected.
+- A separate job ID 16 appeared in the shared host job list during M07; its origin was not established and it was not used for this check. Final queue was empty.
+- Evidence: M06-cd-test-folder.png, M06-submit.png, M06-jobs-list.png, M06-job-details.png, M06-show-output.png, M06-output-after-wait.png, M06-jobs-after-wait.png, M06-jobs-refresh.png.

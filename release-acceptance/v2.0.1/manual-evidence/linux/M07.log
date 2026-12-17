@@ -1,0 +1,6 @@
+M07 — PASS — Plugin toggle and Fluent lint
+- Plugin Manager showed ANSYS Fluent Tools installed at version 0.3.0 (latest offered in the registry during this run) and enabled. Disabled it, then enabled it again; the button states changed Disable -> Enable -> Disable.
+- From Files, opened the context menu on remote /home/accept/acctest-linux/sample.jou and selected Lint.
+- ANSYS Journal Linter result: 0 errors, 1 warning, 0 info. Warning: FLUENT001, journal does not declare a Fluent TUI version.
+- Deviation to record: the allowlisted executable tool org.hpcclient.ansyslint is not in the official registry.
+- Evidence: M07-manager.png, M07-plugin-selected.png, M07-plugin-disabled.png, M07-plugin-enabled.png, M07-sample-context.png, M07-lint-result.png.

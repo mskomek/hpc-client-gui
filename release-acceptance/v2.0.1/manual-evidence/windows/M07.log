@@ -1,0 +1,3 @@
+﻿M07 — PASS
+Plugin Manager'da kurulu ANSYS Fluent Tools 0.3.0 disable/enable round trip yapıldı. Remote sample.jou Script Editor'da açılarak lint edildi: 0 error, 1 warning FLUENT001 (Fluent TUI version tanımı yok). Detayda org.hpcclient.fluent / 0.3.0 görüldü. Yönergedeki org.hpcclient.ansyslint executable'ının resmi registry'de olmaması sapması not edildi.
+Kanıt: M07-plugin-manager.png, M07-plugin-selected.png, M07-plugin-disabled.png, M07-plugin-enabled.png, M07-sample-context.png, M07-journal-editor.png, M07-lint-result.png.

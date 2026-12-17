@@ -1,0 +1,6 @@
+M01 — PASS — Linux AppImage launch
+- Hash verified before testing: fdac45262cf0918c8bcebe2adbaaeadff4fa48a365440e1d7a6c503d33ef702a.
+- Launched the packaged v2.0.1 AppImage in the GUI session. Main window loaded; no blank surface or blocking application error.
+- Closed welcome dialog. Unmaximized and resized the window to about 1000x580; tabs and primary connection controls remained visible.
+- A setup-only quit after profile/plugin preparation had shown an Ubuntu internal-error report dialog. Later M09/M10 normal shutdowns did not show it; see REPORT.md.
+- Evidence: M01-launch.png, M01-main-window.png, M01-window-resized.png, M01-final-quit.png.

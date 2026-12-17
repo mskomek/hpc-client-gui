@@ -1,0 +1,3 @@
+﻿M08 — PASS
+Remote edit.txt Script Editor'da açıldı; Windows acceptance M08 satırı eklendi, Save yapıldı, editor kapatılıp yeniden açıldı. SSH cat -A çıktısı: edit me$; boş satır ($); Windows acceptance M08. Yeniden açılan dosya 31 B görünüyordu.
+Kanıt: M08-edit-context.png, M08-editor-open.png, M08-appended.png, M08-saved.png, M08-editor-closed.png, M08-reopened.png.
