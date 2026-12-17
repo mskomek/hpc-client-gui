@@ -1,24 +1,35 @@
 # V2 Release Status — 2.0.0
 
-- **Status date:** 2026-12-16 (Europe/Istanbul)
+- **Status date:** 2026-12-17 (Europe/Istanbul)
 - **Application version:** `2.0.0`
 - **Branch:** `develop`
-- **Candidate build:** `release.yml` run [49777211993](https://github.com/mskomek/hpc-client-gui/actions/runs/49777211993) on commit `b56adee319df77b98d82e40518e2b633346bd67f`
-- **Package-input fingerprint:** `a8f4c93d3945f5766975e25b38bfb93cd1068bc672695e9632e6dd8adf78bd45`
+- **Candidate build:** candidate 7 from the current `develop` head, built with
+  `macos_mode=unsigned`; its run, commit, fingerprint, and package hashes are
+  recorded in the manual acceptance records.
 - **GitHub Release:** not created
 
-## Candidate build
+## Candidate history
 
-All build jobs passed, including AppImage compatibility checks on Ubuntu,
-Fedora, and openSUSE. The macOS arm64 job passed on rerun after a transient
-`hdiutil` error.
+Candidate 6 (`release.yml` run
+[49917625352](https://github.com/mskomek/hpc-client-gui/actions/runs/49917625352),
+commit `422685ce`) passed every build job and M01–M10 on Windows and Linux,
+but its acceptance run could not pass because of two release workflow defects:
 
-Package SHA-256 hashes:
+- The acceptance job downloaded candidate files into the source checkout, so
+  the package-input fingerprint check rejected them as uncommitted inputs
+  (fixed in `4e353279`).
+- A publish run gated and published its own rebuilt packages. Builds are not
+  byte-reproducible, so those hashes never match the accepted ones; the gate
+  and publish jobs now use the accepted candidate run's files (fixed in
+  `29e19701`).
 
-- Windows onedir zip: `c26a6c38ee8602b0bf6a7888a35108a89a9cd28eee52fc21f60b9cbf3e77b8b2`
-- Linux AppImage: `ec039bf02bcc23f4f78d90dbe59abbe7d3ae09d49dfbb148b7d2d460fd180bac`
-- macOS arm64 DMG: `ce64922715db0d27e8434f7abf846adef4df2a7b9e33bf11ab3bd5abf3af7774`
-- macOS x86_64 DMG: `b4127f1f8e5af852357392b53f9a1c2aaf04fa9fa3fd41e0d9f32c5da922b047`
+The fixes change the package-input fingerprint, so candidate 7 is built and
+accepted again. Candidate 6 package SHA-256 hashes, for reference:
+
+- Windows onedir zip: `9d5cd38578b13de13b1b0671f104fc6e0c8953ea9968142718f623c8b1ef9b16`
+- Linux AppImage: `5b34eb06d661dfd5d0ebf76a98abd8cb3eef64397f11d9fcc90897aa3582132e`
+- macOS arm64 DMG: `a2374d77428fdb59a6f45dce435ecc1e3aea9da90466d925c52a345efb541359`
+- macOS x86_64 DMG: `c56f7bcea7621d967ce19b935349a760d0af49f8cbaba0c0f0b7baa4545c3e38`
 
 ## Manual acceptance
 
@@ -28,19 +39,49 @@ evidence recorder is [`record_manual_acceptance.py`](../../scripts/record_manual
 PR [#85](https://github.com/mskomek/hpc-client-gui/pull/85), which adds the
 manual-evidence producer, was merged into `main`.
 
-An earlier candidate at `7352c5ad` failed M05 with a local Back/Forward error
-and showed an empty remote pane after reconnect. Both issues were fixed in
-`b56adee3`, along with `&` rendering in Settings labels, POSIX remote paths in
-the conflict dialog location row, and the download folder picker defaulting to
-the current local folder.
+Earlier candidates were superseded by fixes found during acceptance:
 
-- **Windows:** M01–M10 PASS on the exact Windows package, using the Windows11
-  Hyper-V VM against the owner's local Slurm test VM. The run was executed by
-  the AI assistant under the release owner's explicit authorization; the
-  record's `tester_id` states this.
-- **Linux: pending** — AppImage acceptance is in progress in the Ubuntu-Test VM.
+- `7352c5ad`: local Back/Forward error in M05 and an empty remote pane after
+  reconnect (fixed in `b56adee3`).
+- `b56adee3` and later: keyring lookup repeated on every access, splitter
+  panes that could collapse, Outputs paths and status for finished jobs,
+  finished jobs left RUNNING when Slurm accounting is unavailable, no way to
+  close a Script Editor tab, and an error when closing the last editor tab
+  (fixed in `3be3f9f7`, `2cd96044`, `8b481cf9`, `0a257e54`, `b5ef4db7`,
+  `422685ce`).
+
+Results on candidate 6 (`422685ce`); candidate 7 is accepted the same way:
+
+- **Windows:** M01–M10 and all seven checks PASS on the exact Windows package,
+  in the Windows11 Hyper-V VM against the owner's local Slurm test VM.
+- **Linux:** M01–M10 and all seven checks PASS on the exact AppImage, in the
+  Ubuntu-Test VM against the same Slurm test VM.
 - **macOS:** unsigned. Both DMGs are covered by
   `release-acceptance/v2.0.0/manual-evidence/MACOS_UNSIGNED_GUI_WAIVERS.json`.
+
+The Windows and Linux steps were executed by an AI agent (Codex) in the lab
+VMs under the release owner's explicit authorization. The evidence was
+reviewed before recording, and each record's `tester_id` states this.
+
+## Known limitations
+
+The V2 parity inventory (`V2_PARITY_STATUS.md`) lists every feature with a
+disposition: 27 COVERED and 9 PARTIAL. The PARTIAL items are documented
+limits, not regressions:
+
+- GUI-VISUAL-001: no visual sign-off of the canonical screenshot set.
+- GUI-CONN-001/002/003: human prompt capture, live HPC access, and installed
+  provider visual capture are not part of automated evidence; M02 covers a
+  real SSH connection.
+- GUI-CONN-004: LUMI, CINECA, and Pawsey quota adapters are parse-only; no
+  TRUBA quota backend; live TRUBA validation is blocked externally.
+- GUI-TERM-001: physical-key acceptance is covered only by M03.
+- GUI-I18N-001: no human visual language-switch or DPI capture.
+- GUI-A11Y-001: no human keyboard or screen-reader audit.
+- GUI-JOBS-010: installed provider output streams are unverified.
+
+Updater and settings migration are covered by automated tests only. Rollback
+means the previous release, v1.5.8, stays available.
 
 ## Known issues
 
@@ -50,12 +91,13 @@ These are minor issues and are not release blockers:
    backslashes; the location row is correct.
 2. Dropping files onto a remote folder row uploads into the current folder,
    not into that folder.
-3. A job persisted as RUNNING from an earlier session stays RUNNING after
-   restart when Slurm accounting is disabled (`sacct` unavailable).
-4. Closing the app during a transfer gives no confirmation and leaves a
-   `.part` file.
+3. Closing the app during a transfer gives no confirmation and leaves a
+   `.part` file. On Windows, a paramiko prefetch thread error is logged at
+   that moment; the transfer is marked Cancelled and the next launch is clean.
+4. Job Details shows "Job details could not be parsed" for a job that Slurm
+   no longer reports; status and outputs are correct.
 5. The trusted executable lint tool `org.hpcclient.ansyslint` is not published
    in the official registry; M07 used ANSYS Fluent Tools 0.3.0 lint.
 
-**Current state: CANDIDATE BUILT / WINDOWS ACCEPTED / LINUX ACCEPTANCE PENDING.**
+**Current state: CANDIDATE 7 ACCEPTANCE IN PROGRESS / PUBLISH PENDING.**
 No tag or GitHub Release has been created.
