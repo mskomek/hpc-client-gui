@@ -52,6 +52,50 @@ def test_is_shim_invocation_needs_frozen_env_flag_and_switch():
     assert not hc.is_shim_invocation(["app.exe"], env, frozen=True)
 
 
+SPACED = "D:\\Apps\\New folder (2) - Copy\\hpc-client-gui.exe"
+
+
+def test_is_shim_invocation_with_unquoted_path_containing_spaces(monkeypatch):
+    # system() does not quote COMSPEC, so the C runtime splits our own path:
+    # argv[1] is "folder", not "/c". The raw command line must still match,
+    # or every xkbcomp call would open another GUI window (relaunch loop).
+    monkeypatch.setattr(hc.sys, "executable", SPACED)
+    env = {hc.SHIM_ENV: "1"}
+    argv = ["D:\\Apps\\New", "folder", "(2)", "-", "Copy\\hpc-client-gui.exe", "/c", XKB]
+    raw = SPACED + " /c " + XKB
+    assert hc.is_shim_invocation(argv, env, frozen=True, command_line=raw)
+    assert not hc.is_shim_invocation(argv, env, frozen=False, command_line=raw)
+    assert not hc.is_shim_invocation(argv, {}, frozen=True, command_line=raw)
+    assert not hc.is_shim_invocation(
+        argv[:5], env, frozen=True, command_line=SPACED + " --wx"
+    )
+
+
+def test_is_shim_invocation_fails_closed_when_raw_command_line_unavailable(monkeypatch):
+    def broken():
+        raise OSError("no GetCommandLineW")
+
+    monkeypatch.setattr(hc, "_raw_command_line", broken)
+    env = {hc.SHIM_ENV: "1"}
+    assert not hc.is_shim_invocation(["D:\\Apps\\New", "folder"], env, frozen=True)
+
+
+def test_entry_point_never_opens_the_gui_under_the_shim_flag(monkeypatch):
+    # A process carrying the shim flag is VcXsrv's child: it must exit instead
+    # of starting the GUI, even when it is not a recognised /c invocation.
+    import runpy
+
+    import pytest
+
+    monkeypatch.setattr(hc.sys, "frozen", True, raising=False)
+    monkeypatch.setenv(hc.SHIM_ENV, "1")
+    monkeypatch.setattr(hc.sys, "argv", ["D:\\Apps\\New", "folder"])
+    monkeypatch.setattr(hc, "_raw_command_line", lambda: SPACED + " --wx")
+    with pytest.raises(SystemExit) as exc:
+        runpy.run_module("hpc_gui.__main__", run_name="__main__")
+    assert exc.value.code == 1
+
+
 def test_run_shim_runs_real_cmd_hidden_and_returns_exit_code():
     seen = {}
 

@@ -69,16 +69,26 @@ def is_shim_invocation(
     environ: Mapping[str, str] | None = None,
     *,
     frozen: bool | None = None,
+    command_line: str | None = None,
 ) -> bool:
-    """True only for the packaged app started by VcXsrv through COMSPEC."""
+    """True only for the packaged app started by VcXsrv through COMSPEC.
+
+    ``system()`` does not quote ``%COMSPEC%``, so when the application is
+    installed in a folder with spaces the C runtime splits its own path and
+    ``argv[1]`` is a path fragment, not ``/c``. The raw command line is
+    therefore checked too, with our exact executable path stripped first.
+    """
     env = os.environ if environ is None else environ
     is_frozen = bool(getattr(sys, "frozen", False)) if frozen is None else frozen
-    return (
-        is_frozen
-        and env.get(SHIM_ENV) == "1"
-        and len(argv) >= 2
-        and argv[1].lower() == "/c"
-    )
+    if not (is_frozen and env.get(SHIM_ENV) == "1"):
+        return False
+    if len(argv) >= 2 and argv[1].lower() == "/c":
+        return True
+    try:
+        raw = _raw_command_line() if command_line is None else command_line
+    except Exception:
+        return False
+    return command_after_c(raw) is not None
 
 
 def command_after_c(command_line: str, program: str | None = None) -> str | None:
