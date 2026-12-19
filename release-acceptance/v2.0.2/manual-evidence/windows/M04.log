@@ -1,0 +1,3 @@
+﻿PASS
+Evidence: evidence/M04-uploaded.png; evidence/M04-dl-list.png; evidence/M04-hash-remote.png
+Observed: local original and downloaded copy are both 33 B and have identical SHA-256 B49287F4CE25712D676C2E9C666DA3DD17339243511B01A7ED2060AD3C221D82. The local source is CRLF (33 B); the remote copy in Auto text mode is LF (32 B), as confirmed by `od` bytes ending in `0a`. Its SHA-256 5ed42b5cefd6b54fe2bc45e6407d538f325ea13a0a6f0e4d95e8fd247eddb3c2 equals the local file normalized from CRLF to LF. Content is preserved under the documented Auto text-mode newline conversion; the original/download hashes match.

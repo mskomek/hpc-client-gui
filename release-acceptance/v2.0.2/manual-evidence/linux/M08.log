@@ -1,0 +1,3 @@
+M08 editor — PASS
+Opened remote /home/accept/acctest-linux/edit.txt; original content “edit me”. Appended “acceptance edit appended”, observed dirty marker, saved and observed marker clear. SSH verification via sudo cat -A showed edit me$, blank line, acceptance edit appended. Closed the editor tab via its context menu and reopened the same remote path; content persisted and only one edit.txt tab was present.
+Evidence: evidence/M08-open-edit.png, evidence/M08-dirty.png, evidence/M08-saved.png, evidence/M08-tab-closed.png, evidence/M08-reopened.png

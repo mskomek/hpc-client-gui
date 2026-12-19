@@ -1,0 +1,4 @@
+﻿PASS
+Evidence: evidence/M09-big-transfer-active.png; evidence/M09-close.png; evidence/M09-relaunch-final.png
+Observed: 419430400-byte big.bin download displayed Running; app closed with Alt+F4; no hpc-client-gui process remained at check; local dl had no final big.bin; relaunch from shortcut succeeded. A prior .part was observed and removed through Files UI before clean retry.
+

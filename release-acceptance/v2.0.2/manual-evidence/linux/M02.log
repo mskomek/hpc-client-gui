@@ -1,0 +1,4 @@
+M02 connection — PASS
+Created saved profile accept-lab: host 192.168.77.10, port 22, user accept, SSH key authentication via supplied key path. Connected; app reported Connected / SFTP ready. Disconnected and reconnected successfully. After reconnect, Files pane opened /home/accept with listing (not empty /).
+Login keyring prompt count for first app run: 1; canceled without password. Second app run (M09 relaunch) prompt count: 1; canceled. Final clean launch run: 0. No run exceeded one prompt.
+Evidence: evidence/M02-profile-saved.png, evidence/M02-connected.png, evidence/M02-disconnected.png, evidence/M02-reconnect.png, evidence/M07-select-journal.png

@@ -1,0 +1,4 @@
+﻿PASS
+Evidence: evidence/M01-main.png; evidence/M01-launch.png
+Observed: packaged GUI launched from desktop shortcut; main window displayed and responsive.
+

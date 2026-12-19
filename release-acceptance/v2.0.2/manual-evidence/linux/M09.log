@@ -1,0 +1,3 @@
+M09 shutdown during transfer — PASS
+Started download of remote big.bin (400.0 MB) into local dl/. Screenshot showed 24.0 MB/400.0 MB in progress, 31.2 MB/s, estimated 0:12 remaining. Closed app normally mid-transfer. Process check found no /tmp/.mount_hpc process. No final dl/big.bin existed; dl/big.bin.part remained at 260046848 bytes (known partial-file behavior). Relaunched app successfully; welcome/main window appeared.
+Evidence: evidence/M09-transfer-start.png, evidence/M09-closed-mid-transfer.png, evidence/M09-relaunch.png

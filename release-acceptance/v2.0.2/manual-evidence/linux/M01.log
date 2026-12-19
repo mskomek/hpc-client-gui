@@ -1,0 +1,5 @@
+M01 launch — PASS
+Package: /home/test/acceptlin/hpc-client-gui-2.0.2-x86_64.AppImage
+SHA-256: 7c041c03dc41202e3b4f5247b1f43ded1729e2d9dd930cf76d9b6de3ce425874 (matches supplied)
+Post-setup clean launch shown after setup and normal quit; welcome closed; main GUI visible, tabs and primary controls usable. Window reduced to app minimum-ish size (~1280x730) with main controls still visible.
+Evidence: evidence/M01-clean-launch.png, evidence/M01-resize.png, evidence/M01-final-shutdown.png

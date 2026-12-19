@@ -1,0 +1,45 @@
+HPC Client GUI 2.0.2 — Linux M05 rerun
+Date/time: 2026-12-19 (Europe/Istanbul)
+Result: PASS
+
+Setup
+- Verified AppImage SHA-256: 7c041c03dc41202e3b4f5247b1f43ded1729e2d9dd930cf76d9b6de3ce425874.
+- Followed the Linux reset instruction for /home/accept/acctest-linux; cleared regular files from /home/test/acctest/dl/ and retained the existing upload-a.txt and upload-b.txt.
+- Used existing profile accept-lab. One login-keyring authentication prompt appeared; pressed Cancel. No password was entered. Connection then showed Connected to accept-lab.
+- Screenshots are under evidence/ and prefixed M05-.
+
+Navigation
+- Local directory changed from /home/test to /home/test/acctest. Back returned to /home/test and Forward returned to /home/test/acctest without an error. See M05-08-local-path.png, M05-09-local-back.png, M05-10-local-forward.png.
+- Remote directory set to /home/accept/acctest-linux and listed its contents. See M05-11-remote-path.png.
+
+Context menus
+- Remote selected-row menu opened for edit.txt: M05-13-remote-menu-selected.png.
+- Remote menu opened by right-clicking remote-1.txt while another row was selected: M05-14-remote-menu-unselected.png.
+- Local selected-row menu opened for upload-b.txt: M05-45-local-selected-menu.png.
+- Local menu opened by right-clicking upload-a.txt while upload-b.txt remained selected: M05-46-local-unselected-menu.png. (The menu key/Shift+F10 also opened a local row menu: M05-17-local-menu-keyboard.png.)
+
+Multi-select upload
+- Ctrl-selected local upload-a.txt (32 bytes) and upload-b.txt (22 bytes), then used Upload selected. The confirmation plan listed both files to /home/accept/acctest-linux; both completed. Completed count became 2. See M05-18-multiselect.png, M05-19-upload-dialog.png, M05-20-multiupload-complete.png.
+- Before conflict handling, remote upload-b.txt was 22 bytes, mtime 2026-12-19 16:40:19.346722132 +0300.
+
+Conflict safeguards
+- Re-uploaded local upload-b.txt to the existing remote upload-b.txt. The prompt showed both files at 22 bytes and the remote file newer. Chose Skip. Remote size and mtime remained 22 bytes and 2026-12-19 16:40:19.346722132 +0300. See M05-21-conflict-plan.png, M05-22-conflict-skip-prompt.png, M05-23-skip-result.png.
+- Repeated and chose Overwrite. Remote mtime changed to 2026-12-19 16:41:22.183572501 +0300; size remained 22 bytes. Remote SHA-256 matched the local source: 636ea5ba28f38344d923c05bac5926bef87bdf5b05219dccc959a6a33df0372c. See M05-24-conflict-overwrite-prompt.png and M05-25-overwrite-result.png.
+
+Drag and drop
+- Local to remote: first staged drag of selected upload-b.txt used a 0.3 s pre-drag pause, 2 px threshold steps, 20 slow diagonal steps, an 0.8 s target hover, then release. A file-drag cursor appeared during movement (M05-29-local-remote-attempt1-mid.png); the drop opened the upload plan. This first drop was handled as a duplicate and skipped. To prove a fresh transfer, deleted only the upload-b.txt test copy created in this run, confirmed it absent over SSH, and repeated the staged drag onto the remote list's empty area. The upload plan named /home/accept/acctest/upload-b.txt → /home/accept/acctest-linux/upload-b.txt; started it. Completed count rose to 7 and upload-b.txt appeared in the remote list. SSH stat: size 22, mtime 2026-12-19 16:48:25.642037265 +0300. Remote and local SHA-256 both 636ea5ba28f38344d923c05bac5926bef87bdf5b05219dccc959a6a33df0372c. Evidence: M05-47-remote-uploadb-visible.png through M05-55-uploadb-visible-after-drag.png, especially M05-51-local-remote-fresh-drag-mid.png, M05-53-local-remote-fresh-drop-plan.png, M05-54-local-remote-drag-completed.png, and M05-55-uploadb-visible-after-drag.png.
+- Remote to local: dragged remote sample.jou from /home/accept/acctest-linux into /home/test/acctest/dl using a selected row, 2 px threshold steps, slow stepped movement, an 0.8 s hover, and release. Completed count rose from 5 to 6; sample.jou appeared in dl. Local and remote sizes were 205 bytes and SHA-256 matched: 13d3f7990a1017654ec6e01126c3b2ad96633952eafe89f19b8b572d78847ed6. Evidence: M05-35-sample-visible.png through M05-38-remote-local-attempt1-result.png.
+- Both drag directions succeeded on the staged attempts, so no failure conclusion was needed. An earlier cursor-position exploration began on blank local-list space and was released without a transfer; the subsequent row-origin drags above produced visible drag feedback and transfer plans.
+
+Files/transfers divider
+- Hovered the horizontal sash at x=680, y=569 (xdotool reported that screen location), then dragged vertically upward in small steps by about 110 px. A sash feedback line appeared during the drag and the file panes/transfer area visibly resized after release. Dragged it back to its original height. Evidence: M05-39-divider-hover.png, M05-40-divider-mid.png, M05-42-divider-result.png, M05-43-divider-restored.png.
+
+Summary
+- Back/Forward: PASS.
+- Context menus for selected and unselected rows in both panes: PASS.
+- Multi-select upload: PASS (2 files completed).
+- Conflict Skip: PASS (remote mtime/size unchanged).
+- Conflict Overwrite: PASS (remote mtime changed; content hash verified).
+- Local→remote drag: PASS (fresh transfer completed; remote list and SSH verified).
+- Remote→local drag: PASS (Completed count increased; local file and hash verified).
+- Divider drag: PASS (visible resize; restored afterward).

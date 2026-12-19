@@ -1,0 +1,4 @@
+﻿PASS
+Evidence: evidence/M10-settings.png; evidence/M10-applied.png; evidence/M10-persisted.png; evidence/M10-reconnected2.png; evidence/M10-editor-reopen.png
+Observed: Jobs & Outputs refresh interval changed 17 to 18, Apply acknowledged, persisted after app restart; reconnected terminal worked and remote edit.txt reopened with appended content.
+

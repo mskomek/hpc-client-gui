@@ -1,0 +1,3 @@
+M06 jobs/output — PASS
+Embedded terminal cd to /home/accept/acctest-linux, then submitted hello.sbatch with sbatch. Job ID 25 (hello), partition debug. Jobs view showed PENDING then RUNNING. Details StdOut: /home/accept/acctest-linux/hello-25.out. Show output Path field matched exactly (not slurm-25.out). Waited over 90 seconds after submission; output view later showed Status: Completed and tick 1 through tick 6. Accounting disabled on host; no sacct-based verification was required.
+Evidence: evidence/M06-submit.png, evidence/M06-jobs.png, evidence/M06-details.png, evidence/M06-show-output.png, evidence/M10-settings-bottom.png
