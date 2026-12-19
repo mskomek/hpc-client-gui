@@ -102,3 +102,19 @@ def test_modified_tracked_package_source_still_invalidates_fingerprint(tmp_path:
 
     with pytest.raises(PackageSourceIdentityError, match="uncommitted package inputs"):
         source_fingerprint(tmp_path)
+
+
+def test_fetched_pinned_helpers_are_not_source_drift():
+    for path in (
+        ".cache/vcxsrv/vcxsrv-64.21.1.16.1.installer.exe",
+        ".cache/putty/plink-0.85.exe",
+        "third_party/vcxsrv/vcxsrv.exe",
+        "third_party/vcxsrv/VCXSRV_VERSION.txt",
+        "third_party/putty/plink.exe",
+    ):
+        assert is_package_input(path) is False, path
+    # Their pins stay committed package inputs.
+    assert is_package_input("scripts/vcxsrv_pin.py") is True
+    assert is_package_input("scripts/putty_pin.py") is True
+    # Other cache content is still drift.
+    assert is_package_input(".cache/other/tool.exe") is True
