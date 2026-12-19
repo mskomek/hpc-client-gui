@@ -2,7 +2,9 @@
 
 > English: [[Compatibility-and-Support-Matrix]]
 
-Geçerli sürüm: **2.0.1**, 17.12.2026 tarihinde yayımlandı.
+Geçerli sürüm: **2.0.2**
+
+17.12.2026 tarihinde yayımlandı.
 
 ## Platformlar ve paketler
 

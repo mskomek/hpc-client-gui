@@ -8,7 +8,7 @@ Sürüm Windows x64 içindir ve wxPython masaüstü uygulamasını içerir.
 ## Kurulum
 
 1. [Sürümler sayfasını](https://github.com/mskomek/hpc-client-gui/releases)
-   açın ve 2.0.1 sürümü için Windows ZIP dosyasını indirin.
+   açın ve 2.0.2 sürümü için Windows ZIP dosyasını indirin.
 2. ZIP dosyasına sağ tıklayıp **Extract All** seçin. Örneğin
    `C:\Users\<siz>\Apps\HPC Client GUI` gibi yazma izniniz olan bir klasörü
    hedef seçin. Bu klasör yolunda boşluk vardır.

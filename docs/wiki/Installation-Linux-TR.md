@@ -8,16 +8,16 @@ Qt (PySide6) platform kitaplıkları gerekmez.
 
 ## Çıktı dosya adları
 
-2.0.1 sürümü için sürüm araçları şunları üretir:
+2.0.2 sürümü için sürüm araçları şunları üretir:
 
-- `hpc-client-gui-2.0.1-x86_64.AppImage`
+- `hpc-client-gui-2.0.2-x86_64.AppImage`
 
 Her dosya, eşleşen bir `.sha256` dosyasıyla birlikte yayımlanır.
 
 ## İndirmeyi doğrulayın
 
 ```bash
-sha256sum -c hpc-client-gui-2.0.1-x86_64.AppImage.sha256
+sha256sum -c hpc-client-gui-2.0.2-x86_64.AppImage.sha256
 ```
 
 Sağlama toplamı doğrulanmayan bir dosyayı kurmayın.
@@ -25,12 +25,12 @@ Sağlama toplamı doğrulanmayan bir dosyayı kurmayın.
 ## AppImage
 
 ```bash
-chmod +x hpc-client-gui-2.0.1-x86_64.AppImage
-./hpc-client-gui-2.0.1-x86_64.AppImage
+chmod +x hpc-client-gui-2.0.2-x86_64.AppImage
+./hpc-client-gui-2.0.2-x86_64.AppImage
 ```
 
 AppImage kurulum gerektirmeden çalışır. Yürüyüşte dosya
-`~/Applications/hpc-client-gui-2.0.1-x86_64.AppImage` konumundaydı ve `.sha256`
+`~/Applications/hpc-client-gui-2.0.2-x86_64.AppImage` konumundaydı ve `.sha256`
 dosyası yanındaydı. Ubuntu 24.04'te çalıştırmadan önce
 FUSE 2 çalışma zamanını `dpkg-query -W libfuse2t64` ile denetleyin. Eksikse
 `sudo apt install libfuse2t64` ile kurun. Başlatmadan önce AppImage'ı

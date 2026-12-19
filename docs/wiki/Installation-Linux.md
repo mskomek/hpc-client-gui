@@ -8,16 +8,16 @@ no ARM64 build. The application is a wxPython (wxWidgets) desktop program; Qt
 
 ## Artifact names
 
-For version 2.0.1 the release tooling produces:
+For version 2.0.2 the release tooling produces:
 
-- `hpc-client-gui-2.0.1-x86_64.AppImage`
+- `hpc-client-gui-2.0.2-x86_64.AppImage`
 
 Each artifact is published with a matching `.sha256` file.
 
 ## Verify the download
 
 ```bash
-sha256sum -c hpc-client-gui-2.0.1-x86_64.AppImage.sha256
+sha256sum -c hpc-client-gui-2.0.2-x86_64.AppImage.sha256
 ```
 
 Do not install an artifact whose checksum does not verify.
@@ -25,12 +25,12 @@ Do not install an artifact whose checksum does not verify.
 ## AppImage
 
 ```bash
-chmod +x hpc-client-gui-2.0.1-x86_64.AppImage
-./hpc-client-gui-2.0.1-x86_64.AppImage
+chmod +x hpc-client-gui-2.0.2-x86_64.AppImage
+./hpc-client-gui-2.0.2-x86_64.AppImage
 ```
 
 The AppImage runs without installation. In the walkthrough it was stored at
-`~/Applications/hpc-client-gui-2.0.1-x86_64.AppImage`, with its `.sha256` file
+`~/Applications/hpc-client-gui-2.0.2-x86_64.AppImage`, with its `.sha256` file
 next to it. On Ubuntu 24.04, check for the FUSE 2
 runtime before launching: `dpkg-query -W libfuse2t64`. If it is missing, install
 it with `sudo apt install libfuse2t64`. Make the AppImage executable before

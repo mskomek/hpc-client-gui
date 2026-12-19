@@ -8,7 +8,7 @@ The changelog is canonical and lives in the repository:
 
 Published artifacts and their release notes are on the
 [releases page](https://github.com/mskomek/hpc-client-gui/releases). The
-current version is **2.0.1**.
+current version is **2.0.2**.
 
 ## v2.0.1 — 2026-12-17
 

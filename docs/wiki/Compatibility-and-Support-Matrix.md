@@ -2,7 +2,9 @@
 
 > Türkçe: [[Compatibility-and-Support-Matrix-TR]]
 
-Current version: **2.0.1**, published 2026-12-17.
+Current version: **2.0.2**
+
+Published 2026-12-17.
 
 ## Platforms and packages
 

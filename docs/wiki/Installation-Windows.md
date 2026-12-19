@@ -9,7 +9,7 @@ The release is for Windows x64 and contains the wxPython desktop app.
 
 1. Open the
    [releases page](https://github.com/mskomek/hpc-client-gui/releases) and
-   download the Windows ZIP for version 2.0.1.
+   download the Windows ZIP for version 2.0.2.
 2. Right-click the ZIP and choose **Extract All**. Extract to a folder you can
    write to, such as `C:\Users\<you>\Apps\HPC Client GUI`. The walkthrough used this
 folder path with spaces.

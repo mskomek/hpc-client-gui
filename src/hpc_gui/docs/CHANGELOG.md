@@ -1,9 +1,14 @@
 # Changelog
 
-## Unreleased
+## v2.0.2
 
-### Windows X11
+### X11
+- Graphical programs started over X11 forwarding (xclock, MATLAB, ...) no longer close by themselves about five seconds after they open with "X connection ... broken". This affected 2.0.0 and 2.0.1 on every platform.
 - Windows release packages bundle VcXsrv and PuTTY plink, so X11 forwarding works without separate installs.
+
+### Fixes
+- Searching the Help Center no longer shows an error in packaged builds.
+- Closing the update window no longer shows a wx assertion error.
 
 ## v2.0.1
 
