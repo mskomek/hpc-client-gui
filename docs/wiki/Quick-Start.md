@@ -2,7 +2,7 @@
 
 > Türkçe: [[Quick-Start-TR]]
 
-This guide takes you from the 2.0.1 download to submitting a Slurm job. You
+This guide takes you from the 2.0.2 download to submitting a Slurm job. You
 need an account on a Slurm cluster, its hostname, username, and the
 authentication method required by your site.
 
@@ -10,7 +10,7 @@ authentication method required by your site.
 
 - Windows: download `hpc-client-gui_windows_onedir.zip`, extract the complete
   archive to a writable folder, and run `hpc-client-gui.exe` inside it.
-- Linux x86_64: download `hpc-client-gui-2.0.1-x86_64.AppImage`, verify its
+- Linux x86_64: download `hpc-client-gui-2.0.2-x86_64.AppImage`, verify its
   `.sha256` sidecar, make it executable, and run it.
 - macOS: download the `arm64` DMG for Apple Silicon or `x86_64` DMG for Intel,
   verify its sidecar, copy the app to Applications, and open it. These DMGs are
@@ -58,9 +58,7 @@ The cluster controls when the job starts and where its output is written. See
 
 ## Need remote graphical windows?
 
-Enable X11 in that connection profile only when you need a remote GUI program.
-Each OS has different local X server requirements; see
-[[X11 Forwarding|X11-Forwarding]].
+On Windows 2.0.2, tick **Enable X11 forwarding (for GUI apps)** in the profile, connect, and run `xclock &`; nothing needs a separate install. If Firewall asks about “VcXsrv windows xserver”, Cancel or allowing private networks only is fine. Linux needs a local X session and `xauth`; macOS needs XQuartz. See [[X11 Forwarding|X11-Forwarding]].
 
 ## If something fails
 

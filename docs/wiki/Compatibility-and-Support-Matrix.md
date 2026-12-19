@@ -2,16 +2,18 @@
 
 > Türkçe: [[Compatibility-and-Support-Matrix-TR]]
 
-Current version: **2.0.1**, published 2026-12-17.
+Current version: **2.0.2**
+
+Published with the v2.0.2 release.
 
 ## Platforms and packages
 
 | Platform | Release package | Notes |
 |---|---|---|
 | Windows x64 | `hpc-client-gui_windows_onedir.zip` | Portable onedir package; Python is not required. |
-| macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg` | Unsigned and not notarized; follow the Gatekeeper steps. |
-| macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | Unsigned and not notarized; follow the Gatekeeper steps. |
-| Linux x86_64 | `hpc-client-gui-2.0.1-x86_64.AppImage` | The only published Linux package; no ARM64 artifact. |
+| macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg` | Check the release security metadata for signing status; follow the Gatekeeper steps if needed. |
+| macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | Check the release security metadata for signing status; follow the Gatekeeper steps if needed. |
+| Linux x86_64 | `hpc-client-gui-2.0.2-x86_64.AppImage` | The only published Linux package; no ARM64 artifact. |
 | Source install | `pip install -e .` | Python 3.14.x and project dependencies required. |
 
 Linux from-source use is documented for Ubuntu LTS, Fedora, and openSUSE on
@@ -28,8 +30,8 @@ Linux `.deb` and Flatpak release packages are retired. See
 |---|---|---|
 | wxPython desktop runtime | Bundled | Installed from project dependencies (`wxPython>=4.3.1`). |
 | Python | Not required for release packages | Python 3.14.x. |
-| Windows X server | In 2.0.1, install VcXsrv separately; app starts it for X11 | Obtain VcXsrv separately through the Windows X11 setup flow. |
-| Windows X11 SSH helper | PuTTY `plink.exe` must be installed separately | PuTTY `plink.exe` must be installed separately. |
+| Windows X server | Bundled in the Windows release ZIP; app starts it for X11 | Install VcXsrv separately. |
+| Windows X11 SSH helper | PuTTY `plink.exe` is bundled in the Windows release ZIP | Install PuTTY `plink.exe` separately. |
 | Linux X11 | System OpenSSH, local X11/XWayland session and `xauth` | Same. |
 | macOS X11 | XQuartz, `/opt/X11/bin/xauth`, `DISPLAY`, and system OpenSSH | Same. |
 
@@ -46,7 +48,7 @@ the cluster administrator's control.
 |---|---|
 | SSH key authentication | Supported. |
 | Password authentication | Supported for regular connections. macOS X11 launch requires a key or agent. |
-| X11 on Windows | Requires separately installed PuTTY `plink.exe` and VcXsrv in 2.0.1. |
+| X11 on Windows | Uses bundled PuTTY `plink.exe` and VcXsrv; no separate install is needed. |
 | X11 on Linux | Uses system OpenSSH and the current local X11/XWayland session. |
 | X11 on macOS | Uses system OpenSSH and XQuartz. |
 | `accept-new` host-key policy | Prompts to trust and save, trust once, or cancel an unknown key; changed keys are rejected. |

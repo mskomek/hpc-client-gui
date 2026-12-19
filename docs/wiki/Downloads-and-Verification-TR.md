@@ -2,13 +2,13 @@
 
 > English: [[Downloads-and-Verification]]
 
-2.0.1 sürümü [GitHub Releases](https://github.com/mskomek/hpc-client-gui/releases/tag/v2.0.1)
-üzerinde yayımlanmıştır. İşletim sisteminiz ve işlemciniz için uygun dosyayı seçin:
+[v2.0.2 sürüm sayfasında](https://github.com/mskomek/hpc-client-gui/releases/tag/v2.0.2)
+Windows, Linux ve macOS dosyalarını ve bunların `.sha256` yan dosyalarını bulabilirsiniz. İşletim sisteminiz ve işlemciniz için uygun dosyayı seçin:
 
 | Platform | Dosya |
 |---|---|
 | Windows x64 | `hpc-client-gui_windows_onedir.zip` |
-| Linux x86_64 | `hpc-client-gui-2.0.1-x86_64.AppImage` |
+| Linux x86_64 | `hpc-client-gui-2.0.2-x86_64.AppImage` |
 | macOS Apple Silicon | `hpc-client-gui_macos_arm64.dmg` |
 | macOS Intel | `hpc-client-gui_macos_x86_64.dmg` |
 
@@ -23,7 +23,7 @@ Yazdırılan hash'i ZIP dosyasının `.sha256` içindeki değerle karşılaştı
 Linux veya macOS'ta uygun komut:
 
 ```bash
-sha256sum -c hpc-client-gui-2.0.1-x86_64.AppImage.sha256
+sha256sum -c hpc-client-gui-2.0.2-x86_64.AppImage.sha256
 ```
 
 macOS yan dosyalarını `shasum -a 256 -c <dosya-adı>.sha256` ile doğrulayın.
@@ -35,7 +35,7 @@ metadata dosyalarını da inceleyin.
 Diğer sürüm dosyaları arasında `MANIFEST.json` (dosya listesi ve hash'ler),
 `SBOM.cdx.json` (yazılım bileşen listesi), `UPDATE_METADATA.json`,
 `RELEASE_SECURITY.json`, sürüm notları, changelog, lisanslar ve smoke raporları
-bulunur. 2.0.1 macOS DMG'leri imzasız ve notarize edilmemiştir. Checksum bunları
+bulunur. macOS imza durumu için sürüm sayfasındaki güvenlik metadata dosyasına bakın. Checksum bir DMG'yi
 Apple imzalı yapmaz. Bkz. [[macOS kurulumu|Installation-macOS-TR]].
 
 ## Ekran görüntüleriyle adımlar

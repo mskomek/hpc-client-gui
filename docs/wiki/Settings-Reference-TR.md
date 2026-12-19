@@ -45,7 +45,7 @@ koddaki varsayılan 15 saniyedir.
 | Keepalive aralığı (profil) | 30 saniye | Sıfır keepalive'i kapatır; üst sınır 3600 saniyedir. |
 | X11 yönlendirmeyi etkinleştir (profil) | Kapalı | Bu bağlantı için X11'i etkinleştirir. |
 | Güvenilir X11 (profil) | Kapalı | Güvenilir yönlendirmeyi seçer; yalnızca yazılım gerektiriyorsa açın. |
-| When X11 is enabled, set up the built-in X server automatically | Açık | Windows’ta ayrıca kurulmuş VcXsrv algılanınca başlatır. Kılavuz yine de “Built in. Nothing to install.” yazabilir. |
+| When X11 is enabled, set up the built-in X server automatically | Açık | Windows 2.0.2 ZIP paketiyle gelen VcXsrv'i başlatır. |
 | Çıkışta VcXsrv'yi kapat | Açık | Uygulamanın başlattığı X sunucusunu çıkışta kapatır. |
 | Çıkışta X11/SSH süreçlerini kapat | Açık | Uygulamanın başlattığı yardımcı süreçleri kapatır. |
 | Panoyu X11 ile paylaş | Kapalı | Uzak X programlarıyla pano paylaşımını açar; X sunucusu başladığında uygulanır. |

@@ -55,40 +55,19 @@ denemesini kullanın. Ubuntu'da `xeyes` bulundu ancak uzak sunucuda
 Ubuntu'da `xeyes`, uzak sunucuda `XInputExtension` bulunmadığı için çalışmadı;
 çalışan `xclock` ayrı bir denetim olarak kullanılabilir.
 
-## 2.0.0 ve 2.0.1'deki bilinen sorun
+## Windows'ta 2.0.2
 
-2.0.0 ve 2.0.1 sürümlerinde yönlendirilen bir X11 penceresi açıldıktan yaklaşık
-beş saniye sonra kendiliğinden kapanır ve terminalde
-`X connection to localhost:10.0 broken (explicit kill or server shutdown).`
-yazar. Bu, kurulumunuzdan ya da kümeden değil, uygulamanın X11 köprüsündeki bir
-hatadan kaynaklanır. Daha yeni bir sürüm çıktığında kurun (Yardım → Güncellemeleri Denetle).
+Windows sürüm ZIP'i VcXsrv ve PuTTY `plink.exe` bileşenlerini içerir; X11 için ayrıca bir şey kurmanız gerekmez. Bağlantı profilini açıp **X11 yönlendirme (grafik arayüzlü uygulamalar için)** seçeneğini işaretleyin, bağlanın ve terminalde şu komutu çalıştırın:
 
-## Windows: X11 yardımcılarını kurma
+```bash
+xclock &
+```
 
-2.0.1 Windows ZIP'i VcXsrv'i veya PuTTY `plink.exe` dosyasını içermez
-(yalnızca lisans metinleri vardır). İkisini ayrıca kurun. [En son sürümdeki](https://github.com/marchaesen/vcxsrv/releases/latest)
-normal VcXsrv yükleyicisi `C:\Program Files\VcXsrv\` konumunu kullanır;
-uygulama bu konumu otomatik bulur. Yönetici izni yoksa yönetici gerektirmeyen
-yükleyiciyi kullanıp klasörünü kullanıcı `PATH` değişkenine ekleyin veya
-`%LOCALAPPDATA%\Programs\VcXsrv\` altına koyun. [Resmî PuTTY sayfasındaki](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)
-64 bit MSI, `plink.exe` dosyasını `C:\Program Files\PuTTY\` içine kurar ve
-`PATH` değişkenine ekler. Yönetici izni yoksa resmî `putty.zip` dosyasını açıp
-klasörünü kullanıcı `PATH` değişkenine ekleyin.
+Pencere masaüstünüzde açılır ve terminal kullanılabilir kalır. Windows Güvenlik Duvarı “VcXsrv windows xserver” için izin isterse **İptal** edebilirsiniz; yalnızca özel ağlara izin vermek de uygundur. X11 trafiği bu bilgisayarda (`127.0.0.1`) kalır. Uygulama içi kılavuz X sunucusu kaynağını paketle gelen olarak bildirir.
 
-Uygulama gerektiğinde VcXsrv'i kendisi başlatır ve çıkışta başlattığı süreci
-kapabilir. XLaunch'ı başlatmayın. Ayrı kurulu VcXsrv algılansa da uygulama içi
-kılavuz “Built in. Nothing to install.” yazabilir; durum/kaynak metni kurulumu
-belirler. Windows bir kez VcXsrv'nin ağı kullanıp kullanamayacağını sorabilir;
-yalnızca özel ağlara izin vermek yeterlidir.
+## Eski sürümler (2.0.0 ve 2.0.1)
 
-- Uygulama sunucuya `127.0.0.1` üzerinden bağlanır ve sunucu yalnızca
-  uygulamanın gizli çerezine sahip programları kabul eder. Erişim denetimi
-  kapalı (`-ac`) olarak asla başlatılmaz. Windows bir kez VcXsrv'nin ağı
-  kullanıp kullanamayacağını sorabilir; yalnızca özel ağlara izin vermek
-  yeterlidir.
-- Bir programın penceresi açılması gerekirken görünmüyorsa bağlantı
-  penceresindeki **X11 kurulum kılavuzu…** düğmesini kullanın. Sunucunun durumunu ve
-  sonraki adımı gösterir.
+Bu Windows sürümlerinde VcXsrv ve PuTTY `plink.exe` ayrı kurulmalıydı. Eski sürümü kullanmaya devam edenler için önceki adımlar ve ekran görüntüleri aşağıda korunmuştur. Ayrıca yönlendirilen X11 pencereleri açıldıktan yaklaşık beş saniye sonra `X connection to localhost:10.0 broken (explicit kill or server shutdown).` ile kendiliğinden kapanıyordu. Bu hata 2.0.2'de düzeltildi; uygulamayı güncelleyin.
 
 ## Linux: masaüstü X sunucusu
 
@@ -135,21 +114,6 @@ sorun.
 
 ### Windows
 
-1. Resmî VcXsrv sürüm sayfası
-   ![Resmî VcXsrv sürüm sayfası](assets/windows/63-vcxsrv-download-page.png)
-
-2. VcXsrv yönetici gerektirmeyen paketi seçildi
-   ![VcXsrv yönetici gerektirmeyen paketi seçildi](assets/windows/64-vcxsrv-noadmin-download.png)
-
-3. VcXsrv yükleyici seçenekleri
-   ![VcXsrv yükleyici seçenekleri](assets/windows/67-vcxsrv-noadmin-installer.png)
-
-4. VcXsrv kurulum konumu
-   ![VcXsrv kurulum konumu](assets/windows/68-vcxsrv-install-location.png)
-
-5. Yeni PowerShell oturumu taşınabilir plink.exe yolunu buluyor
-   ![Yeni PowerShell oturumu taşınabilir plink.exe yolunu buluyor](assets/windows/134-new-terminal-plink-found.png)
-
 6. Türkçe gelişmiş X11 profil denetimleri
    ![Türkçe gelişmiş X11 profil denetimleri](assets/windows/101-x11-setup-tr.png)
 
@@ -165,7 +129,7 @@ sorun.
 10. Gömülü terminalde kısıtlı X11 bağlantısı hazır
    ![Gömülü terminalde kısıtlı X11 bağlantısı hazır](assets/windows/142-connect-x11-with-plink.png)
 
-11. xclock uygulamanın yanında X penceresi açıyor; kapatmak görüntü bağlantısını kesiyor
+11. xclock uygulamanın yanında X penceresi açıyor (ekrandaki sonraki kapanma 2.0.2'de düzeltildi)
    ![xclock uygulamanın yanında X penceresi açıyor; kapatmak görüntü bağlantısını kesiyor](assets/windows/145-xclock-error.png)
 
 12. Küme xeyes’in kurulu olmadığını bildiriyor
@@ -173,6 +137,28 @@ sorun.
 
 13. X11 olmadan xeyes görüntünün açılamadığını bildiriyor
    ![X11 olmadan xeyes görüntünün açılamadığını bildiriyor](assets/windows/87-xeyes-without-x11.png)
+
+### Eski Windows kurulum ekran görüntüleri (2.0.0 ve 2.0.1)
+
+Bunlar o sürümlerde gereken ayrı VcXsrv ve PuTTY kurulumunu gösterir.
+
+1. Resmî VcXsrv sürüm sayfası
+   ![Resmî VcXsrv sürüm sayfası](assets/windows/63-vcxsrv-download-page.png)
+
+2. VcXsrv yönetici gerektirmeyen paketi seçildi
+   ![VcXsrv yönetici gerektirmeyen paketi seçildi](assets/windows/64-vcxsrv-noadmin-download.png)
+
+3. VcXsrv yükleyici seçenekleri
+   ![VcXsrv yükleyici seçenekleri](assets/windows/67-vcxsrv-noadmin-installer.png)
+
+4. VcXsrv kurulum konumu
+   ![VcXsrv kurulum konumu](assets/windows/68-vcxsrv-install-location.png)
+
+5. Yeni PowerShell oturumu taşınabilir plink.exe yolunu buluyor
+   ![Yeni PowerShell oturumu taşınabilir plink.exe yolunu buluyor](assets/windows/134-new-terminal-plink-found.png)
+
+6. Eski sürümlerdeki başlangıç tanılamaları PuTTY ve VcXsrv dosyalarının eksik olduğunu gösteriyor
+   ![Başlangıç tanılamaları PuTTY ve VcXsrv yürütülebilir dosyalarının eksik olduğunu kaydediyor](assets/windows/124-plink-missing-logs.png)
 
 ### Ubuntu (Linux)
 

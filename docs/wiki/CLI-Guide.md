@@ -15,7 +15,7 @@ can be scripted without a GUI session.
 
 - **Windows ZIP:** from the extracted folder, run `hpc-client-cli.exe --help`.
 The package also includes `hpc-client-gui.exe` for the desktop app.
-- **Linux AppImage:** run `./hpc-client-gui-2.0.1-x86_64.AppImage --help`.
+- **Linux AppImage:** run `./hpc-client-gui-2.0.2-x86_64.AppImage --help`.
 - **macOS app:** from Terminal, invoke
   `"/Applications/HPC Client GUI.app/Contents/MacOS/HPC Client GUI" --help`.
 - **pip/source:** activate the environment and run `python -m hpc_gui --help`.

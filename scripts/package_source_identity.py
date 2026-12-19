@@ -26,6 +26,16 @@ _EXCLUDED_TREES = (
     "venv/",
     ".pytest_cache/",
 )
+# Pinned third-party helpers fetched at build time (scripts/fetch_vcxsrv.ps1,
+# scripts/fetch_plink.ps1) and their download cache. They are not committed;
+# their identity is the SHA-256 pin in the committed scripts/vcxsrv_pin.py and
+# scripts/putty_pin.py, which the fetch scripts verify before staging.
+_FETCHED_PINNED_TREES = (
+    ".cache/vcxsrv/",
+    ".cache/putty/",
+    "third_party/vcxsrv/",
+    "third_party/putty/",
+)
 # Release generators and PyInstaller write these known outputs beside the
 # source tree before packaged smoke runs. They are bundled artifacts, not
 # source inputs; keep the exclusion exact so arbitrary build/source drift is
@@ -57,7 +67,7 @@ def is_package_input(path: str) -> bool:
         normalized.startswith(tree) for tree in _GENERATED_PYINSTALLER_TREES
     ):
         return False
-    if not normalized or normalized.startswith(_EXCLUDED_TREES):
+    if not normalized or normalized.startswith(_EXCLUDED_TREES + _FETCHED_PINNED_TREES):
         return False
     parts = PurePosixPath(normalized).parts
     if any(part.endswith(".egg-info") for part in parts):

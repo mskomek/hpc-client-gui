@@ -21,8 +21,8 @@ entry stops here rather than being published.
 ## Building the artifacts
 
 ```powershell
-.\scripts\build_release.ps1 -Version 2.0.1
-.\scripts\package_release.ps1 -Version 2.0.1
+.\scripts\build_release.ps1 -Version 2.0.2
+.\scripts\package_release.ps1 -Version 2.0.2
 ```
 
 The Linux AppImage is produced by `scripts/release_linux.py`, which validates

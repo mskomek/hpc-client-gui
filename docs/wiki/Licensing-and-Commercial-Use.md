@@ -51,9 +51,7 @@ pull request. See [[Contributing|Contributing]].
 ## Third-party components
 
 Bundled third-party components carry their own licenses, recorded in
-`THIRD_PARTY_NOTICES.md`. The 2.0.1 Windows ZIP does not bundle VcXsrv or
-PuTTY `plink.exe`; it includes their license texts only. Install both
-separately for Windows X11 use.
+`THIRD_PARTY_NOTICES.md`. The 2.0.2 Windows ZIP bundles VcXsrv and PuTTY `plink.exe`; their licenses are recorded in `THIRD_PARTY_NOTICES.md`.
 
 ## Independence
 

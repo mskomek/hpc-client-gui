@@ -48,9 +48,7 @@ olduğunu doğrulayın. Bkz. [[Katkıda Bulunma|Contributing-TR]].
 ## Üçüncü taraf bileşenler
 
 Birlikte gelen üçüncü taraf bileşenler kendi lisanslarını taşır ve
-`THIRD_PARTY_NOTICES.md` dosyasında kayıtlıdır. 2.0.1 Windows ZIP'i VcXsrv'i
-veya PuTTY `plink.exe` dosyasını içermez; yalnızca lisans metinlerini içerir.
-Windows X11 kullanımı için ikisini ayrıca kurun.
+`THIRD_PARTY_NOTICES.md` dosyasında kayıtlıdır. 2.0.2 Windows ZIP'i VcXsrv ve PuTTY `plink.exe` dosyalarını da içerir.
 
 ## Bağımsızlık
 

@@ -8,7 +8,7 @@ Sürüm Windows x64 içindir ve wxPython masaüstü uygulamasını içerir.
 ## Kurulum
 
 1. [Sürümler sayfasını](https://github.com/mskomek/hpc-client-gui/releases)
-   açın ve 2.0.1 sürümü için Windows ZIP dosyasını indirin.
+   açın ve 2.0.2 sürümü için Windows ZIP dosyasını indirin.
 2. ZIP dosyasına sağ tıklayıp **Extract All** seçin. Örneğin
    `C:\Users\<siz>\Apps\HPC Client GUI` gibi yazma izniniz olan bir klasörü
    hedef seçin. Bu klasör yolunda boşluk vardır.
@@ -31,30 +31,9 @@ anahtarları — `~/.truba_slurm_gui` dizinine, yani
 `C:\Users\<siz>\.truba_slurm_gui` yoluna yazılır. Dizin adı eskiden kalmadır ve
 mevcut kurulumlarla uyumluluk için korunmaktadır.
 
-## İsteğe bağlı X11 yardımcıları
+## İsteğe bağlı X11 yönlendirmesi
 
-X11 yönlendirmesi yalnızca uzak **grafiksel** uygulamalar için gereklidir.
-Terminal iş yükleri, dosya aktarımları veya Slurm iş yönetimi için gerekmez.
-
-2.0.1 Windows ZIP'i VcXsrv'i veya `plink.exe` dosyasını **içermez**; yalnızca
-bu bileşenlerin lisans metinlerini içerir. X11 yönlendirmesi gerekiyorsa ikisini
-de ayrıca kurun:
-
-- **VcXsrv:** [en son VcXsrv sürümünden](https://github.com/marchaesen/vcxsrv/releases/latest)
-  normal `vcxsrv-64.<sürüm>.installer.exe` dosyasını indirin.
-  `C:\Program Files\VcXsrv\` konumuna kurulur ve uygulama bu konumu
-  otomatik bulur. Yönetici izniniz yoksa `...installer.noadmin.exe` kullanın;
-  kurulum klasörünü kullanıcı `PATH` değişkenine ekleyin veya
-  `%LOCALAPPDATA%\Programs\VcXsrv\` içine koyun.
-- **PuTTY:** [resmî PuTTY indirme sayfasından](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)
-  64 bit MSI'yi kurun; `plink.exe` dosyasını `C:\Program Files\PuTTY\`
-  içine koyar ve `PATH` değişkenine ekler. Yönetici izni yoksa resmî
-  `putty.zip` dosyasını açıp klasörünü kullanıcı `PATH` değişkenine ekleyin.
-
-X11 bağlantısı gerektiğinde VcXsrv'i uygulama başlatır; XLaunch'ı başlatmayın.
-Sunucu yalnızca loopback üzerinde erişim çereziyle çalışır. 2.0.1 sürümü,
-uygulama klasörü yolu boşluk içerdiğinde tekrarlanan yeniden başlatma sorununu
-da düzeltir. Ayrıntılar: [[X11 Yönlendirme|X11-Forwarding-TR]].
+X11 yalnızca uzak grafik uygulamaları için gerekir. 2.0.2 Windows ZIP'i VcXsrv ve PuTTY `plink.exe` bileşenlerini içerir; ayrıca bir şey kurmanız gerekmez. Profili açıp **X11 yönlendirme (grafik arayüzlü uygulamalar için)** seçeneğini işaretleyin, bağlanın ve terminalde `xclock &` çalıştırın. Windows Güvenlik Duvarı “VcXsrv windows xserver” için izin isterse **İptal** edebilir veya yalnızca özel ağlara izin verebilirsiniz; X11 trafiği bu bilgisayarda (`127.0.0.1`) kalır. Ayrıntılar: [[X11 Yönlendirme|X11-Forwarding-TR]].
 
 ## Kurumsal ortamlar
 

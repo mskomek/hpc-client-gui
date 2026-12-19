@@ -45,7 +45,7 @@ Jobs & Outputs refresh interval; the code default is 15 seconds.
 | Keepalive interval (profile) | 30 seconds | Zero disables keepalive; maximum 3600 seconds. |
 | Enable X11 forwarding (profile) | Off | Enables X11 for that connection. |
 | Trusted X11 (profile) | Off | Selects trusted forwarding; enable only for software that needs it. |
-| When X11 is enabled, set up the built-in X server automatically | On | On Windows, starts a separately installed VcXsrv when detected. The guide may still say “Built in. Nothing to install.” |
+| When X11 is enabled, set up the built-in X server automatically | On | On Windows, starts the VcXsrv bundled with the 2.0.2 release ZIP. |
 | Close VcXsrv on exit | On | Closes the app-started X server when the app exits. |
 | Close X11/SSH processes on exit | On | Closes helper processes started by the app. |
 | Share clipboard with X11 | Off | Enables clipboard sharing with remote X programs; applies when the X server starts. |

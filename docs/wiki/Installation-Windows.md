@@ -9,7 +9,7 @@ The release is for Windows x64 and contains the wxPython desktop app.
 
 1. Open the
    [releases page](https://github.com/mskomek/hpc-client-gui/releases) and
-   download the Windows ZIP for version 2.0.1.
+   download the Windows ZIP for version 2.0.2.
 2. Right-click the ZIP and choose **Extract All**. Extract to a folder you can
    write to, such as `C:\Users\<you>\Apps\HPC Client GUI`. The walkthrough used this
 folder path with spaces.
@@ -31,30 +31,9 @@ written to `~/.truba_slurm_gui` (that is,
 `C:\Users\<you>\.truba_slurm_gui`). The directory name is legacy and is
 retained for compatibility with existing installations.
 
-## Optional X11 helpers
+## Optional X11 forwarding
 
-X11 forwarding is only needed for remote **graphical** applications. It is not
-needed for terminal workloads, file transfers, or Slurm job management.
-
-The 2.0.1 Windows ZIP does **not** contain VcXsrv or `plink.exe`; it contains
-their license texts only. Install both separately if you need X11 forwarding:
-
-- **VcXsrv:** download the regular `vcxsrv-64.<version>.installer.exe` from
-  [the latest VcXsrv release](https://github.com/marchaesen/vcxsrv/releases/latest).
-  It installs to `C:\Program Files\VcXsrv\`, which the app detects
-  automatically. Without admin rights, use the `...installer.noadmin.exe`; add
-  its install folder to your user `PATH` or place it in
-  `%LOCALAPPDATA%\Programs\VcXsrv\`.
-- **PuTTY:** install the 64-bit MSI from
-  [the official PuTTY download page](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html);
-  it places `plink.exe` in `C:\Program Files\PuTTY\` and adds it to `PATH`.
-  Without admin rights, extract the official `putty.zip` and add that folder to
-  your user `PATH`.
-
-The app starts VcXsrv when an X11 connection needs it; do not start XLaunch.
-It binds the server to loopback with an access cookie. The 2.0.1 release also
-fixes a repeated relaunch when the application path contains spaces. Details:
-[[X11 Forwarding|X11-Forwarding]].
+X11 is only needed for remote graphical applications. The 2.0.2 Windows ZIP bundles VcXsrv and PuTTY `plink.exe`; nothing needs to be installed separately. Open the profile, tick **Enable X11 forwarding (for GUI apps)**, connect, then run `xclock &` in the terminal. If Windows Firewall asks about “VcXsrv windows xserver”, Cancel is fine, or allow private networks only; X11 traffic stays on this computer (`127.0.0.1`). See [[X11 Forwarding|X11-Forwarding]].
 
 ## Institutional environments
 

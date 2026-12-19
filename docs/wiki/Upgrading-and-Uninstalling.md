@@ -10,8 +10,7 @@ User data is stored separately from the application. See
 **Windows onedir ZIP:** the app can check for and install a verified update
 in-app. The update window shows the version change and file-count progress,
 then restarts the app. If installation fails, it reports the failure and
-restores the previous version. In 2.0.1 this process also works when the app
-folder path contains spaces. Manual fallback: download the new ZIP, extract it
+restores the previous version. The 2.0.1 release fixed an update restart problem when the app folder path contains spaces; v2.0.2 is the current release. Manual fallback: download the new ZIP, extract it
 to a new folder, and launch the included EXE. Keep the old folder until the new
 version starts successfully.
 
@@ -21,11 +20,7 @@ starts it, and restores the previous file if startup fails. Otherwise download
 and verify the new AppImage manually, make it executable, and replace or keep
 it alongside the old file.
 
-**macOS DMG:** 2.0.1 is unsigned and not notarized, so the app directs you to a
-manual install. Download the matching CPU architecture DMG, verify it, then
-replace the app in Applications and follow the Gatekeeper steps. The app's
-automatic macOS installer is available only for a signed update that passes
-signature and Gatekeeper checks.
+**macOS DMG:** Check the current release security metadata for signing status. If a manual install is needed, download the matching CPU architecture DMG, verify it, then replace the app in Applications and follow the Gatekeeper steps. The app's automatic macOS installer is available only for a signed update that passes signature and Gatekeeper checks.
 
 **Source or pip environment:** update the checkout, activate the same virtual
 environment, and reinstall with `pip install -e .` (or `pip install -e .[test]`
@@ -50,8 +45,10 @@ then move `config.json` from the data folder. Recreate profiles as needed.
    profiles, trusted host keys, plugins, caches, history, and logs.
 
 The Ubuntu screenshot shows the separate 2.0.0 test copy moved to Trash; the
-walkthrough kept the primary 2.0.1 AppImage. Copy out any profiles or files you
+walkthrough documents the earlier 2.0.1 AppImage release. Copy out any profiles or files you
 want to retain before deleting user data.
+
+The screenshots below document the historical update walkthrough to v2.0.1; version labels in them show what was current at the time. The current release is v2.0.2.
 
 ## Walkthrough screenshots
 
@@ -72,7 +69,7 @@ want to retain before deleting user data.
 5. About confirms version 2.0.1
    ![About confirms version 2.0.1](assets/windows/116-post-update-about.png)
 
-6. Update check reports the latest version is v2.0.1
+6. Update check reported v2.0.1 as latest at the time
    ![Update check reports the latest version is v2.0.1](assets/windows/118-current-updates.png)
 
 7. Extracted application files in path with spaces
@@ -80,7 +77,7 @@ want to retain before deleting user data.
 
 ### Ubuntu (Linux)
 
-1. Updater confirms 2.0.1 is current
+1. Updater confirms 2.0.1 was current at the time
    ![Updater confirms 2.0.1 is current](assets/linux/103-update-check-current.png)
 
 2. v2.0.0 offers update to v2.0.1

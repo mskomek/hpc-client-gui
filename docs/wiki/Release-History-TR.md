@@ -8,7 +8,13 @@ Değişiklik günlüğü kanoniktir ve depoda bulunur:
 
 Yayımlanmış çıktılar ve sürüm notları
 [sürümler sayfasındadır](https://github.com/mskomek/hpc-client-gui/releases).
-Geçerli sürüm **2.0.1**.
+Geçerli sürüm **2.0.2**.
+
+## v2.0.2
+
+- X11 yönlendirmeli pencerelerin açıldıktan yaklaşık beş saniye sonra kapanması düzeltildi.
+- Windows sürüm ZIP'leri VcXsrv ve PuTTY `plink.exe` bileşenlerini içerir; Windows'ta X11 için ayrıca kurulum gerekmez. İlk Windows Güvenlik Duvarı uyarısı iptal edilebilir veya yalnızca özel ağlarla sınırlandırılabilir; X11 `127.0.0.1` üzerinde kalır.
+- Paketli derlemelerde Yardım Merkezi araması ve güncelleme penceresi kapatılırken görünen hata düzeltildi.
 
 ## v2.0.1 — 2026-12-17
 

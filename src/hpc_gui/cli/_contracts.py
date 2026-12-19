@@ -1,6 +1,6 @@
 """Stable command-line names shared by parser and command handlers."""
 
-CLI_VERSION = "2.0.1"
+CLI_VERSION = "2.0.2"
 
 ROOT_ALIASES = {
     "put": ("files", "upload"), "get": ("files", "download"),

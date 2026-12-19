@@ -50,8 +50,7 @@ commented out.
 partition names are examples.
 
 **plink** — PuTTY's command-line client. Used on Windows for X11
-(`plink.exe -X`). In 2.0.1, PuTTY and VcXsrv are installed separately on
-Windows. See [[X11 Forwarding|X11-Forwarding]].
+(`plink.exe -X`). The 2.0.2 Windows release bundles PuTTY `plink.exe` and VcXsrv. See [[X11 Forwarding|X11-Forwarding]].
 
 **Profile** — a saved connection: host, port, username, key path, and host-key
 policy. See [[Connecting and Profiles|Connecting-and-Profiles]].

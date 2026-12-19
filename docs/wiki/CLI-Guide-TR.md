@@ -15,7 +15,7 @@ grafik oturum olmadan betiklenebilmesidir.
 
 - **Windows ZIP:** Ayıklanan klasörde `hpc-client-cli.exe --help` çalıştırın.
   Masaüstü arayüzü için aynı klasördeki `hpc-client-gui.exe` dosyasını açın.
-- **Linux AppImage:** `./hpc-client-gui-2.0.1-x86_64.AppImage --help` çalıştırın.
+- **Linux AppImage:** `./hpc-client-gui-2.0.2-x86_64.AppImage --help` çalıştırın.
 - **macOS uygulaması:** Terminal'de
   `"/Applications/HPC Client GUI.app/Contents/MacOS/HPC Client GUI" --help`
   çalıştırın.

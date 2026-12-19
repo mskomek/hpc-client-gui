@@ -8,7 +8,13 @@ The changelog is canonical and lives in the repository:
 
 Published artifacts and their release notes are on the
 [releases page](https://github.com/mskomek/hpc-client-gui/releases). The
-current version is **2.0.1**.
+current version is **2.0.2**.
+
+## v2.0.2
+
+- Fixed forwarded X11 windows closing about five seconds after opening.
+- Windows release ZIPs now include VcXsrv and PuTTY `plink.exe`, so Windows X11 needs no separate installation. The first Windows Firewall prompt for “VcXsrv windows xserver” can be cancelled or limited to private networks; X11 stays on `127.0.0.1`.
+- Fixed Help Center search in packaged builds and the error shown when closing the update window.
 
 ## v2.0.1 — 2026-12-17
 

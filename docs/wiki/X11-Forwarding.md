@@ -53,38 +53,19 @@ Without forwarding, the terminal showed
 `[X11] Ready (restricted)`. Ubuntu's `xeyes` attempt failed because the remote
 host lacked the `XInputExtension`; a working `xclock` is a useful separate check.
 
-## Known issue in 2.0.0 and 2.0.1
+## Windows on 2.0.2
 
-In versions 2.0.0 and 2.0.1 a forwarded X11 window closes by itself about five
-seconds after it opens, and the terminal prints
-`X connection to localhost:10.0 broken (explicit kill or server shutdown).`
-This is a defect in the app's X11 bridge, not in your setup or on the cluster.
-Install a newer release when one is available (Help → Check for Updates).
+The Windows release ZIP bundles VcXsrv and PuTTY `plink.exe`; nothing needs to be installed separately for X11. Open the connection profile and tick **Enable X11 forwarding (for GUI apps)**, connect, then run:
 
-## Windows: install the X11 helpers
+```bash
+xclock &
+```
 
-The 2.0.1 Windows ZIP contains neither VcXsrv nor PuTTY `plink.exe` (only their
-license texts). Install both separately. The regular VcXsrv installer from
-[the latest release](https://github.com/marchaesen/vcxsrv/releases/latest)
-uses `C:\Program Files\VcXsrv\`, which the app detects automatically.
-Without admin rights, use the no-admin installer and add its folder to your
-user `PATH` or put it under `%LOCALAPPDATA%\Programs\VcXsrv\`. Install the
-64-bit PuTTY MSI from [the official PuTTY page](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)
-for `C:\Program Files\PuTTY\plink.exe` on `PATH`; without admin rights,
-extract the official `putty.zip` and add its folder to your user `PATH`.
+The window opens on your desktop while the terminal remains usable. If Windows Firewall asks about “VcXsrv windows xserver”, Cancel is fine; you can also allow private networks only. X11 traffic stays on this computer (`127.0.0.1`). The in-app guide reports the X server source as bundled.
 
-The app starts VcXsrv itself when needed and can close the process it started
-on exit. Do not start XLaunch. The in-app guide may display “Built in. Nothing
-to install.” even when it has detected a separately installed VcXsrv; its
-status/source text identifies the installation. Windows may ask once whether
-VcXsrv may use the network; allowing private networks only is enough.
+## Older versions (2.0.0 and 2.0.1)
 
-- The application connects to it on `127.0.0.1`, and it accepts only
-  programs that have the application's secret cookie. It is never started
-  with access control off (`-ac`). Windows may ask once whether VcXsrv may use
-  the network; allowing private networks only is enough.
-- When a program's window should open but nothing appears, use **X11 setup
-  guide…** in the connection dialog. It shows the X server's state and the next step.
+These versions required VcXsrv and PuTTY `plink.exe` to be installed separately on Windows. The older steps and screenshots are kept here for users still running those releases. Their forwarded X11 windows also closed by themselves about five seconds after opening, with `X connection to localhost:10.0 broken (explicit kill or server shutdown).` Update to 2.0.2 to fix this defect.
 
 ## Linux: desktop X server
 
@@ -130,6 +111,31 @@ whether your site offers a remote desktop or a web-based alternative.
 
 ### Windows
 
+7. Advanced profile settings include X11 forwarding and Trusted X11
+   ![Advanced profile settings include X11 forwarding and Trusted X11](assets/windows/60-profile-x11-advanced.png)
+
+8. Enable X11 forwarding for the connection
+   ![Enable X11 forwarding for the connection](assets/windows/72-enable-x11-profile.png)
+
+9. Trusted X11 option and its security warning
+   ![Trusted X11 option and its security warning](assets/windows/73-trusted-x11-warning.png)
+
+10. Restricted X11 connection is ready in the embedded terminal
+   ![Restricted X11 connection is ready in the embedded terminal](assets/windows/142-connect-x11-with-plink.png)
+
+11. xclock opens an X window beside the app (the later closure shown was fixed in 2.0.2)
+   ![xclock opens an X window beside the app; closing it breaks the display connection](assets/windows/145-xclock-error.png)
+
+12. The cluster reports that xeyes is not installed
+   ![The cluster reports that xeyes is not installed](assets/windows/144-xeyes-run.png)
+
+13. xeyes without X11 reports that the display cannot open
+   ![xeyes without X11 reports that the display cannot open](assets/windows/87-xeyes-without-x11.png)
+
+### Older Windows setup screenshots (2.0.0 and 2.0.1)
+
+These show the separate VcXsrv and PuTTY setup required by those releases.
+
 1. Official VcXsrv release page
    ![Official VcXsrv release page](assets/windows/63-vcxsrv-download-page.png)
 
@@ -145,29 +151,11 @@ whether your site offers a remote desktop or a web-based alternative.
 5. New PowerShell session resolves the portable plink.exe path
    ![New PowerShell session resolves the portable plink.exe path](assets/windows/134-new-terminal-plink-found.png)
 
-6. X11 guide finds installed VcXsrv and explains server startup
+6. X11 guide detects an installed VcXsrv
    ![X11 guide finds installed VcXsrv and explains server startup](assets/windows/141-x11-guide-ready.png)
 
-7. Advanced profile settings include X11 forwarding and Trusted X11
-   ![Advanced profile settings include X11 forwarding and Trusted X11](assets/windows/60-profile-x11-advanced.png)
-
-8. Enable X11 forwarding for the connection
-   ![Enable X11 forwarding for the connection](assets/windows/72-enable-x11-profile.png)
-
-9. Trusted X11 option and its security warning
-   ![Trusted X11 option and its security warning](assets/windows/73-trusted-x11-warning.png)
-
-10. Restricted X11 connection is ready in the embedded terminal
-   ![Restricted X11 connection is ready in the embedded terminal](assets/windows/142-connect-x11-with-plink.png)
-
-11. xclock opens an X window beside the app; closing it breaks the display connection
-   ![xclock opens an X window beside the app; closing it breaks the display connection](assets/windows/145-xclock-error.png)
-
-12. The cluster reports that xeyes is not installed
-   ![The cluster reports that xeyes is not installed](assets/windows/144-xeyes-run.png)
-
-13. xeyes without X11 reports that the display cannot open
-   ![xeyes without X11 reports that the display cannot open](assets/windows/87-xeyes-without-x11.png)
+7. Startup diagnostics record missing PuTTY and VcXsrv executables on older versions
+   ![Startup diagnostics record the missing PuTTY and VcXsrv executables](assets/windows/124-plink-missing-logs.png)
 
 ### Ubuntu (Linux)
 

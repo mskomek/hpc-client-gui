@@ -7,10 +7,7 @@ yayımlanır. macOS 13 veya daha yenisi gerekir.
 
 ## Sürümün imza durumu
 
-2.0.1 DMG'leri **imzasız ve notarize edilmemiştir**. Gatekeeper ilk açılışı
-engelleyebilir. Sürümde `RELEASE_SECURITY.json` bulunur; diğer sürümlerin imza
-durumu için sürüm metadata'sını kontrol edin. SHA-256 sağlama toplamları ve
-GitHub yapı kanıtı Apple kod imzasının yerini tutmaz.
+DMG'lerin imza ve notarize durumunu [v2.0.2 sürüm sayfasından](https://github.com/mskomek/hpc-client-gui/releases/tag/v2.0.2) ve `RELEASE_SECURITY.json` dosyasından kontrol edin. Gatekeeper ilk açılışı engelleyebilir. SHA-256 sağlama toplamları ve GitHub yapı kanıtı Apple kod imzasının yerini tutmaz.
 
 ## Doğru DMG'yi seçin
 
@@ -52,11 +49,7 @@ gerekir; yalnızca parolalı kimlik doğrulama ile X11 başlatılmaz.
 
 ## Güncelleme ve kaldırma
 
-2.0.1 DMG'leri imzasız ve notarize edilmemiş olduğundan uygulama içi güncelleyici
-bu sürüm için elle kurulum önerir. İşlemci mimarinize uygun DMG'yi indirip
-doğrulayın, yeni uygulamayı Applications içindeki eskisinin üzerine sürükleyin
-ve başlatın. Otomatik paket kurulumu yalnızca imza ve Gatekeeper denetimlerinden
-geçen güncellemelerde sunulur. Kaldırmak için uygulamayı Çöp Kutusu'na taşıyın.
+Güncel sürüm metadata'sı DMG'nin imzasız veya notarize edilmemiş olduğunu bildiriyorsa uygulama içi güncelleyici elle kurulum önerebilir. İşlemci mimarinize uygun DMG'yi indirip doğrulayın, yeni uygulamayı Applications içindeki eskisinin üzerine sürükleyin ve başlatın. Otomatik paket kurulumu yalnızca imza ve Gatekeeper denetimlerinden geçen güncellemelerde sunulur. Kaldırmak için uygulamayı Çöp Kutusu'na taşıyın.
 Kullanıcı verileri `~/Library/Application Support/HPC Client GUI` altında kalır.
 
 Bu proje resmi TRUBA uygulaması değil, istemci tarafı bir araçtır.

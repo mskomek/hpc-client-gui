@@ -2,7 +2,7 @@
 
 > English: [[GUI-Feature-Guide]]
 
-2.0.1 sürümünün masaüstü arayüzü wxPython kullanır. Ana çalışma alanında
+2.0.2 sürümünün masaüstü arayüzü wxPython kullanır. Ana çalışma alanında
 bağlantı profilleri, terminal, uzak dosyalar, işler ve çıktılar, betik
 düzenleyici, eklenti yönetimi, ayarlar, yardım ve tanılama bulunur.
 
@@ -42,7 +42,7 @@ güvenilir araçtır. Bkz. [[Betik Düzenleyici|Script-Editor-TR]] ve
 
 Uygulama menüsünde güncelleme denetimi, Help Center, hızlı tur, log/tanılama
 gönderimi ve About bulunur. Windows ve yazılabilir Linux AppImage kurulumları
-doğrulanmış güncellemeyi uygulama içinden yapabilir. 2.0.1 macOS DMG'leri
+doğrulanmış güncellemeyi uygulama içinden yapabilir. macOS DMG'leri
 imzasız ve notarize edilmemiş olduğundan uygulama elle kuruluma yönlendirir. Bkz.
 [[Yükseltme ve Kaldırma|Upgrading-and-Uninstalling-TR]].
 

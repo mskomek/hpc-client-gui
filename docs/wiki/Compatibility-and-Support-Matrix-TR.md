@@ -2,16 +2,18 @@
 
 > English: [[Compatibility-and-Support-Matrix]]
 
-Geçerli sürüm: **2.0.1**, 17.12.2026 tarihinde yayımlandı.
+Geçerli sürüm: **2.0.2**
+
+v2.0.2 sürümüyle yayımlandı.
 
 ## Platformlar ve paketler
 
 | Platform | Sürüm paketi | Notlar |
 |---|---|---|
 | Windows x64 | `hpc-client-gui_windows_onedir.zip` | Taşınabilir onedir paketi; Python gerekmez. |
-| macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg` | İmzasız ve notarize edilmemiştir; Gatekeeper adımlarını izleyin. |
-| macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | İmzasız ve notarize edilmemiştir; Gatekeeper adımlarını izleyin. |
-| Linux x86_64 | `hpc-client-gui-2.0.1-x86_64.AppImage` | Yayımlanan tek Linux paketi; ARM64 dosyası yoktur. |
+| macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg` | İmza durumunu sürüm güvenlik metadata'sından kontrol edin; gerekirse Gatekeeper adımlarını izleyin. |
+| macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | İmza durumunu sürüm güvenlik metadata'sından kontrol edin; gerekirse Gatekeeper adımlarını izleyin. |
+| Linux x86_64 | `hpc-client-gui-2.0.2-x86_64.AppImage` | Yayımlanan tek Linux paketi; ARM64 dosyası yoktur. |
 | Kaynak kurulumu | `pip install -e .` | Python 3.14.x ve proje bağımlılıkları gerekir. |
 
 Linux'ta kaynaktan kullanım x86_64 üzerinde Ubuntu LTS, Fedora ve openSUSE için
@@ -28,8 +30,8 @@ Linux `.deb` ve Flatpak sürüm paketleri kaldırılmıştır. Sürüm checksum'
 |---|---|---|
 | wxPython masaüstü çalışma zamanı | Paketle gelir | Proje bağımlılıklarından kurulur (`wxPython>=4.3.1`). |
 | Python | Sürüm paketleri için gerekmez | Python 3.14.x. |
-| Windows X sunucusu | 2.0.1 için VcXsrv ayrı kurulur; X11 için uygulama başlatır | Windows X11 kurulum akışıyla ayrıca kurulur. |
-| Windows X11 SSH yardımcısı | PuTTY `plink.exe` ayrıca kurulmalıdır. | PuTTY `plink.exe` ayrıca kurulmalıdır. |
+| Windows X sunucusu | Windows sürüm ZIP'inde paketlidir; X11 için uygulama başlatır | VcXsrv ayrıca kurulmalıdır. |
+| Windows X11 SSH yardımcısı | PuTTY `plink.exe` Windows ZIP paketine dahildir. | PuTTY `plink.exe` ayrıca kurulmalıdır. |
 | Linux X11 | Sistem OpenSSH, yerel X11/XWayland oturumu ve `xauth` | Aynısı. |
 | macOS X11 | XQuartz, `/opt/X11/bin/xauth`, `DISPLAY` ve sistem OpenSSH | Aynısı. |
 
@@ -46,7 +48,7 @@ denetimindedir.
 |---|---|
 | SSH anahtar kimlik doğrulaması | Desteklenir. |
 | Parola kimlik doğrulaması | Normal bağlantılarda desteklenir. macOS X11 başlatma için anahtar veya agent gerekir. |
-| Windows X11 | Ayrı kurulan PuTTY `plink.exe` ve VcXsrv kullanır. |
+| Windows X11 | Paketle gelen PuTTY `plink.exe` ve VcXsrv bileşenlerini kullanır; ayrıca kurulum gerekmez. |
 | Linux X11 | Sistem OpenSSH'sini ve geçerli yerel X11/XWayland oturumunu kullanır. |
 | macOS X11 | Sistem OpenSSH'sini ve XQuartz'u kullanır. |
 | `accept-new` ana makine anahtarı ilkesi | Bilinmeyen anahtar için güvenip kaydet, bir kereliğine güven veya iptal sorar; değişen anahtar reddedilir. |
