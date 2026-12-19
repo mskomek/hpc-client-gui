@@ -2,44 +2,40 @@
 
 > Türkçe: [[Quick-Start-TR]]
 
-This page gets you from a fresh download to a running Slurm job. It follows the
-canonical "first job in 5 minutes" flow in `src/hpc_gui/docs/HELP_en.md`.
+This guide takes you from the 2.0.1 download to submitting a Slurm job. You
+need an account on a Slurm cluster, its hostname, username, and the
+authentication method required by your site.
 
-## 1. Install
+## 1. Download and start
 
-- **Windows:** download the portable ZIP from the
-  [releases page](https://github.com/mskomek/hpc-client-gui/releases), choose
-  **Extract All**, then run `hpc-client-gui.exe`. Python is not required.
-  See [[Installation on Windows|Installation-Windows]].
-- **Linux:** download the x86_64 AppImage, verify its `.sha256`, then run it.
-  See [[Installation on Linux|Installation-Linux]].
-- **From source:** Python 3.14.x, a virtual environment, and
-  `pip install -e .[test]`. See
-  [[Installation from source|Installation-From-Source]].
+- Windows: download `hpc-client-gui_windows_onedir.zip`, extract the complete
+  archive to a writable folder, and run `hpc-client-gui.exe` inside it.
+- Linux x86_64: download `hpc-client-gui-2.0.1-x86_64.AppImage`, verify its
+  `.sha256` sidecar, make it executable, and run it.
+- macOS: download the `arm64` DMG for Apple Silicon or `x86_64` DMG for Intel,
+  verify its sidecar, copy the app to Applications, and open it. These DMGs are
+  unsigned and not notarized; see the macOS installation page for Gatekeeper.
 
-## 2. Connect
+Verify downloads using [[Downloads and Verification|Downloads-and-Verification]].
 
-1. Create a connection profile with your cluster hostname and username.
-2. Choose key-based or password authentication.
-3. Connect. On first connection an unknown host key prompts you to trust and
-   save it, trust it once, or cancel.
+## 2. Create a profile and connect
 
-Details: [[Connecting and Profiles|Connecting-and-Profiles]] and
-[[Security Model|Security-Model]].
+Create a connection profile with the cluster host, SSH port, and account name.
+Select a private key or password as your site requires. On first connection,
+inspect the host-key fingerprint and trust it only if it matches information
+from the cluster administrator. See [[Connecting and Profiles|Connecting-and-Profiles]].
 
-## 3. Copy your inputs to the cluster
+## 3. Upload the script and inputs
 
-Use the remote file manager to upload your script and data. Prefer the scratch
-or project directory for large data and long runs; scratch is periodically
-cleaned by cluster administrators, so keep results you care about in home or
-project storage.
+Open **Files**, navigate to a directory allowed by your cluster, and upload the
+job script and input data. Auto transfer mode converts recognized UTF-8 text
+files between local and remote line endings; choose Binary when bytes and
+checksums must remain identical. See [[File Transfers|File-Transfers]].
 
-Details: [[Remote File Manager|Remote-File-Manager]] and
-[[File Transfers|File-Transfers]].
+## 4. Prepare a batch script
 
-## 4. Write a job script
-
-Create a simple `job.sh` — or start from a bundled template. Example:
+Create `job.sh` locally or on the remote side. Adapt resource requests to your
+site's policy; this generic example is not a cluster allocation guarantee:
 
 ```bash
 #!/bin/bash
@@ -47,35 +43,98 @@ Create a simple `job.sh` — or start from a bundled template. Example:
 #SBATCH --time=00:10:00
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=2G
-
 echo "hello from $(hostname)"
 ```
 
-Templates: [[Job Script Templates|Job-Script-Templates]]. Editing:
-[[Script Editor|Script-Editor]].
+Upload the file if needed, then submit it from the Jobs view or a terminal with
+`sbatch job.sh`. See [[Slurm Jobs|Slurm-Jobs]] and
+[[Job Script Templates|Job-Script-Templates]].
 
-## 5. Submit and watch
+## 5. Follow the job
 
-Submit the script, then follow the job in the jobs view. The equivalent Slurm
-commands are:
+Refresh the queue and open the job's output view to monitor stdout and stderr.
+The cluster controls when the job starts and where its output is written. See
+[[Job Outputs|Job-Outputs]].
 
-```bash
-sbatch job.sh
-squeue -u $USER
-```
+## Need remote graphical windows?
 
-Details: [[Slurm Jobs|Slurm-Jobs]] and [[Job Outputs|Job-Outputs]].
-
-## 6. If something does not work
-
-The interface should stay responsive and write errors to the rotating log at
-`~/.truba_slurm_gui/app.log`. Attach that log when you ask for help.
-
-See [[Troubleshooting|Troubleshooting]] and
-[[Logs and Diagnostics|Logs-and-Diagnostics]].
-
-## Do I need X11?
-
-Only for remote **graphical** applications such as MATLAB or ParaView. Terminal
-workloads — Python scripts, batch solvers, training jobs — do not need it. See
+Enable X11 in that connection profile only when you need a remote GUI program.
+Each OS has different local X server requirements; see
 [[X11 Forwarding|X11-Forwarding]].
+
+## If something fails
+
+Read the in-app error and log, then follow [[Troubleshooting|Troubleshooting]].
+Diagnostics and log locations are in [[Logs and Diagnostics|Logs-and-Diagnostics]].
+
+## Walkthrough screenshots
+
+### Windows
+
+1. GitHub release page with expanded Assets list
+   ![GitHub release page with expanded Assets list](assets/windows/01-release-assets.png)
+
+2. Windows package downloaded from the release
+   ![Windows package downloaded from the release](assets/windows/04-download-windows.png)
+
+3. PowerShell SHA-256 check matches the release sidecar
+   ![PowerShell SHA-256 check matches the release sidecar](assets/windows/06-checksum-evidence.png)
+
+4. English quick-start welcome and main window
+   ![English quick-start welcome and main window](assets/windows/13-first-run.png)
+
+5. New profile form shows required host and optional fields
+   ![New profile form shows required host and optional fields](assets/windows/15-profile-dialog.png)
+
+6. New profile with host, user, port and key-file path filled
+   ![New profile with host, user, port and key-file path filled](assets/windows/17-profile-filled.png)
+
+7. Connected terminal shows the lab host
+   ![Connected terminal shows the lab host](assets/windows/19-connect-result.png)
+
+8. Upload plan targets the project directory
+   ![Upload plan targets the project directory](assets/windows/28-upload-file-completed.png)
+
+9. Remote file context menu offers Submit with sbatch
+   ![Remote file context menu offers Submit with sbatch](assets/windows/35-submit-menu.png)
+
+10. Job 19 reaches COMPLETED
+   ![Job 19 reaches COMPLETED](assets/windows/38-jobs-completed.png)
+
+11. Output viewer shows completed job output
+   ![Output viewer shows completed job output](assets/windows/40-job-output.png)
+
+### Ubuntu (Linux)
+
+1. Official GitHub latest release page
+   ![Official GitHub latest release page](assets/linux/100-release-latest-page.png)
+
+2. Expanded release assets for Ubuntu AppImage
+   ![Expanded release assets for Ubuntu AppImage](assets/linux/101-release-assets-list.png)
+
+3. chmod and checksum verification succeed
+   ![chmod and checksum verification succeed](assets/linux/123-checksum-verify-cli.png)
+
+4. AppImage Properties shows Executable as Program enabled
+   ![AppImage Properties shows Executable as Program enabled](assets/linux/119-appimage-properties-executable.png)
+
+5. First-run quick start welcome
+   ![First-run quick start welcome](assets/linux/01-first-run-welcome.png)
+
+6. Add Connection profile form and default port
+   ![Add Connection profile form and default port](assets/linux/03-add-connection-dialog.png)
+
+7. Save and connect result for example host
+   ![Save and connect result for example host](assets/linux/10-profile-connection-result.png)
+
+8. Local upload file and folder ready
+   ![Local upload file and folder ready](assets/linux/47-transfer-local-files.png)
+
+9. Submit batch job confirmation
+   ![Submit batch job confirmation](assets/linux/17-submit-job-dialog.png)
+
+10. Completed job in Jobs list
+   ![Completed job in Jobs list](assets/linux/19-jobs-list-results.png)
+
+11. Finished job output in Outputs view
+   ![Finished job output in Outputs view](assets/linux/21-output-view.png)

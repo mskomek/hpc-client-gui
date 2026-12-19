@@ -38,15 +38,37 @@ function Get-Sha256Hex([string]$Path) {
 }
 
 $spec = "build/windows/hpc-client-gui.spec"
-Write-Host "Building with PyInstaller spec: $spec"
-pyinstaller -y --clean $spec
-if ($LASTEXITCODE -ne 0) {
-    Write-Warning "Clean build failed, retrying without --clean"
-    pyinstaller -y $spec
-    if ($LASTEXITCODE -ne 0) {
-        throw "PyInstaller build failed."
-    }
+$fetchVcxsrv = Join-Path $PSScriptRoot "fetch_vcxsrv.ps1"
+$fetchPlink = Join-Path $PSScriptRoot "fetch_plink.ps1"
+foreach ($fetchScript in @($fetchVcxsrv, $fetchPlink)) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $fetchScript
+    if ($LASTEXITCODE -ne 0) { throw "Required X11 helper fetch failed: $fetchScript (exit code $LASTEXITCODE)." }
 }
+
+Write-Host "Building with PyInstaller spec: $spec"
+$previousRequireVcxsrv = $env:HPC_REQUIRE_VCXSRV
+$previousRequirePlink = $env:HPC_REQUIRE_PLINK
+$env:HPC_REQUIRE_VCXSRV = "1"
+$env:HPC_REQUIRE_PLINK = "1"
+try {
+    pyinstaller -y --clean $spec
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "Clean build failed, retrying without --clean"
+        pyinstaller -y $spec
+    }
+    $guiBuildExitCode = $LASTEXITCODE
+}
+finally {
+    if ($null -eq $previousRequireVcxsrv) { Remove-Item Env:HPC_REQUIRE_VCXSRV -ErrorAction SilentlyContinue }
+    else { $env:HPC_REQUIRE_VCXSRV = $previousRequireVcxsrv }
+    if ($null -eq $previousRequirePlink) { Remove-Item Env:HPC_REQUIRE_PLINK -ErrorAction SilentlyContinue }
+    else { $env:HPC_REQUIRE_PLINK = $previousRequirePlink }
+}
+if ($guiBuildExitCode -ne 0) { throw "PyInstaller build failed." }
+
+# Enforce the content contract on the exact frozen GUI bundle before packaging.
+python scripts/wx_package_content.py --bundle-dir dist/hpc-client-gui --output build/audit/w16-package-content-windows.json
+if ($LASTEXITCODE -ne 0) { throw "Windows GUI package-content gate failed." }
 
 $cliSpec = "build/windows/hpc-client-cli.spec"
 Write-Host "Building console CLI with PyInstaller spec: $cliSpec"

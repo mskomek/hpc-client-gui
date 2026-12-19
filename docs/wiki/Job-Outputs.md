@@ -76,6 +76,24 @@ hpc-client-gui --profile mycluster files download \
   /scratch/$USER/logs/run_123456.out ./run.out --verify
 ```
 
+## Walkthrough screenshots
+
+### Windows
+
+1. Job details show script, work directory and output path
+   ![Job details show script, work directory and output path](assets/windows/39-job-details.png)
+
+2. Output viewer shows completed job output
+   ![Output viewer shows completed job output](assets/windows/40-job-output.png)
+
+### Ubuntu (Linux)
+
+1. Completed job details and output paths
+   ![Completed job details and output paths](assets/linux/20-job-details.png)
+
+2. Finished job output in Outputs view
+   ![Finished job output in Outputs view](assets/linux/21-output-view.png)
+
 ## See also
 
 [[Slurm Jobs|Slurm-Jobs]] · [[Remote File Manager|Remote-File-Manager]] · [[File Transfers|File-Transfers]]

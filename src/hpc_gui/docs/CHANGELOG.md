@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Windows X11
+- Windows release packages bundle VcXsrv and PuTTY plink, so X11 forwarding works without separate installs.
+
 ## v2.0.1
 
 ### Fixes

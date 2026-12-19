@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
 
+from hpc_gui.services.putty_manager import find_plink_path
+
 
 @dataclass
 class X11Launch:
@@ -44,8 +46,8 @@ def _bundled_ssh() -> Optional[str]:
 
 
 def _bundled_plink() -> Optional[str]:
-    p = _package_root() / "third_party" / "putty" / "plink.exe"
-    return str(p) if p.exists() else None
+    path = find_plink_path(which=lambda _name: None)
+    return str(path) if path is not None else None
 
 
 def _find_ssh_program() -> Optional[str]:
@@ -55,9 +57,8 @@ def _find_ssh_program() -> Optional[str]:
 
 
 def _find_plink_program() -> Optional[str]:
-    if platform.system().lower() == "windows":
-        return _bundled_plink() or shutil.which("plink")
-    return shutil.which("plink")
+    path = find_plink_path()
+    return str(path) if path is not None else None
 
 
 def wrap_remote_cmd_clean_env(cmd: str) -> str:

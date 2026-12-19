@@ -4,6 +4,10 @@
 
 ## Bağlantı formu
 
+Ekran görüntülerinde örnek `my-cluster` profili, `hpc.example.org` ana bilgisayarı
+ve `demo` kullanıcısı görünür. Bunları kendi küme yöneticinizin verdiği değerlerle
+değiştirin; yürüyüşteki uç nokta bir laboratuvar sanal makinesine çözülür ve gerçek bir dış HPC hizmeti olduğunu kanıtlamaz.
+
 | Alan | Notlar |
 |---|---|
 | **Host / IP** | Kümenin oturum açma düğümü |
@@ -24,6 +28,12 @@ iletilerini anlık gösterir — bir bağlantı kurulamadığında ilk bakılaca
 burasıdır.
 
 ## Profil kaydetme
+
+Ubuntu'da kilitli oturum anahtarlığı için GNOME bir kez
+**Authentication required** penceresi gösterebilir. Anahtarlığı açmak
+istemiyorsanız **Cancel** seçin; bu, geçerli oturumda anahtarlığı kilitli tutar.
+SSH kimlik bilgilerinizi değiştirmez. SSH anahtar dosyası kullanan bağlantı,
+oturum anahtarlığı açılmadan kurulabilir.
 
 **Add Connection** iletişim kutusunu açar; **Save** profili saklar,
 **Save & Connect** saklayıp hemen bağlanır. **Edit** var olan bir profili
@@ -91,6 +101,42 @@ hpc-client-gui profile test mycluster
 `profile create` ve `profile update` yalnızca gizli olmayan alanları kabul
 eder; böylece hiçbir parola komut satırında görünmez. `profile delete`, `--yes`
 gerektirir. Bkz. [[CLI Kılavuzu|CLI-Guide-TR]].
+
+## Ekran görüntüleriyle adımlar
+
+### Windows
+
+1. Yeni profil formu zorunlu ana bilgisayar ve isteğe bağlı alanları gösteriyor
+   ![Yeni profil formu zorunlu ana bilgisayar ve isteğe bağlı alanları gösteriyor](assets/windows/15-profile-dialog.png)
+
+2. Türkçe bağlantı profili düzenleyicisi
+   ![Türkçe bağlantı profili düzenleyicisi](assets/windows/100-profile-tr.png)
+
+3. Kaydedilmiş `my-cluster` profili
+   ![Kaydedilmiş `my-cluster` profili](assets/windows/18-profile-saved.png)
+
+4. Bağlı terminal laboratuvar sunucusunu gösteriyor
+   ![Bağlı terminal laboratuvar sunucusunu gösteriyor](assets/windows/19-connect-result.png)
+
+### Ubuntu (Linux)
+
+1. Bağlantı profili formu ve varsayılan bağlantı noktası
+   ![Bağlantı profili formu ve varsayılan bağlantı noktası](assets/linux/03-add-connection-dialog.png)
+
+2. Türkçe bağlantı profili iletişim kutusu
+   ![Türkçe bağlantı profili iletişim kutusu](assets/linux/109-connection-profile-dialog-tr.png)
+
+3. Genişletilmiş SSH gelişmiş ayarları
+   ![Genişletilmiş SSH gelişmiş ayarları](assets/linux/08-profile-advanced-fields.png)
+
+4. Örnek sunucu için kaydet ve bağlan sonucu
+   ![Örnek sunucu için kaydet ve bağlan sonucu](assets/linux/10-profile-connection-result.png)
+
+5. Bağlandı durumu ve uzak terminal
+   ![Bağlandı durumu ve uzak terminal](assets/linux/12-connect-status.png)
+
+6. Kilitli GNOME anahtarlık istemi
+   ![Kilitli GNOME anahtarlık istemi](assets/linux/116-keyring-cancel.png)
 
 ## Ayrıca bkz.
 

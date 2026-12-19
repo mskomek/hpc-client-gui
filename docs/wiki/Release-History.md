@@ -10,9 +10,24 @@ Published artifacts and their release notes are on the
 [releases page](https://github.com/mskomek/hpc-client-gui/releases). The
 current version is **2.0.1**.
 
-This page deliberately does not restate the changelog. A second copy of release
-history drifts from the first, and the copy people happen to read is then
-wrong. Follow the links above.
+## v2.0.1 — 2026-12-17
+
+- Fixed a Windows relaunch loop after in-app updates when the application folder
+  path contains spaces.
+- The Windows update window now shows the version change, file-count progress,
+  restart note, and localized failure/rollback messages.
+
+## v2.0.0 — 2026-12-17
+
+- Introduced the wxPython desktop runtime and Windows in-app update flow.
+- Improved job output tracking, final job status detection, file browsing, and
+  script-editor tab behavior.
+- Published Linux as x86_64 AppImage only; Linux `.deb` and Flatpak release and
+  automatic-update support ended.
+- Improved password prompting and keyboard-interactive SSH authentication.
+- Added plugin compatibility and integrity validation improvements.
+
+See the canonical changelog for the full list of fixes and changes.
 
 ## Two dates worth knowing
 

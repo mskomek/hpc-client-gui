@@ -4,6 +4,7 @@
 
 - [[HPC Client GUI Wiki|Home]]
 - [[Quick Start|Quick-Start]]
+- [[Downloads and Verification|Downloads-and-Verification]]
 - [[Compatibility and Support Matrix|Compatibility-and-Support-Matrix]]
 - [[Cluster Requirements|Cluster-Requirements]]
 - [[FAQ|FAQ]]
@@ -15,6 +16,7 @@
 - [[Installation on macOS|Installation-macOS]]
 - [[Installation from Source|Installation-From-Source]]
 - [[Upgrading and Uninstalling|Upgrading-and-Uninstalling]]
+- [[Where Files Are Stored|Where-Files-Are-Stored]]
 
 **Use**
 
@@ -67,6 +69,7 @@
 
 - [[HPC Client GUI Wiki|Home-TR]]
 - [[Hızlı Başlangıç|Quick-Start-TR]]
+- [[İndirme ve Doğrulama|Downloads-and-Verification-TR]]
 - [[Uyumluluk ve Destek Matrisi|Compatibility-and-Support-Matrix-TR]]
 - [[Küme Gereksinimleri|Cluster-Requirements-TR]]
 - [[SSS|FAQ-TR]]
@@ -78,6 +81,7 @@
 - [[macOS Kurulumu|Installation-macOS-TR]]
 - [[Kaynaktan Kurulum|Installation-From-Source-TR]]
 - [[Yükseltme ve Kaldırma|Upgrading-and-Uninstalling-TR]]
+- [[Dosyaların Saklandığı Yerler|Where-Files-Are-Stored-TR]]
 
 **Kullanım**
 

@@ -2,98 +2,63 @@
 
 > English: [[Compatibility-and-Support-Matrix]]
 
-Geçerli sürüm: **2.0.1**
+Geçerli sürüm: **2.0.1**, 17.12.2026 tarihinde yayımlandı.
 
-Sürüm `pyproject.toml` dosyasından gelir. v2.0.0 17.12.2026 tarihinde
-yayımlandı; kabul kaydı için
-[`V2_RELEASE_STATUS_2.0.0.md`](../v2/V2_RELEASE_STATUS_2.0.0.md) belgesine bakın.
+## Platformlar ve paketler
 
-## Platformlar ve paketleme
-
-| Platform | Biçim | Notlar |
+| Platform | Sürüm paketi | Notlar |
 |---|---|---|
-| Windows 10 / 11 | `hpc-client-gui.exe` içeren taşınabilir ZIP | Python gerekmez |
-| macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg` | 2.0.0 için imzasız DMG; imza/notarizasyon iddiası yok |
-| macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | 2.0.0 için imzasız DMG; imza/notarizasyon iddiası yok |
-| Linux x86_64 | AppImage | Yayımlanan tek Linux paketi; kurulum olmadan çalışır |
-| Tüm desteklenen platformlar | Kaynaktan | Python 3.14.x, `pip install -e .` |
-
-DEB ve Flatpak sürümleri sonlandırılmıştır. Linux ARM64 derlemesi yoktur.
+| Windows x64 | `hpc-client-gui_windows_onedir.zip` | Taşınabilir onedir paketi; Python gerekmez. |
+| macOS 13+ Apple Silicon | `hpc-client-gui_macos_arm64.dmg` | İmzasız ve notarize edilmemiştir; Gatekeeper adımlarını izleyin. |
+| macOS 13+ Intel | `hpc-client-gui_macos_x86_64.dmg` | İmzasız ve notarize edilmemiştir; Gatekeeper adımlarını izleyin. |
+| Linux x86_64 | `hpc-client-gui-2.0.1-x86_64.AppImage` | Yayımlanan tek Linux paketi; ARM64 dosyası yoktur. |
+| Kaynak kurulumu | `pip install -e .` | Python 3.14.x ve proje bağımlılıkları gerekir. |
 
 Linux'ta kaynaktan kullanım x86_64 üzerinde Ubuntu LTS, Fedora ve openSUSE için
 belgelenmiştir. Release iş akışı AppImage CLI smoke testini Ubuntu 24.04, Fedora
 43 ve openSUSE Leap 16.0 üzerinde çalıştırır. Yayımlanan paket biçimi değişse de
-Linux dağıtım uyumluluk kontrolleri test kapsamındadır. Qt platform kitaplıkları
-(`libegl1` sınıfı) artık gerekmez: V2
-üretim çalışma zamanı wxPython'dır (wxWidgets); Qt/PySide6 yalnızca eski
-(legacy) kullanıma yöneliktir (tanıtılmayan `legacy-qt` extrası) ve V2 üretim
-paketinde yer almaz. Linux'ta kaynaktan wxPython derlemek için
-`docs/v2/WX_DEPENDENCY_CLOSURE.md` belgesindeki GTK/WebKit derleme
-bağımlılıkları gerekir.
+Linux dağıtım uyumluluk kontrolleri test kapsamındadır.
 
-## Çalışma zamanı gereksinimleri
+Linux `.deb` ve Flatpak sürüm paketleri kaldırılmıştır. Sürüm checksum'ları için
+[[İndirme ve Doğrulama|Downloads-and-Verification-TR]] sayfasına bakın.
 
-| Gereksinim | Taşınabilir / paketli | Kaynaktan |
+## Çalışma zamanı ve X11 bileşenleri
+
+| Bileşen | Paketli uygulama | Kaynak kurulumu |
 |---|---|---|
-| Python 3.14.x | Gerekmez | Gerekir |
-| wxWidgets çalışma zamanı (wxPython 4.3.1) | Birlikte gelir | `wxPython>=4.3.1` gerekir |
-| Qt/PySide6 | Gönderilmez (yalnızca eski kullanım için `legacy-qt` extrası) | İsteğe bağlı, yalnızca eski kullanım, gerekmez |
-| `plink.exe` (PuTTY) | İsteğe bağlı, yalnızca X11, Windows | İsteğe bağlı, yalnızca X11 |
-| VcXsrv | İsteğe bağlı, yalnızca X11, Windows | İsteğe bağlı, yalnızca X11 |
-| Sistem OpenSSH istemcisi | Windows'ta X11 için kullanılmaz | Linux'ta X11 için gerekir |
-| XQuartz | Gerekmez | Yalnızca macOS X11 için gerekir |
+| wxPython masaüstü çalışma zamanı | Paketle gelir | Proje bağımlılıklarından kurulur (`wxPython>=4.3.1`). |
+| Python | Sürüm paketleri için gerekmez | Python 3.14.x. |
+| Windows X sunucusu | 2.0.1 için VcXsrv ayrı kurulur; X11 için uygulama başlatır | Windows X11 kurulum akışıyla ayrıca kurulur. |
+| Windows X11 SSH yardımcısı | PuTTY `plink.exe` ayrıca kurulmalıdır. | PuTTY `plink.exe` ayrıca kurulmalıdır. |
+| Linux X11 | Sistem OpenSSH, yerel X11/XWayland oturumu ve `xauth` | Aynısı. |
+| macOS X11 | XQuartz, `/opt/X11/bin/xauth`, `DISPLAY` ve sistem OpenSSH | Aynısı. |
 
-## Küme tarafı gereksinimleri
+## Küme gereksinimleri
 
-Uygulama sağlayıcıdan bağımsızdır. SSH erişimi olan, Slurm komutlarının
-bulunduğu (`sbatch`, `squeue`, `sacct`, …) ve — yalnızca uzak grafiksel
-uygulamalara ihtiyaç duyuyorsanız — X11 yönlendirmesine izin verilen her yerde
-çalışır.
+Küme SSH erişimi ve kullandığınız özelliklerin gerektirdiği Slurm komutlarını
+sağlamalıdır. X11 için sunucu tarafında yönlendirme izni ve `xauth` da gerekir.
+Site ilkeleri, tahsisler, modüller ve depolama yolları küme yöneticisinin
+denetimindedir.
 
-Siteniz komut çıktısını değiştiren oturum açma başlıkları veya uyarıları
-yazdırıyorsa, Slurm çıktısının ayrıştırılması bozulabilir. Uygulama tahmin
-yürütmek yerine yumuşak biçimde başarısız olmak ve ayrıntıyı günlüğe yazmak
-üzere yazılmıştır.
+## Bağlantı ve yönlendirme
 
-## Bağlantı ve X11 desteği
+| Senaryo | Davranış |
+|---|---|
+| SSH anahtar kimlik doğrulaması | Desteklenir. |
+| Parola kimlik doğrulaması | Normal bağlantılarda desteklenir. macOS X11 başlatma için anahtar veya agent gerekir. |
+| Windows X11 | Ayrı kurulan PuTTY `plink.exe` ve VcXsrv kullanır. |
+| Linux X11 | Sistem OpenSSH'sini ve geçerli yerel X11/XWayland oturumunu kullanır. |
+| macOS X11 | Sistem OpenSSH'sini ve XQuartz'u kullanır. |
+| `accept-new` ana makine anahtarı ilkesi | Bilinmeyen anahtar için güvenip kaydet, bir kereliğine güven veya iptal sorar; değişen anahtar reddedilir. |
+| `strict` ana makine anahtarı ilkesi | Bilinmeyen anahtarları reddeder; değişen anahtarlar da reddedilir. |
 
-| Senaryo | Durum | Notlar |
-|---|---|---|
-| Anahtar tabanlı kimlik doğrulama | Destekleniyor | Ana oturum yolu |
-| Parola ile kimlik doğrulama | Destekleniyor | Profilde korunarak saklanabilir |
-| plink + VcXsrv ile X11 (Windows) | Önerilen | Windows'ta en güvenilir yol |
-| Anahtarla OpenSSH üzerinden X11 | Destekleniyor | `ssh -X/-Y` kullanır |
-| Parolayla OpenSSH üzerinden X11 | Sınırlı | Gizli TTY istemleri kilitleyebilir; plink tercih edilir |
-| macOS X11 ve parola | Sınırlı | SSH anahtarı veya agent gerekir; yalnızca parolalı X11 başlatılmaz |
-| Ana bilgisayar anahtarı ilkesi `accept-new` | Destekleniyor | Bilinmeyen anahtarlar için güvenip kaydet, bir kerelik güven veya iptal sorulur |
-| Ana bilgisayar anahtarı ilkesi `strict` | Destekleniyor | Bilinmeyen anahtarlar reddedilir; değişen anahtarlar her zaman reddedilir |
+## Bilinen sınırlar
 
-Kaydedilen ana bilgisayar anahtarları `~/.truba_slurm_gui/known_hosts` dosyasına
-yazılır.
+- Slurm çıktısı, siteye özgü oturum başlıkları ve komut çıktısı nedeniyle değişebilir.
+- X11 yanıt süresi ağ gecikmesine ve bant genişliğine bağlıdır.
+- X11 etkileşimli iş davranışı sitenin Slurm yapılandırmasına bağlıdır; etkileşimli
+  tahsisler için sitenin belgelemiş olduğu yöntemi kullanın.
 
-## Bilinen sınırlamalar
-
-- Kullanıcı deneyimi öncelikli olarak Windows içindir.
-- Slurm çıktısının ayrıştırılması site özelleştirmesine göre değişir.
-- X11 yanıt süresi büyük ölçüde ağ kalitesine bağlıdır.
-
-Ayrıca bkz. [[Windows Kurulumu|Installation-Windows-TR]],
-[[Linux Kurulumu|Installation-Linux-TR]] ve
-[[macOS Kurulumu|Installation-macOS-TR]],
-[[X11 Yönlendirme|X11-Forwarding-TR]].
-
-## Dondurulmuş sürüm adayı 1.5.9 (W57.4 son destek beyanı)
-
-Bu bölüm W11'e devredilen dondurulmuş aday için bağlayıcıdır; yukarıdaki
-platform tablosu projenin üretebildiği sürüm *setini* anlatır.
-
-| Kalem | Bu aday için durum | Kanıt |
-|---|---|---|
-| Windows 10/11 AMD64, taşınabilir `hpc-client-gui.exe` (SHA-256 `B3019DEA16783C8AB859FA36D2B0FEF2FB70DB075633E54EB0F36587295374FD`) | **Destekleniyor** | birebir artefakt üzerinde paket smoke 20/20; W57.1 paket fonksiyonel tekrar 110/110; LOCAL_REAL Hyper-V küme `lab-test` LOCAL_REAL_READY (0 hata) |
-| GUI çalışma zamanı | **wxPython 4.3.1 (wx V2)**; Qt/PySide6 pakette yok | pakette sıfır Qt dosyası (freeze beyanı) |
-| Küme tarafı | SSH/SFTP + Slurm (`sbatch`/`squeue`/`sacct`/`scancel`) | LOCAL_REAL lab: SSH, SFTP gidiş-dönüş, sbatch, iptal, ortak home |
-| macOS (Apple Silicon / Intel) DMG | **Bu adayın parçası değil** | bu freeze için macOS artefaktı üretilmedi/sınanmadı |
-| Linux AppImage | **Bu adayın parçası değil** | bu freeze için Linux artefaktı üretilmedi/sınanmadı |
-| Kaynaktan (Python 3.14.x) | Yalnız geliştirici kullanımı, sürüm artefaktı değil | W57.4 raporundaki tam otomatik test takımı |
-
-Artefakttaki her bayt değişikliği yeni bir SHA-256 üretir ve bu beyanı geçersiz kılar.
+Bkz. [[Windows Kurulumu|Installation-Windows-TR]],
+[[Linux Kurulumu|Installation-Linux-TR]], [[macOS Kurulumu|Installation-macOS-TR]]
+ve [[X11 Yönlendirme|X11-Forwarding-TR]].

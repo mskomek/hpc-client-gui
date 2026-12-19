@@ -77,6 +77,17 @@ def make_bundle(
         vcxsrv = internal / "third_party" / "vcxsrv" / "vcxsrv.exe"
         vcxsrv.parent.mkdir(parents=True, exist_ok=True)
         vcxsrv.write_bytes(b"vcxsrv")
+    if with_vcxsrv or _host_target_platform() == "windows":
+        plink = internal / "third_party" / "putty" / "plink.exe"
+        plink.parent.mkdir(parents=True, exist_ok=True)
+        plink.write_bytes(b"plink")
+        for rel in content.WINDOWS_ONLY_LICENSE_NAMES:
+            source = root / rel
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_bytes(b"license")
+            packaged = internal / rel
+            packaged.parent.mkdir(parents=True, exist_ok=True)
+            packaged.write_bytes(b"license")
     (bundle / EXE).write_bytes(exe_bytes)
     _asset_tree(root)
     i18n = internal / "hpc_gui" / "i18n"
@@ -242,6 +253,14 @@ def test_vcxsrv_required_on_windows_bundle(tmp_path):  # REQ-X11P4-VCXSRV-WINDOW
     assert evidence["checks"]["vcxsrv_bundle"] == "PASS"
 
 
+def test_stray_top_level_vcxsrv_fails_on_windows(tmp_path):
+    bundle = make_bundle(tmp_path, with_vcxsrv=True)
+    (bundle / "_internal" / "vcxsrv.exe").write_bytes(b"vcxsrv")
+    evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform="windows")
+    assert evidence["checks"]["vcxsrv_bundle"] == "FAIL"
+    assert "stray" in evidence["details"]["vcxsrv_bundle"]
+
+
 def test_vcxsrv_absent_passes_on_linux_and_macos(tmp_path):  # REQ-X11P4-VCXSRV-NONWINDOWS
     for plat in ("linux", "macos"):
         root = tmp_path / plat
@@ -258,3 +277,38 @@ def test_vcxsrv_present_fails_on_linux(tmp_path):  # NEG-X11P4-VCXSRV-LINUX
     evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform="linux")
     assert evidence["result"] == "FAIL"
     assert evidence["checks"]["vcxsrv_bundle"] == "FAIL"
+
+
+def test_plink_required_on_windows_and_absent_on_other_platforms(tmp_path):
+    bundle = make_bundle(tmp_path, with_vcxsrv=True)
+    plink = bundle / "_internal" / "third_party" / "putty" / "plink.exe"
+    plink.unlink()
+    evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform="windows")
+    assert evidence["result"] == "FAIL"
+    assert evidence["checks"]["plink_bundle"] == "FAIL"
+    plink.write_bytes(b"plink")
+    for plat in ("linux", "macos"):
+        evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform=plat)
+        assert evidence["checks"]["plink_bundle"] == "FAIL"
+        plink.unlink()
+        evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform=plat)
+        assert evidence["checks"]["plink_bundle"] == "PASS"
+        plink.write_bytes(b"plink")
+
+
+def test_windows_license_gate_requires_putty_text_in_source_and_bundle(tmp_path):
+    bundle = make_bundle(tmp_path, with_vcxsrv=True)
+    license_path = tmp_path / "third_party_licenses" / "putty-MIT.txt"
+    packaged_license = bundle / "_internal" / "third_party_licenses" / "putty-MIT.txt"
+    packaged_license.unlink()
+    evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform="windows")
+    assert evidence["checks"]["docs_and_licenses"] == "FAIL"
+    license_path.write_text("MIT license", encoding="utf-8")
+    evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform="windows")
+    assert evidence["checks"]["docs_and_licenses"] == "FAIL"
+    packaged_license.write_text("MIT license", encoding="utf-8")
+    evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform="windows")
+    assert evidence["checks"]["docs_and_licenses"] == "PASS"
+    license_path.unlink()
+    evidence = content.check_bundle(bundle, source_root=tmp_path, target_platform="windows")
+    assert evidence["checks"]["docs_and_licenses"] == "FAIL"

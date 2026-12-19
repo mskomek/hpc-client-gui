@@ -35,8 +35,9 @@ Exactly three things, all initiated by you:
 2. **A diagnostic bundle** you export from the send-logs dialog.
 3. **Log text you copy** to the clipboard from that dialog.
 
-Optional X11 helpers (plink, VcXsrv) are downloaded only after you approve the
-download.
+The 2.0.1 Windows ZIP does not bundle VcXsrv or PuTTY `plink.exe`; it includes
+their license texts only. Install both separately for Windows X11 use. Source
+build tooling can download a VcXsrv installer for its build process.
 
 ## What a diagnostic bundle contains
 

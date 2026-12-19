@@ -8,10 +8,10 @@ aynı uygulamayı ve aynı komut satırı arayüzünü verir.
 ## Gereksinimler
 
 - Python 3.14.x (`requires-python = "==3.14.*"`).
-- Linux'ta PySide6'nın ihtiyaç duyduğu Qt platform kitaplıkları
-  (Ubuntu/Debian'da `libegl1`, Fedora ve openSUSE'de dağıtımın karşılığı).
-- İsteğe bağlı, yalnızca X11 için: Windows'ta `plink.exe` ve VcXsrv, Linux'ta
-  sistem OpenSSH istemcisi.
+- Proje bağımlılıklarıyla kurulan wxPython 4.3.1 veya üzeri.
+- X11 isteğe bağlıdır: Linux'ta yerel X sunucusu ve `xauth`; macOS'ta XQuartz
+  gerekir. Windows paketinin X11 yardımcı kurulum akışını kullanır. Bkz.
+  [[X11 Yönlendirme|X11-Forwarding-TR]].
 
 ## Windows
 
@@ -51,10 +51,10 @@ Yardım çıktısında görünen program adı `hpc-client-gui` şeklindedir. Bkz
 
 ## Masaüstü uygulamasını başsız çalıştırma
 
-Otomatik denetimler için Qt'nin offscreen platformu pencere açılmasını önler:
+Pencere açmadan CLI kullanmak için bir CLI alt komutu çalıştırın:
 
 ```bash
-QT_QPA_PLATFORM=offscreen python -m hpc_gui --help
+python -m hpc_gui --help
 ```
 
 ## Sonraki adımlar

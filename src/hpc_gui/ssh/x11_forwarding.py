@@ -33,6 +33,7 @@ _AUTH_NAME = b"MIT-MAGIC-COOKIE-1"
 _SETUP_TIMEOUT_SECONDS = 10.0
 _BRIDGE_IO_TIMEOUT_SECONDS = 2.0
 _PUMP_JOIN_TIMEOUT_SECONDS = 5.0
+_PUMP_POLL_SECONDS = 0.25
 _CLOSE_JOIN_TIMEOUT_SECONDS = 2.0
 
 _forwarder_registry_lock = threading.Lock()
@@ -329,12 +330,17 @@ class X11Forwarder:
         second = threading.Thread(target=sock_to_channel, daemon=True)
         first.start()
         second.start()
-        first.join(timeout=_PUMP_JOIN_TIMEOUT_SECONDS)
+        # Keep the bridge open for as long as the X client lives: wait until
+        # either direction ends or the forwarder is closed. (A timed join here
+        # cut every X11 program off a few seconds after it started.)
+        while not stop.is_set() and not self._stop.is_set():
+            stop.wait(_PUMP_POLL_SECONDS)
         stop.set()
         try:
             sock.shutdown(socket.SHUT_RDWR)
         except OSError:
             pass
+        first.join(timeout=_PUMP_JOIN_TIMEOUT_SECONDS)
         second.join(timeout=_PUMP_JOIN_TIMEOUT_SECONDS)
         try:
             channel.close()

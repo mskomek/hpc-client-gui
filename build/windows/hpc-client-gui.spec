@@ -74,6 +74,18 @@ elif os.environ.get("HPC_REQUIRE_VCXSRV") == "1":
 else:
     print("[spec] warning: this build has no embedded X server (third_party/vcxsrv/vcxsrv.exe not found).")
 
+PUTTY_DIR = REPO_ROOT / "third_party" / "putty"
+PLINK_EXE = PUTTY_DIR / "plink.exe"
+if PLINK_EXE.is_file():
+    datas.append((str(PUTTY_DIR), "third_party/putty"))
+elif os.environ.get("HPC_REQUIRE_PLINK") == "1":
+    raise SystemExit(
+        "[spec] PuTTY plink bundle missing: third_party/putty/plink.exe not found. "
+        "Run scripts/fetch_plink.ps1 before the release GUI build."
+    )
+else:
+    print("[spec] warning: this build has no bundled PuTTY plink.exe.")
+
 # W56 RUNTIME-DEPENDENCY-001 re-audit (V2 runtime decision
 # docs/decisions/V2_RUNTIME_DECISION.md): wx is the V2 production runtime and
 # Qt/PySide6 is legacy-only, not shipped in the V2 production package. The
@@ -144,6 +156,15 @@ _excluded = [entry for entry in a.datas + a.binaries if not _keep_entry(entry)]
 a.datas = [entry for entry in a.datas if _keep_entry(entry)]
 a.binaries = [entry for entry in a.binaries if _keep_entry(entry)]
 _report_savings("post-analysis", _excluded)
+
+# VcXsrv's DLLs (for example swrast_dri.dll) import from vcxsrv.exe, so
+# PyInstaller's dependency analysis copies a second vcxsrv.exe to the top of
+# _internal. The real one lives in third_party/vcxsrv with its data files;
+# drop the stray top-level copy.
+_stray_vcxsrv = [entry for entry in a.binaries if entry[0].replace("\\", "/").lower() == "vcxsrv.exe"]
+a.binaries = [entry for entry in a.binaries if entry not in _stray_vcxsrv]
+if _stray_vcxsrv:
+    print("[spec] dropped stray top-level vcxsrv.exe collected by dependency analysis")
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 

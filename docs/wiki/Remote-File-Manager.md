@@ -6,10 +6,6 @@ Two panels side by side: **Local** on one side, the remote directory on the
 other. Transfers between them are covered in [[File Transfers|File-Transfers]];
 this page is about browsing and manipulating files.
 
-![Remote File Manager](https://raw.githubusercontent.com/wiki/mskomek/hpc-client-gui/assets/file-manager.png)
-
-*The local panel on the left, the remote directory on the right, and the transfer queue below.*
-
 ## Navigating
 
 **Back**, **Up**, and **Refresh** move through the tree, with **Drives** for
@@ -117,6 +113,42 @@ hpc-client-gui --profile mycluster files rm /scratch/$USER/old --recursive --yes
 ```
 
 See [[CLI Guide|CLI-Guide]].
+
+## Walkthrough screenshots
+
+### Windows
+
+1. Local and remote panes with transfer queue
+   ![Local and remote panes with transfer queue](assets/windows/21-files-tab.png)
+
+2. Remote project directory contents
+   ![Remote project directory contents](assets/windows/22-remote-project.png)
+
+3. Create a remote folder
+   ![Create a remote folder](assets/windows/23-new-folder-dialog.png)
+
+4. New remote folder appears
+   ![New remote folder appears](assets/windows/24-created-folder.png)
+
+5. File context menu includes submit, edit, download and lint actions
+   ![File context menu includes submit, edit, download and lint actions](assets/windows/25-file-context-menu.png)
+
+### Ubuntu (Linux)
+
+1. Local and remote file panes
+   ![Local and remote file panes](assets/linux/14-files-tab.png)
+
+2. Remote project directory contents
+   ![Remote project directory contents](assets/linux/15-files-project.png)
+
+3. Create a new remote folder
+   ![Create a new remote folder](assets/linux/52-new-remote-folder.png)
+
+4. Remote pane after folder creation
+   ![Remote pane after folder creation](assets/linux/53-remote-folder-created.png)
+
+5. Remote file context actions including Submit with sbatch
+   ![Remote file context actions including Submit with sbatch](assets/linux/16-files-context-menu.png)
 
 ## See also
 

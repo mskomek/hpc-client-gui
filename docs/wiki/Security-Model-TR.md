@@ -71,11 +71,12 @@ Komut satırında bu, `files rm`, `jobs submit`, `jobs cancel` ve
 
 ## İsteğe bağlı yardımcılar
 
-Windows X11 yolu `plink.exe` ve VcXsrv kullanır; ikisi de uygulamayla birlikte
-gelmez. Yalnızca indirmeyi onayladıktan sonra indirilirler ya da kendiniz
-kurabilirsiniz. X11 yardımcı süreçleri uygulama kapanırken temizlenir ve
-sahipsiz kalan süreçler çalışır durumda bırakılmak yerine savunmacı biçimde
-ele alınır. Bkz. [[X11 Yönlendirme|X11-Forwarding-TR]].
+2.0.1 Windows ZIP'i VcXsrv veya PuTTY `plink.exe` içermez; X11 için ikisini
+ayrıca kurun. Uygulamanın başlattığı X sunucusu loopback'e bağlanır ve erişim
+çerezi kullanır; erişim denetimi kapatılmaz. X11 yardımcı süreçleri
+uygulama kapanırken temizlenir, sahipsiz süreçler de çalışır durumda
+bırakılmamaları için savunmacı biçimde ele alınır. Bkz.
+[[X11 Yönlendirme|X11-Forwarding-TR]].
 
 ## Güvenlik açığı bildirimi
 

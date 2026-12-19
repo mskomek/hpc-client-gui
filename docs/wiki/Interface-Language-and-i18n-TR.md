@@ -8,8 +8,8 @@ başarısız olur.
 
 ## Dil seçme
 
-Dili uygulama içinde seçin; seçim hemen etkili olur — açık pencereler yeniden
-başlatma gerektirmeden yeniden çevrilir.
+Ana menüden **Language → English** veya **Language → Türkçe** seçin. Seçim
+hemen etkili olur; açık pencereler yeniden başlatma gerektirmeden çevrilir.
 
 Seçiminiz `~/.truba_slurm_gui/language.json` dosyasında saklanır ve bir sonraki
 açılışta yeniden kullanılır. Henüz bir şey saklanmamışken, ilk çalıştırmada
@@ -59,6 +59,60 @@ karşılığı vardır ve bunu `scripts/check_wiki.py` denetler.
 Bugün yalnızca Türkçe ve İngilizce desteklenir. Başka bir dil eklemek, tam
 anahtar kapsamına sahip yeni bir katalog ve çevrilmiş bir wiki aynası
 gerektirir — bir yapılandırma değişikliği değil, önemli bir katkıdır.
+
+## Ekran görüntüleriyle adımlar
+
+### Windows
+
+1. Dil menüsü English ve Türkçe seçenekleri sunuyor
+   ![Dil menüsü English ve Türkçe seçenekleri sunuyor](assets/windows/95-language-menu.png)
+
+2. Türkçe ana pencere
+   ![Türkçe ana pencere](assets/windows/96-main-tr.png)
+
+3. Türkçe Dosyalar sekmesi
+   ![Türkçe Dosyalar sekmesi](assets/windows/97-files-tr.png)
+
+4. Türkçe İşler sekmesi
+   ![Türkçe İşler sekmesi](assets/windows/98-jobs-tr.png)
+
+5. Türkçe Terminal sekmesi
+   ![Türkçe Terminal sekmesi](assets/windows/99-terminal-tr.png)
+
+6. Türkçe bağlantı profili düzenleyicisi
+   ![Türkçe bağlantı profili düzenleyicisi](assets/windows/100-profile-tr.png)
+
+7. Türkçe Ayarlar iletişim kutusu
+   ![Türkçe Ayarlar iletişim kutusu](assets/windows/103-settings-tr.png)
+
+8. Türkçe Eklenti Yöneticisi
+   ![Türkçe Eklenti Yöneticisi](assets/windows/105-plugin-manager-tr.png)
+
+### Ubuntu (Linux)
+
+1. Türkçe ana pencere
+   ![Türkçe ana pencere](assets/linux/108-main-window-tr.png)
+
+2. Türkçe bağlantı profili iletişim kutusu
+   ![Türkçe bağlantı profili iletişim kutusu](assets/linux/109-connection-profile-dialog-tr.png)
+
+3. Türkçe Dosyalar sekmesi
+   ![Türkçe Dosyalar sekmesi](assets/linux/110-files-tr.png)
+
+4. Türkçe İşler görünümü
+   ![Türkçe İşler görünümü](assets/linux/111-jobs-tr.png)
+
+5. Türkçe Terminal kontrolleri
+   ![Türkçe Terminal kontrolleri](assets/linux/112-terminal-tr.png)
+
+6. Türkçe Ayarlar ilk ekranı
+   ![Türkçe Ayarlar ilk ekranı](assets/linux/113-settings-tr.png)
+
+7. Türkçe Eklenti Yöneticisi
+   ![Türkçe Eklenti Yöneticisi](assets/linux/114-plugin-manager-tr.png)
+
+8. Türkçe X11 kurulum kılavuzu
+   ![Türkçe X11 kurulum kılavuzu](assets/linux/115-x11-setup-dialog-tr.png)
 
 ## Ayrıca bkz.
 

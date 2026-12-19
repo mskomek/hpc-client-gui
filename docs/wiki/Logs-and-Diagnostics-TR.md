@@ -4,6 +4,11 @@
 
 ## Günlük nerede
 
+Günlükler sekmesine gitmek için **Help → Send Logs / Diagnostics** menü yolunu
+kullanın. Sekmedeki düğmeler **Copy**, **Copy Path**, **Open Folder**,
+**Diagnostics Bundle** ve **Refresh** adlarını taşır. **Copy Path** tam `app.log`
+yolunu panoya kopyalar; **Open Folder** `.truba_slurm_gui` klasörünü açar.
+
 ```text
 ~/.truba_slurm_gui/app.log
 ```
@@ -71,6 +76,39 @@ Bkz. [[CLI Kılavuzu|CLI-Guide-TR]].
 Günlük gönderme iletişim kutusu, bir bildirime ekleyebileceğiniz maskelenmiş
 bir tanılama paketi toplar. Bkz.
 [[Çökme Raporları ve Günlük Gönderme|Crash-Reports-and-Send-Logs-TR]].
+
+## Ekran görüntüleriyle adımlar
+
+### Windows
+
+1. Yardım menüsü Günlükleri / Tanılamayı Gönder seçeneğini sunuyor
+   ![Yardım menüsü Günlükleri / Tanılamayı Gönder seçeneğini sunuyor](assets/windows/106-help-menu.png)
+
+2. Günlükleri / Tanılamayı Gönder Günlükler sekmesini açıyor
+   ![Günlükleri / Tanılamayı Gönder Günlükler sekmesini açıyor](assets/windows/107-send-diagnostics-dialog.png)
+
+3. Tanı Paketi bir çıktı klasörü istiyor
+   ![Tanı Paketi bir çıktı klasörü istiyor](assets/windows/108-diagnostics-bundle.png)
+
+4. Uygulama veri klasöründe günlükler, ayarlar, eklentiler ve X11 verileri var
+   ![Uygulama veri klasöründe günlükler, ayarlar, eklentiler ve X11 verileri var](assets/windows/109-user-data-folder.png)
+
+### Ubuntu (Linux)
+
+1. Günlükler sekmesi ve tanı kontrolleri
+   ![Günlükler sekmesi ve tanı kontrolleri](assets/linux/95-logs-tab.png)
+
+2. Günlükleri Gönder / Tanılama menü seçeneği
+   ![Günlükleri Gönder / Tanılama menü seçeneği](assets/linux/96-help-diagnostics-menu.png)
+
+3. Tanılama dışa aktarımı için klasör seçme
+   ![Tanılama dışa aktarımı için klasör seçme](assets/linux/97-send-logs-dialog.png)
+
+4. OUTPUT içine tanılama paketi oluşturuldu
+   ![OUTPUT içine tanılama paketi oluşturuldu](assets/linux/98-diagnostics-export-result.png)
+
+5. Ayarlar, günlükler ve eklentilerle uygulama veri klasörü
+   ![Ayarlar, günlükler ve eklentilerle uygulama veri klasörü](assets/linux/99-app-data-folder.png)
 
 ## Ayrıca bkz.
 

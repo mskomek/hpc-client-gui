@@ -5,7 +5,7 @@
 Kanonik kaynak olan `src/hpc_gui/docs/ARCHITECTURE.md` dosyasının özeti.
 
 Uygulama, SSH ve Slurm iş akışları için yazılmış, dış yardımcılar aracılığıyla
-isteğe bağlı X11 desteği sunan bir **PySide6 masaüstü programıdır**. Ürün
+isteğe bağlı X11 desteği sunan bir **wxPython masaüstü programıdır**. Ürün
 döngüsü şudur: başlat, uzak oturumu kur veya yeniden kullan, uzak içeriği gez
 ya da düzenle, Slurm betiklerini hazırla veya gönder, kuyruk ve muhasebe
 durumunu gözle, tanılama ile günlükleri incele.
@@ -36,7 +36,7 @@ Aralarında çatışma olduğunda projenin çözdüğü sıra:
 
 ## Tasarım kuralları
 
-- **Qt katmanını ince tutun.** Mantık bir bileşenin dışında test edilebiliyorsa
+- **Arayüz katmanını ince tutun.** Mantık bir bileşenin dışında test edilebiliyorsa
   bileşenden çıkarıp bir servise taşıyın.
 - **Uzun süren işi arayüz iş parçacığından uzak tutun.** Oturum, aktarım ve
   süreç işleri eşzamansız çalışır; pencere ağ üzerinde asla bloke olmaz.

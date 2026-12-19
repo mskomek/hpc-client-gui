@@ -76,6 +76,24 @@ hpc-client-gui --profile mycluster files download \
   /scratch/$USER/logs/run_123456.out ./run.out --verify
 ```
 
+## Ekran görüntüleriyle adımlar
+
+### Windows
+
+1. İş ayrıntıları betiği, çalışma dizinini ve çıktı yolunu gösteriyor
+   ![İş ayrıntıları betiği, çalışma dizinini ve çıktı yolunu gösteriyor](assets/windows/39-job-details.png)
+
+2. Çıktı görüntüleyici tamamlanan iş çıktısını gösteriyor
+   ![Çıktı görüntüleyici tamamlanan iş çıktısını gösteriyor](assets/windows/40-job-output.png)
+
+### Ubuntu (Linux)
+
+1. Tamamlanmış iş ayrıntıları ve çıktı yolları
+   ![Tamamlanmış iş ayrıntıları ve çıktı yolları](assets/linux/20-job-details.png)
+
+2. Çıktılar görünümünde bitmiş iş çıktısı
+   ![Çıktılar görünümünde bitmiş iş çıktısı](assets/linux/21-output-view.png)
+
 ## Ayrıca bkz.
 
 [[Slurm İşleri|Slurm-Jobs-TR]] · [[Uzak Dosya Yöneticisi|Remote-File-Manager-TR]] · [[Dosya Aktarımları|File-Transfers-TR]]
