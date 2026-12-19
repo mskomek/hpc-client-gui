@@ -70,8 +70,7 @@ refuses and exits `2`. The graphical interface asks in a dialog.
 
 ## Optional helpers
 
-The 2.0.1 Windows ZIP does not bundle VcXsrv or PuTTY `plink.exe`; install
-both separately for X11. The app binds the X server it starts to loopback and
+The 2.0.2 Windows ZIP bundles VcXsrv and PuTTY `plink.exe`; no separate install is needed for X11. The app binds the X server it starts to loopback and
 uses an access cookie; it does not disable access control. X11 helper processes are cleaned
 up when the application exits, and orphaned processes are handled defensively.
 See

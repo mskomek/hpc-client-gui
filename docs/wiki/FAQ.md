@@ -45,8 +45,7 @@ workloads — Python scripts, batch solvers, training jobs — do not need it.
 
 ## Why does X11 work differently on Windows and Linux?
 
-They use genuinely different mechanisms. Windows runs `plink.exe -X` with
-VcXsrv as the X server; Linux uses the system OpenSSH client (`ssh -X/-Y`).
+They use genuinely different mechanisms. Windows runs the bundled `plink.exe -X` with bundled VcXsrv; Linux uses the system OpenSSH client (`ssh -X/-Y`).
 Neither Windows helper is used on Linux. See
 [[X11 Forwarding|X11-Forwarding]].
 

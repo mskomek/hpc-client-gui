@@ -2,7 +2,7 @@
 
 > Türkçe: [[Home-TR]]
 
-HPC Client GUI 2.0.1 is a wxPython desktop client for SSH, Slurm, remote files,
+HPC Client GUI 2.0.2 is a wxPython desktop client for SSH, Slurm, remote files,
 and optional X11 forwarding. It runs on your computer and connects to clusters;
 it does not change cluster configuration.
 

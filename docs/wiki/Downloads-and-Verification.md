@@ -2,13 +2,13 @@
 
 > Türkçe: [[Downloads-and-Verification-TR]]
 
-The 2.0.1 release is published on [GitHub Releases](https://github.com/mskomek/hpc-client-gui/releases/tag/v2.0.1).
+The [v2.0.2 release page](https://github.com/mskomek/hpc-client-gui/releases/tag/v2.0.2) lists Windows, Linux, and macOS artifacts and their `.sha256` sidecars.
 Choose the artifact for your operating system and CPU:
 
 | Platform | Asset |
 |---|---|
 | Windows x64 | `hpc-client-gui_windows_onedir.zip` |
-| Linux x86_64 | `hpc-client-gui-2.0.1-x86_64.AppImage` |
+| Linux x86_64 | `hpc-client-gui-2.0.2-x86_64.AppImage` |
 | macOS Apple Silicon | `hpc-client-gui_macos_arm64.dmg` |
 | macOS Intel | `hpc-client-gui_macos_x86_64.dmg` |
 
@@ -23,7 +23,7 @@ Compare the printed hash with the value in the ZIP's `.sha256` file. On Linux
 or macOS, use the matching command:
 
 ```bash
-sha256sum -c hpc-client-gui-2.0.1-x86_64.AppImage.sha256
+sha256sum -c hpc-client-gui-2.0.2-x86_64.AppImage.sha256
 ```
 
 macOS sidecars can be checked with `shasum -a 256 -c <filename>.sha256`.
@@ -35,8 +35,8 @@ also need to assess origin and signing status.
 Other release files include `MANIFEST.json` (artifact inventory and hashes),
 `SBOM.cdx.json` (software bill of materials), `UPDATE_METADATA.json` and
 `RELEASE_SECURITY.json`, release notes, changelog, licenses, and smoke reports.
-The macOS DMGs in 2.0.1 are unsigned and not notarized. A checksum does not
-make them Apple-signed. See [[Installation on macOS|Installation-macOS]].
+Check the release page security metadata for macOS signing status. A checksum does not
+make a DMG Apple-signed. See [[Installation on macOS|Installation-macOS]].
 
 ## Walkthrough screenshots
 

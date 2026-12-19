@@ -26,11 +26,9 @@ may not understand configuration written by a newer one. Move
 `~/.truba_slurm_gui/config.json` aside and let the application recreate it —
 you will need to re-enter your profiles.
 
-**Windows X11 repeatedly relaunches the app.** Version 2.0.1 fixes this when
-the application folder path contains spaces. Update to 2.0.1.
+**Windows X11 repeatedly relaunches the app.** This issue was fixed in 2.0.1. Update to 2.0.2 for the current release.
 
-**An X11 window closes after about five seconds.** This is a known defect of
-versions 2.0.0 and 2.0.1; see [[X11 Forwarding|X11-Forwarding]], section “Known issue in 2.0.0 and 2.0.1”.
+**An X11 window closes after about five seconds.** This defect affected 2.0.0 and 2.0.1 and is fixed in 2.0.2. Update the app; see [[X11 Forwarding|X11-Forwarding]] for the older-version details.
 
 ## Connection fails
 
@@ -107,9 +105,7 @@ profile/session, or the cluster rejected forwarding. Check the `[X11]` status
 line, enable X11 in the profile, and confirm the site permits SSH X11
 forwarding.
 
-**`Error: Can't open display:` or no window appears.** On Windows 2.0.1,
-install PuTTY's `plink.exe` and VcXsrv separately; the app's X11 setup guide
-reports whether they are detected. On Linux, confirm system OpenSSH, local
+**`Error: Can't open display:` or no window appears.** On Windows 2.0.2, no separate X11 software is needed: the ZIP bundles VcXsrv and `plink.exe`. Enable X11 in the profile and connect; see [[X11 Forwarding|X11-Forwarding]]. On Linux, confirm system OpenSSH, local
 `DISPLAY`, and `xauth`; on macOS confirm XQuartz, `/opt/X11/bin/xauth`, and
 `DISPLAY`. The cluster also needs `xauth` and permission for X11 forwarding.
 
@@ -123,8 +119,7 @@ for a high-latency link. See [[X11 Forwarding|X11-Forwarding]].
 
 ## Still stuck
 
-**Help Center search shows an error in 2.0.1.** Use the matching wiki page
-directly; the in-app X11 search may fail to find a packaged help document.
+**Help Center search shows an error.** This issue in packaged builds is fixed in 2.0.2; update the app.
 
 Export a diagnostic bundle, read it, and attach it to an issue. For anything
 with security impact use the private reporting channel instead. See
@@ -137,9 +132,6 @@ with security impact use the private reporting channel instead. See
 
 1. xeyes without X11 reports that the display cannot open
    ![xeyes without X11 reports that the display cannot open](assets/windows/87-xeyes-without-x11.png)
-
-2. Startup diagnostics record the missing PuTTY and VcXsrv executables
-   ![Startup diagnostics record the missing PuTTY and VcXsrv executables](assets/windows/124-plink-missing-logs.png)
 
 3. The cluster reports that xeyes is not installed
    ![The cluster reports that xeyes is not installed](assets/windows/144-xeyes-run.png)

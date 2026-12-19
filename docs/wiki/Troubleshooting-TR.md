@@ -26,11 +26,12 @@ yazdığı yapılandırmayı anlamayabilir. `config.json` dosyasını veri klas�
 başka yere taşıyıp uygulamanın yeniden oluşturmasını sağlayın; profilleri
 yeniden girmeniz gerekir.
 
-**Windows X11 uygulamayı tekrar tekrar başlatıyor.** 2.0.1 bu sorunu uygulama
-klasörü yolu boşluk içerdiğinde düzeltir. 2.0.1 sürümüne güncelleyin.
+**Windows X11 uygulamayı tekrar tekrar başlatıyor.** Bu sorun 2.0.1'de
+düzeltildi. Güncel sürüm olan 2.0.2'ye güncelleyin.
 
-**X11 penceresi yaklaşık beş saniye sonra kapanıyor.** Bu, 2.0.0 ve 2.0.1
-sürümlerindeki bilinen bir hatadır; bkz. [[X11 Yönlendirme|X11-Forwarding-TR]], “2.0.0 ve 2.0.1'deki bilinen sorun” bölümü.
+**X11 penceresi yaklaşık beş saniye sonra kapanıyor.** Bu hata 2.0.0 ve 2.0.1
+sürümlerini etkiliyordu ve 2.0.2'de düzeltildi. Uygulamayı güncelleyin; eski sürüm
+ayrıntıları için [[X11 Yönlendirme|X11-Forwarding-TR]] sayfasına bakın.
 
 ## Bağlantı başarısız
 
@@ -101,9 +102,7 @@ satırlarını ekleyin.
 yönlendirmesine izin verdiğini kontrol edin. Terminaldeki `[X11]` durum satırına
 bakın.
 
-**`Error: Can't open display:` veya pencere görünmüyor.** 2.0.1 Windows'ta
-PuTTY `plink.exe` ve VcXsrv'i ayrıca kurun; uygulamanın X11 kurulum kılavuzu
-ikisinin de algılanıp algılanmadığını gösterir. Linux'ta sistem OpenSSH, yerel
+**`Error: Can't open display:` veya pencere görünmüyor.** Windows 2.0.2 ZIP'inde VcXsrv ve `plink.exe` paketle gelir; ayrıca kurulum gerekmez. Profilde X11'i açıp bağlanın. Bkz. [[X11 Yönlendirme|X11-Forwarding-TR]]. Linux'ta sistem OpenSSH, yerel
 `DISPLAY` ve `xauth` gereklidir. macOS'ta XQuartz, `/opt/X11/bin/xauth` ve
 `DISPLAY` gereklidir. Kümede de `xauth` bulunmalı ve X11 yönlendirme izni
 verilmelidir.
@@ -117,9 +116,7 @@ hızlı bağlantı gerektiren durumlarda sitenizin uzak masaüstü seçeneğini 
 
 ## Hâlâ takıldıysanız
 
-**2.0.1'de Yardım Merkezi araması hata gösteriyor.** İlgili wiki sayfasını
-doğrudan kullanın; uygulama içindeki X11 araması paketlenmiş bir yardım
-belgesini bulamayabilir.
+**Yardım Merkezi araması hata gösteriyor.** Paketli derlemelerdeki sorun 2.0.2'de düzeltildi; uygulamayı güncelleyin.
 
 Tanılama paketini oluşturup içeriğini inceleyin, ardından destek talebine
 ekleyin. Güvenlik etkisi olan sorunları özel bildirim kanalıyla iletin. Bkz.
@@ -132,9 +129,6 @@ ekleyin. Güvenlik etkisi olan sorunları özel bildirim kanalıyla iletin. Bkz.
 
 1. X11 olmadan xeyes görüntünün açılamadığını bildiriyor
    ![X11 olmadan xeyes görüntünün açılamadığını bildiriyor](assets/windows/87-xeyes-without-x11.png)
-
-2. Başlangıç tanılamaları PuTTY ve VcXsrv yürütülebilir dosyalarının eksik olduğunu kaydediyor
-   ![Başlangıç tanılamaları PuTTY ve VcXsrv yürütülebilir dosyalarının eksik olduğunu kaydediyor](assets/windows/124-plink-missing-logs.png)
 
 3. Küme xeyes’in kurulu olmadığını bildiriyor
    ![Küme xeyes’in kurulu olmadığını bildiriyor](assets/windows/144-xeyes-run.png)

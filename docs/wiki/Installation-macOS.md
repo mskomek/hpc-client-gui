@@ -7,10 +7,7 @@ DMG files. macOS 13 or newer is required.
 
 ## Release signing status
 
-The 2.0.1 DMGs are **unsigned and not notarized**. Gatekeeper may block the
-first launch. The release includes `RELEASE_SECURITY.json`; check release
-metadata for the signing status of other versions. SHA-256 checksums and GitHub
-build provenance do not replace Apple code signing.
+Check the [v2.0.2 release page](https://github.com/mskomek/hpc-client-gui/releases/tag/v2.0.2) and its `RELEASE_SECURITY.json` for the DMGs' signing and notarization status. Gatekeeper may block first launch. SHA-256 checksums and GitHub build provenance do not replace Apple code signing.
 
 ## Choose the correct DMG
 
@@ -52,11 +49,7 @@ or agent, not password-only authentication.
 
 ## Updates and removal
 
-The 2.0.1 DMGs are unsigned and not notarized, so the in-app updater directs
-you to install this release manually. Download the architecture-matching DMG,
-verify it, drag the new app over the old one, and launch it from Applications.
-Automatic bundle installation is offered only when an update passes the
-signature and Gatekeeper checks. Remove the app by moving it to the Trash.
+If the current release metadata marks a DMG unsigned or not notarized, the in-app updater may direct you to install it manually. Download the architecture-matching DMG, verify it, drag the new app over the old one, and launch it from Applications. Automatic bundle installation is offered only when an update passes the signature and Gatekeeper checks. Remove the app by moving it to the Trash.
 User data remains under `~/Library/Application Support/HPC Client GUI`.
 
 This is an unofficial client-side tool, not an official TRUBA application.

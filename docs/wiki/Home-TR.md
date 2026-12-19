@@ -2,7 +2,7 @@
 
 > English: [[Home]]
 
-HPC Client GUI 2.0.1; SSH, Slurm, uzak dosyalar ve isteğe bağlı X11 için wxPython
+HPC Client GUI 2.0.2; SSH, Slurm, uzak dosyalar ve isteğe bağlı X11 için wxPython
 tabanlı bir masaüstü istemcisidir. Bilgisayarınızda çalışır ve kümeye bağlanır;
 küme yapılandırmasını değiştirmez.
 

@@ -16,13 +16,13 @@ için bkz. [[Kaynaktan kurulum|Installation-From-Source-TR]].
 ## Windows'tan her iki platformu derleme
 
 ```powershell
-.\scripts\build_release.ps1 -Version 2.0.1
+.\scripts\build_release.ps1 -Version 2.0.2
 ```
 
 Yalnızca önbellekte olanı kullanmak ve hiçbir şey indirmemek için:
 
 ```powershell
-.\scripts\build_release.ps1 -Version 2.0.1 -Offline
+.\scripts\build_release.ps1 -Version 2.0.2 -Offline
 ```
 
 `-Offline`, eksik girdileri indirme yerine hata sayar. Linux derleme görüntüsü,
@@ -43,7 +43,7 @@ getirmek yerine başarısız olur.
 `.sha256` dosyası yazar.
 
 ```powershell
-.\scripts\package_release.ps1 -Version 2.0.1
+.\scripts\package_release.ps1 -Version 2.0.2
 ```
 
 ### VcXsrv build girdisi (Windows)
@@ -63,8 +63,7 @@ gömülü sunucunun gereksiz dosyalarını temizler ve sonucu
 bozulmuş bir indirme, geçici dosyayı silip derlemeyi durdurur; yarım bir
 paket yayımlanmaz. İkili dosyalar `third_party/vcxsrv/` altında durur ve
 asla kaydedilmez (git tarafından yok sayılır). Bu build iş akışı, yayımlanan
-2.0.1 Windows ZIP hakkındaki gözlemi değiştirmez: ZIP, yürütülebilir dosyalar
-yerine VcXsrv ve PuTTY lisans metinlerini içerir. 7-Zip gereklidir
+2.0.2 Windows sürüm ZIP'i VcXsrv ve PuTTY yürütülebilir dosyalarıyla lisans metinlerini de içerir. 7-Zip gereklidir
 (`winget install --id 7zip.7zip`).
 
 Her çalıştırma kurulum dosyasını yeniden doğrular ve yeni bir kopya çıkarır.
@@ -99,7 +98,7 @@ Yayımlanan her çıktının eşleşen bir `.sha256` dosyası olur. Kurmadan ön
 doğrulayın:
 
 ```bash
-sha256sum -c hpc-client-gui-2.0.1-x86_64.AppImage.sha256
+sha256sum -c hpc-client-gui-2.0.2-x86_64.AppImage.sha256
 ```
 
 ## Ayrıca bkz.

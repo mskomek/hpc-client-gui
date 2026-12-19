@@ -71,8 +71,7 @@ Komut satırında bu, `files rm`, `jobs submit`, `jobs cancel` ve
 
 ## İsteğe bağlı yardımcılar
 
-2.0.1 Windows ZIP'i VcXsrv veya PuTTY `plink.exe` içermez; X11 için ikisini
-ayrıca kurun. Uygulamanın başlattığı X sunucusu loopback'e bağlanır ve erişim
+2.0.2 Windows ZIP'i VcXsrv ve PuTTY `plink.exe` içerir; X11 için ayrıca kurulum gerekmez. Uygulamanın başlattığı X sunucusu loopback'e bağlanır ve erişim
 çerezi kullanır; erişim denetimi kapatılmaz. X11 yardımcı süreçleri
 uygulama kapanırken temizlenir, sahipsiz süreçler de çalışır durumda
 bırakılmamaları için savunmacı biçimde ele alınır. Bkz.

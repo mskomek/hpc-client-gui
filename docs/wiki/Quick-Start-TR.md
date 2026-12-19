@@ -2,7 +2,7 @@
 
 > English: [[Quick-Start]]
 
-Bu rehber 2.0.1 indirmesinden Slurm işini göndermeye kadar ilerler. Slurm
+Bu rehber 2.0.2 indirmesinden Slurm işini göndermeye kadar ilerler. Slurm
 kümesinde hesabınızın, ana makine adının, kullanıcı adının ve sitenizin istediği
 kimlik doğrulama yönteminin hazır olması gerekir.
 
@@ -11,7 +11,7 @@ kimlik doğrulama yönteminin hazır olması gerekir.
 - Windows: `hpc-client-gui_windows_onedir.zip` dosyasını indirin, arşivin
   tamamını yazma izniniz olan bir klasöre çıkarın ve içindeki
   `hpc-client-gui.exe` dosyasını çalıştırın.
-- Linux x86_64: `hpc-client-gui-2.0.1-x86_64.AppImage` dosyasını indirin,
+- Linux x86_64: `hpc-client-gui-2.0.2-x86_64.AppImage` dosyasını indirin,
   `.sha256` yan dosyasıyla doğrulayın, çalıştırılabilir yapıp başlatın.
 - macOS: Apple Silicon için `arm64`, Intel için `x86_64` DMG'yi indirin, yan
   dosyasıyla doğrulayın, uygulamayı Applications klasörüne kopyalayıp açın.
@@ -64,9 +64,7 @@ Kuyruğu yenileyin ve stdout ile stderr'i izlemek için işin çıktı görünü
 
 ## Uzak grafik pencereleri gerekiyor mu?
 
-Yalnızca uzaktaki GUI programı gerektiğinde o bağlantı profilinde X11'i açın.
-Yerel X sunucusu gereksinimleri işletim sistemine göre değişir. Bkz.
-[[X11 Yönlendirme|X11-Forwarding-TR]].
+Windows 2.0.2'de profilin **X11 yönlendirme (grafik arayüzlü uygulamalar için)** seçeneğini işaretleyin, bağlanın ve `xclock &` çalıştırın; ayrıca kurulum gerekmez. Güvenlik Duvarı “VcXsrv windows xserver” için sorarsa iptal edebilir veya yalnızca özel ağlara izin verebilirsiniz. Linux yerel X oturumu ve `xauth`, macOS ise XQuartz gerektirir. Bkz. [[X11 Yönlendirme|X11-Forwarding-TR]].
 
 ## Bir şey çalışmazsa
 

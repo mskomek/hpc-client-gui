@@ -16,13 +16,13 @@ source, see [[Installation from source|Installation-From-Source]].
 ## Build both platforms from Windows
 
 ```powershell
-.\scripts\build_release.ps1 -Version 2.0.1
+.\scripts\build_release.ps1 -Version 2.0.2
 ```
 
 To reuse only what is already cached and download nothing:
 
 ```powershell
-.\scripts\build_release.ps1 -Version 2.0.1 -Offline
+.\scripts\build_release.ps1 -Version 2.0.2 -Offline
 ```
 
 `-Offline` makes missing inputs an error rather than a download. If the Linux
@@ -43,7 +43,7 @@ Existing cached inputs are not redownloaded unless they are missing.
 matching `.sha256` file next to it.
 
 ```powershell
-.\scripts\package_release.ps1 -Version 2.0.1
+.\scripts\package_release.ps1 -Version 2.0.2
 ```
 
 ### VcXsrv build input (Windows)
@@ -62,8 +62,7 @@ prunes the files the embedded server does not need, and records the result
 in `third_party/vcxsrv/VCXSRV_VERSION.txt`. A failed or tampered download
 deletes the temporary file and stops the build instead of shipping a partial
 bundle. The build extracts files into `third_party/vcxsrv/`; this directory is
-git-ignored. This build workflow does not change the observed 2.0.1 release ZIP:
-it contains the VcXsrv and PuTTY license texts, but not their executables.
+git-ignored. The 2.0.2 Windows release ZIP includes the VcXsrv and PuTTY executables as well as their license texts.
 7-Zip is required (`winget install --id 7zip.7zip`).
 
 Every run re-verifies the installer and extracts a fresh copy. The verified
@@ -96,7 +95,7 @@ than shipping bad metadata.
 Every published artifact gets a matching `.sha256`. Verify before installing:
 
 ```bash
-sha256sum -c hpc-client-gui-2.0.1-x86_64.AppImage.sha256
+sha256sum -c hpc-client-gui-2.0.2-x86_64.AppImage.sha256
 ```
 
 ## See also

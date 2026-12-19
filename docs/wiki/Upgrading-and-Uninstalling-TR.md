@@ -10,8 +10,7 @@ Kullanıcı verileri uygulamadan ayrı saklanır. Bir şeyi kaldırmadan önce
 **Windows onedir ZIP:** uygulama, doğrulanmış güncellemeyi uygulama içinden
 denetleyip kurabilir. Güncelleme penceresi sürüm değişikliğini ve dosya sayılı
 ilerlemeyi gösterir, ardından uygulamayı yeniden başlatır. Kurulum başarısız
-olursa hatayı bildirip önceki sürümü geri yükler. 2.0.1'de bu akış uygulama
-klasörü yolu boşluk içerdiğinde de çalışır. Elle geri dönüş için yeni ZIP'i
+olursa hatayı bildirip önceki sürümü geri yükler. 2.0.1 sürümü, uygulama klasörü yolunda boşluk olduğunda güncelleme yeniden başlatma sorununu düzeltmişti; güncel sürüm 2.0.2'dir. Elle geri dönüş için yeni ZIP'i
 indirip yeni klasöre çıkararak içindeki EXE'yi başlatın. Yeni sürüm açılana kadar
 eski klasörü tutun.
 
@@ -21,11 +20,7 @@ değiştirip başlatır; başlangıç başarısızsa önceki dosyayı geri koyar
 değilse yeni AppImage'ı indirip doğrulayın, çalıştırılabilir yapın ve elle
 değiştirin veya eski dosyanın yanına kaydedin.
 
-**macOS DMG:** 2.0.1 imzasız ve notarize edilmemiştir; bu nedenle uygulama elle
-kurulum önerir. İşlemci mimarinize uygun DMG'yi indirip doğrulayın, ardından
-Applications içindeki uygulamanın yerine koyun ve Gatekeeper adımlarını izleyin.
-Otomatik macOS kurulum yolu yalnızca imza ve Gatekeeper denetimlerinden geçen
-imzalı bir güncellemede kullanılabilir.
+**macOS DMG:** İmza durumu için güncel sürümün güvenlik metadata'sını kontrol edin. Elle kurulum gerekiyorsa işlemci mimarinize uygun DMG'yi indirip doğrulayın, Applications içindeki uygulamanın yerine koyun ve Gatekeeper adımlarını izleyin. Otomatik macOS kurulum yolu yalnızca imza ve Gatekeeper denetimlerinden geçen imzalı bir güncellemede kullanılabilir.
 
 **Kaynak veya pip ortamı:** checkout'ı güncelleyin, aynı sanal ortamı etkinleştirin
 ve `pip install -e .` komutuyla yeniden kurun. Geliştirme bağımlılıkları da
@@ -52,8 +47,10 @@ oluşturmanız gerekebilir.
    geçmişi ve logları da kaldırır.
 
 Ubuntu ekran görüntüsü yalnızca ayrı 2.0.0 test kopyasının Çöp Kutusu'na
-taşındığını gösterir; yürüyüşte asıl 2.0.1 AppImage tutuldu. Kullanıcı
+taşındığını gösterir; yürüyüş önceki 2.0.1 AppImage sürümünü belgeliyor. Kullanıcı
 verilerini silmeden önce saklamak istediğiniz profil veya dosyaları kopyalayın.
+
+Aşağıdaki ekran görüntüleri v2.0.1'e yükseltme sürecini belgeleyen eski bir incelemedir; sürüm etiketleri o tarihteki güncel sürümü gösterir. Güncel sürüm v2.0.2'dir.
 
 ## Ekran görüntüleriyle adımlar
 
@@ -74,7 +71,7 @@ verilerini silmeden önce saklamak istediğiniz profil veya dosyaları kopyalay�
 5. Hakkında ekranı 2.0.1 sürümünü doğruluyor
    ![Hakkında ekranı 2.0.1 sürümünü doğruluyor](assets/windows/116-post-update-about.png)
 
-6. Güncelleme denetimi en güncel sürümün v2.0.1 olduğunu bildiriyor
+6. Güncelleme denetimi o tarihte en güncel sürümün v2.0.1 olduğunu bildiriyor
    ![Güncelleme denetimi en güncel sürümün v2.0.1 olduğunu bildiriyor](assets/windows/118-current-updates.png)
 
 7. Boşluk içeren yolda ayıklanmış uygulama dosyaları
@@ -82,7 +79,7 @@ verilerini silmeden önce saklamak istediğiniz profil veya dosyaları kopyalay�
 
 ### Ubuntu (Linux)
 
-1. Güncelleyici 2.0.1 sürümünün güncel olduğunu doğrular
+1. Güncelleyici o tarihte 2.0.1 sürümünün güncel olduğunu doğrular
    ![Güncelleyici 2.0.1 sürümünün güncel olduğunu doğrular](assets/linux/103-update-check-current.png)
 
 2. v2.0.0, v2.0.1 güncellemesini sunar

@@ -50,7 +50,7 @@ siteye göre değişir; şablonlarda yorum içinde bırakılmasının nedeni bud
 bölüm adları örnektir.
 
 **plink** — PuTTY'nin komut satırı istemcisi. Windows'ta X11 için kullanılır
-(`plink.exe -X`). 2.0.1'de PuTTY ve VcXsrv Windows'ta ayrıca kurulur. Bkz.
+(`plink.exe -X`). 2.0.2 Windows sürümü PuTTY `plink.exe` ve VcXsrv bileşenlerini paketle sunar. Bkz.
 [[X11 Yönlendirme|X11-Forwarding-TR]].
 
 **Profil** — kaydedilmiş bir bağlantı: ana bilgisayar, port, kullanıcı adı,
@@ -85,7 +85,7 @@ dosyayı taşıma üzerinden gidiş-dönüş aktarır; sürüm iş akışı pake
 duman testinden geçirir.
 
 **VcXsrv** — uzak grafiksel uygulamaları görüntülemek için Windows'ta
-kullanılan X sunucusu. 2.0.1'de ayrıca kurulur.
+kullanılan X sunucusu. 2.0.2 Windows ZIP'iyle gelir.
 
 **X11** — uzak bir grafiksel uygulamayı yerel ekranınızda gösteren protokol.
 Yalnızca grafiksel programlar için gerekir, toplu işler için asla.

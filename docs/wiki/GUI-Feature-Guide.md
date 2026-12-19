@@ -2,7 +2,7 @@
 
 > Türkçe: [[GUI-Feature-Guide-TR]]
 
-Version 2.0.1 uses wxPython for its desktop interface. The main workspace
+Version 2.0.2 uses wxPython for its desktop interface. The main workspace
 provides connection profiles, terminal, remote files, jobs and outputs, a script
 editor, plugin management, settings, help and diagnostics.
 
@@ -41,7 +41,7 @@ trusted tool. See [[Script Editor|Script-Editor]] and [[Plugins|Plugins]].
 
 The application menu includes update checking, Help Center, quick tour, sending
 logs/diagnostics, and About. Windows and writable Linux AppImage installs can
-apply verified updates in-app; macOS 2.0.1 directs users to a manual install
+apply verified updates in-app; macOS updates direct users to a manual install
 because its DMGs are unsigned and not notarized. See
 [[Upgrading and Uninstalling|Upgrading-and-Uninstalling]].
 
