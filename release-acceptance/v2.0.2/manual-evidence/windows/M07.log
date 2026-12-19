@@ -1,0 +1,4 @@
+﻿PASS
+Evidence: evidence/M07-selected-enabled.png; evidence/M07-disable-result.png; evidence/M07-lint-result.png
+Observed: ANSYS Fluent Tools 0.3.0 installed; disable then enable performed; lint on remote sample.jou returned 0 errors, 1 warning FLUENT001, 0 info. Allowlisted tool org.hpcclient.ansyslint not present in official registry per test setup deviation.
+

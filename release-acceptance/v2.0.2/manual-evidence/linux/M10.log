@@ -1,0 +1,3 @@
+M10 settings/repeat session — PASS
+Changed Jobs & Outputs refresh interval from 15 to 16 seconds with the spin button, clicked Apply and Close at bottom of Settings. Quit and relaunched app; Settings showed persisted value 16. Reconnected accept-lab (one keyring prompt in this run, canceled); embedded terminal opened and remote edit.txt reopened with appended content. Disconnected and exited normally.
+Evidence: evidence/M10-value-16.png, evidence/M10-applied.png, evidence/M10-persisted.png, evidence/M10-reconnect.png, evidence/M10-reopen-edit.png, evidence/M10-normal-shutdown.png

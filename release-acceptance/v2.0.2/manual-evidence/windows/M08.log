@@ -1,0 +1,4 @@
+﻿PASS
+Evidence: evidence/M08-saved.png; evidence/M08-verify.png; evidence/M08-reopen.png
+Observed: appended 'acceptance edit', saved, closed, reopened; editor showed both 'edit me' and appended line; terminal cat -A showed saved content.
+

@@ -1,0 +1,4 @@
+﻿PASS
+Evidence: evidence/M03-terminal.png; evidence/M03-size.png; evidence/M03-copy-verify.png
+Observed: pwd=/home/accept; hostname=test-Virtual-Machine; sleep 30 interrupted with Ctrl+C; stty size changed 34 117 to 26 91 after font increase; selected terminal text [1] 1992064 copied with Ctrl+Shift+C and pasted into Find field.
+

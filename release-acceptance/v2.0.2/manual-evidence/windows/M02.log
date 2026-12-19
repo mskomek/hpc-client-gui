@@ -1,0 +1,4 @@
+﻿PASS
+Evidence: evidence/M02-connect.png; evidence/M02-reconnect-files.png
+Observed: accept-lab connected to accept@192.168.77.10; after reconnect Files remote pane opened /home/accept with listing including acctest-windows.
+

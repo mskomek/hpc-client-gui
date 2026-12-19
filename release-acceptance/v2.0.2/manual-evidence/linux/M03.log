@@ -1,0 +1,3 @@
+M03 terminal — PASS
+In embedded terminal ran pwd -> /home/accept; hostname -> test-Virtual-Machine. Started sleep 30 and Ctrl+C returned to prompt with ^C. Selected hostname text, used Ctrl+Shift+C, pasted into Find field; it displayed test-Virtual-Machin (selection ended before final character). stty size before font increase: 33 148; after A+ font increase: 31 138.
+Evidence: evidence/M03-pwd.png, evidence/M03-hostname.png, evidence/M03-interrupt.png, evidence/M03-copy-find.png, evidence/M03-stty-before.png, evidence/M03-stty-after.png

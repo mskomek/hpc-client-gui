@@ -1,0 +1,4 @@
+﻿PASS
+Evidence: evidence/M06-submit.png; evidence/M06-job27-details.png; evidence/M06-outputs.png
+Observed: sbatch submitted job 27; Details StdOut=/home/accept/acctest-windows/hello-27.out; Outputs status Completed and path matched; output showed tick 1 through tick 6 after completion.
+
